@@ -149,7 +149,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // „Rückgängig“: back to € 14.000, the proposal again; confirming once more celebrates nothing
         await tap(page.getByTestId('cushion-split-undo'));
         await expect(page.getByTestId('polster-card-balance')).toHaveText('€ 14.000');
-        await closeSheet(page, 'polster-sheet');
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'fill');
         await tap(page.getByTestId('cushion-split-confirm'));
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
@@ -164,8 +163,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByTestId('plan-spielgeld-amount'));
         await enter(page.getByTestId('plan-spielgeld-input'), String(Math.ceil(surplus / 100) + 500));
         await closePlan(page);
+        // the card follows at once: wait for the negative Überschuss (no fixed time)
+        await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBeLessThan(0);
         const gap = -(await centsOf(page.getByTestId('dein-monat-free-value')));
-        expect(gap).toBeGreaterThan(0);
         await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'out');
         await tap(page.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'polster-sheet');
