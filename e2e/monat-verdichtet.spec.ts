@@ -28,6 +28,8 @@ const VIEWPORTS = {
 /** „€ 1.008,00“ / „− € 1.008,00“ → 1008 */
 const amountOf = (text: string) => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));
 const valueOf = async (l: Locator) => amountOf((await l.textContent())!);
+/** hero-donut: a row of the legend with 0 € is left out – then 0 */
+const rowOf = async (page: Page, id: string) => ((await page.getByTestId(id).count()) > 0 ? valueOf(page.getByTestId(id)) : 0);
 
 async function shot(page: Page, name: string, target?: Locator) {
   if (target) await target.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -294,8 +296,8 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await close.getByTestId('close-salary').fill('8.302');
     await close.getByRole('button', { name: 'Speichern' }).click();
     await expect(close).toBeHidden();
-    const transfer = await valueOf(page.getByTestId('dein-monat-transfer-value'));
-    const direct = await valueOf(page.getByTestId('dein-monat-direct-value'));
+    const transfer = await rowOf(page, 'dein-monat-transfer-value');
+    const direct = await rowOf(page, 'dein-monat-direct-value');
 
     // Miete (€ 1.008 a month) → „Nicht einplanen“: ① drops by its monthly amount
     await goTo(page, 'positionen');
@@ -309,8 +311,8 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await sheetIn(page);
     await page.keyboard.press('Escape');
     await goTo(page, 'monat');
-    await expect.poll(() => valueOf(page.getByTestId('dein-monat-transfer-value'))).toBeCloseTo(transfer - 1008, 2);
-    await expect.poll(() => valueOf(page.getByTestId('dein-monat-direct-value'))).toBeCloseTo(direct, 2);
+    await expect.poll(() => rowOf(page, 'dein-monat-transfer-value')).toBeCloseTo(transfer - 1008, 2);
+    await expect.poll(() => rowOf(page, 'dein-monat-direct-value')).toBeCloseTo(direct, 2);
 
     // switched off again: „Direkt“ – under ② with its name
     await goTo(page, 'positionen');
@@ -325,7 +327,7 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await sheetIn(page);
     await page.keyboard.press('Escape');
     await goTo(page, 'monat');
-    await expect.poll(() => valueOf(page.getByTestId('dein-monat-direct-value'))).toBeCloseTo(direct + 1008, 2);
+    await expect.poll(() => rowOf(page, 'dein-monat-direct-value')).toBeCloseTo(direct + 1008, 2);
     // monat-ist-monat: the row opens its items – Miete is among them
     if ((await page.getByTestId('dein-monat-split-toggle').getAttribute('aria-expanded')) !== 'true') await page.getByTestId('dein-monat-split-toggle').click();
     await page.getByTestId('dein-monat-direct-toggle').click();
