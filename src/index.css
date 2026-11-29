@@ -577,6 +577,30 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     --c-focus: var(--hero-ink);
     --edge: var(--hero-rule);
   }
+  /* hero-donut: a soft sheen on the card – mint top right, amber bottom left (inset shadows, no gradient into
+     transparency: scripts/check-glass-layers.mjs) */
+  .hero-sheen {
+    box-shadow:
+      inset -72px 72px 96px -56px var(--hero-sheen-mint),
+      inset 72px -72px 96px -56px var(--hero-sheen-amber),
+      var(--hero-inner),
+      var(--glass2-contact),
+      var(--hero-glow);
+  }
+  /* the ring fades in once; „Bewegung reduzieren“: it is simply there */
+  .donut-ring {
+    animation: donut-in 480ms ease-out both;
+  }
+  @keyframes donut-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .donut-ring {
+      animation: none;
+    }
+  }
   .hero .ring-track {
     stroke: var(--hero-ring-track);
   }

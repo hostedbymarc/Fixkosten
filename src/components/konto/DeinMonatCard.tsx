@@ -21,11 +21,12 @@ import { openPlan } from '../../lib/planBus';
 import { amountTargetOf, openAmount, type AmountTarget } from '../../lib/amountBus';
 import type { Dataset, Period } from '../../lib/types';
 import { useActiveMonth, useMonthStart } from '../../lib/useToday';
-import { fitStyle } from '../fitText';
 import { CheckIcon, ChevronDown, ChevronRight } from '../Icons';
 import { AmountInput } from '../form';
 import { KontoSetup, useKontoEffects } from './KontoTile';
-import { CushionSplit } from './Polster';
+import { HeroDonut, segmentColor, segmentName } from './HeroDonut';
+import { SurplusChip } from './Polster';
+import { billsProgress, donut, pct1, type Segment } from '../../lib/heroDonut';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 const minus = (v: number) => `− ${money(v)}`;
@@ -95,10 +96,12 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const status = p === null ? 'none' : p.over > 0 ? 'over' : 'ok';
   const [splitOpen, setSplitOpen] = useSplitOpen();
   const noSalary = card.salary.value === null;
+  const ring = useMemo(() => donut(card), [card]);
+  const progress = billsProgress(figures.count, figures.count - figures.openCount);
 
   return (
     <section
-      className="hero surface flex flex-col p-5 md:p-6"
+      className="hero hero-sheen surface flex flex-col p-5 md:p-6"
       data-done={allPaid || undefined}
       data-testid="dein-monat"
       data-period={period}
@@ -114,10 +117,10 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       {/* the salary at the start of the period: „ausgezahlt am …“ once the day is reached, else „kommt am …“ */}
       <div className="flex items-start justify-between gap-3" data-testid="dein-monat-salary">
         <p className="min-w-0">
-          <span className="block text-[17px] font-semibold leading-snug text-ink" data-testid="dein-monat-salary-title">
+          <span className="block text-[15px] font-semibold leading-snug text-ink" data-testid="dein-monat-salary-title">
             {card.salary.title}
           </span>
-          <span className="block text-[13px] leading-5 text-ink-mute" data-testid="dein-monat-salary-when">
+          <span className="block text-[12px] leading-4 text-ink-mute" data-testid="dein-monat-salary-when">
             {/* gehalt-zum-planen: no entry → the planned salary, „geplant · kommt am 25.11.“ (short: one line on the iPhone SE) */}
             {card.salary.fallback ? t('month.salary.planned', { wann: salaryWhen(period, start, localToday(), true) }) : salaryWhen(period, start)}
           </span>
@@ -126,79 +129,72 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       </div>
       {isActive && settings.planSalary === null && !settings.planSalaryHintSeen && <PlanSalaryHint />}
 
+      {/* hero-donut: where the salary goes (outside) and how many bills are paid (inside) */}
+      <HeroDonut donut={ring} progress={progress} />
+
       {noSalary ? (
-        <div className="mt-4 flex flex-col items-start gap-3" data-testid="dein-monat-no-salary">
-          <p className="text-[15px] leading-snug text-ink">{t('month.noSalary')}</p>
-          <button type="button" onClick={onOpenSalary} className={ACTION} data-testid="dein-monat-enter-salary">
-            {t('month.noSalary.action')}
+        <div className="flex flex-col items-center gap-2" data-testid="dein-monat-no-salary">
+          <button type="button" onClick={onOpenSalary} className="focus-ring inline-flex min-h-11 items-center gap-0.5 rounded-xl px-3 text-[15px] font-semibold text-accent-ink" data-testid="dein-monat-enter-salary">
+            {t('donut.enter')}
+            <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </button>
         </div>
       ) : (
         <>
-          {/* „So teilt sich dein Gehalt“: ① – ④ folded away by default, the state is kept per device */}
+          {/* „So teilt sich dein Gehalt“: the legend of the ring, folded away by default, the state kept per device */}
           <button
             type="button"
             onClick={() => void setSplitOpen(!splitOpen)}
             aria-expanded={splitOpen}
             aria-controls="dein-monat-split"
-            className="focus-ring -mx-2 mt-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-left text-[14px] font-medium text-ink-soft hover:bg-white/5"
+            className="focus-ring -mx-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-left text-[14px] font-medium text-ink-soft hover:bg-white/5"
             data-testid="dein-monat-split-toggle"
           >
             {t('month.split')}
             <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${splitOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           <div id="dein-monat-split" className="fold grid" data-open={splitOpen || undefined} data-testid="dein-monat-split" aria-hidden={!splitOpen} {...(!splitOpen ? { inert: '' } : {})}>
-            <ol className="num flex min-h-0 flex-col overflow-hidden">
-              <Row
-                ds={ds}
-                n={1}
-                label={t(account ? 'month.toAccount' : 'month.aside')}
-                row={card.reserve}
-                testId="dein-monat-transfer"
-                sub={isActive && current.period === plan.first.period ? inclText(plan) : undefined}
-                note={card.fromReserve > 0 ? t('month.fromReserve', { betrag: money(card.fromReserve) }) : undefined}
-              />
-              <Row ds={ds} n={2} label={t('month.direct')} row={card.direct} testId="dein-monat-direct" sub={card.direct.count > 0 ? t('month.direct.more', { n: card.direct.count }) : undefined} />
-              <Row
-                ds={ds}
-                n={3}
-                label={t('month.wealth')}
-                row={card.wealth}
-                testId="dein-monat-wealth"
-                sub={card.wealth.notFromNet > 0 ? t('month.wealth.notFromNet', { betrag: money(card.wealth.notFromNet) }) : undefined}
-              />
-              {/* komplett-ansparen: ④ only title and amount; over the limit: the line under „Vor Spielgeld frei“ */}
-              <Row ds={ds} n={4} label={t('month.unplanned')} row={card.unplanned} testId="dein-monat-unplanned" spielgeld={p === null ? undefined : { period, limit: p.limit }} />
-            </ol>
-          </div>
-          <div className="mt-2 border-t border-edge pt-3">
-            <div className="fit-box" data-testid="dein-monat-free">
-              <p className="text-[15px] font-semibold text-ink-soft">{t('month.free')}</p>
-              <p
-                className={`num num-display fit fit-hero mt-0.5 block ${card.left! < 0 ? 'hero-warn' : 'text-ink'}`}
-                style={fitStyle(money(card.left!))}
-                data-testid="dein-monat-free-value"
-                data-negative={card.left! < 0 || undefined}
-              >
-                {signed(card.left!)}
+            <div className="min-h-0 overflow-hidden">
+              <ol className="num flex flex-col">
+                {ring.rows.map((seg) => {
+                  const common = { key: seg.key, ds, seg, net: ring.net! };
+                  if (seg.key === 'ruecklage')
+                    return (
+                      <Row
+                        {...common}
+                        row={card.reserve}
+                        testId="dein-monat-transfer"
+                        sub={isActive && current.period === plan.first.period ? inclText(plan) : undefined}
+                        note={card.fromReserve > 0 ? t('month.fromReserve', { betrag: money(card.fromReserve) }) : undefined}
+                      />
+                    );
+                  if (seg.key === 'direkt') return <Row {...common} row={card.direct} testId="dein-monat-direct" />;
+                  if (seg.key === 'vermoegen')
+                    return (
+                      <Row
+                        {...common}
+                        row={card.wealth}
+                        testId="dein-monat-wealth"
+                        sub={card.wealth.notFromNet > 0 ? t('month.wealth.notFromNet', { betrag: money(card.wealth.notFromNet) }) : undefined}
+                      />
+                    );
+                  if (seg.key === 'spielgeld')
+                    return <Row {...common} row={card.unplanned} testId="dein-monat-unplanned" spielgeld={p === null ? undefined : { period, limit: p.limit }} />;
+                  return <Row {...common} testId={seg.key === 'ueberschuss' ? 'dein-monat-surplus-row' : 'dein-monat-shortfall-row'} />;
+                })}
+              </ol>
+              <p className="num mt-1 flex justify-between gap-3 border-t border-dashed border-edge pt-2.5 text-[13px] text-ink-soft" data-testid="dein-monat-split-sum">
+                <span>{t('donut.sum')}</span>
+                <span className="font-semibold text-ink" data-testid="dein-monat-split-sum-value">
+                  {money(ring.net!)}
+                </span>
               </p>
-              <p className="num mt-0.5 text-[13px] leading-5 text-ink-mute" data-testid="dein-monat-before">
-                {t('month.before', { betrag: signed(card.beforeSpielgeld!) })}
-              </p>
-              {/* only over the limit: a muted line in the warn token (spielgeld-pille-rechenfehler) */}
-              {p !== null && p.over > 0 && (
-                <p className="num hero-warn mt-0.5 text-[13px] leading-5" data-testid="dein-monat-over">
-                  {t('month.over', { betrag: money(p.over) })}
-                </p>
-              )}
             </div>
-            {/* polster-ziel: what to do with the Überschuss (or the gap) and the Polster */}
-            <CushionSplit ds={ds} period={period} active={active} left={card.left!} />
           </div>
         </>
       )}
 
-      {/* monat-feinschliff-2: the bills of the month at the bottom of the card (no own white card any more) */}
+      {/* monat-feinschliff-2: the bills of the month (a tap scrolls to the categories) */}
       <BillsLine ds={ds} period={period} />
 
       {/* the one action of the month: the transfer (replaces the monthly check) */}
@@ -219,6 +215,27 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
           </span>
           {t(account ? 'month.done.account' : 'month.done.aside', { datum: dayLabel(new Date(check.answeredAt)) })}
         </p>
+      )}
+
+      {/* hero-donut: the Überschuss steps back to the bottom; the chip leads to „Dein Polster“ */}
+      {!noSalary && (
+        <div className="mt-4 border-t border-edge pt-3" data-testid="dein-monat-free">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="num text-[13px] text-ink-soft">
+              {t('donut.surplus')}{' '}
+              <span className={`font-semibold ${card.left! < 0 ? 'hero-warn' : 'text-ink'}`} data-testid="dein-monat-free-value" data-negative={card.left! < 0 || undefined}>
+                {signed(card.left!)}
+              </span>
+            </p>
+            <SurplusChip ds={ds} period={period} active={active} left={card.left} />
+          </div>
+          {/* only over the limit: a muted line in the warn token (spielgeld-pille-rechenfehler) */}
+          {p !== null && p.over > 0 && (
+            <p className="num hero-warn mt-0.5 text-[13px] leading-5" data-testid="dein-monat-over">
+              {t('month.over', { betrag: money(p.over) })}
+            </p>
+          )}
+        </div>
       )}
     </section>
   );
@@ -337,7 +354,7 @@ function SalaryEdit({ period, salary, fallback }: { period: Period; salary: numb
           setEditing(true);
         }}
         aria-label={`${t('month.salary.edit')}: ${money(salary)}`}
-        className={`focus-ring num -mr-2 shrink-0 whitespace-nowrap rounded-xl px-2 py-1 text-[17px] font-semibold hover:bg-white/5 ${fallback ? 'text-ink-mute' : 'text-ink'}`}
+        className={`focus-ring num -mr-2 shrink-0 whitespace-nowrap rounded-xl px-2 py-1 text-[15px] font-semibold hover:bg-white/5 ${fallback ? 'text-ink-mute' : 'text-ink'}`}
         data-testid="dein-monat-salary-value"
         data-fallback={fallback || undefined}
       >
@@ -397,24 +414,25 @@ function useSplitOpen(): [boolean, (open: boolean) => Promise<void>] {
 /** „3.11.“ */
 const shortDate = (d: string | null) => (d ? `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.` : '');
 
-/** One row ① – ④: a tap opens its items (name · amount · date); the counted items add up to the row. */
+/**
+ * hero-donut: one line of the legend, in the ring's order – colour · name · share of the net · amount, and a line
+ * as long as the share. A tap opens its items (name · amount · date) as before; the Überschuss and the gap have none.
+ */
 function Row({
   ds,
-  n,
-  label,
+  seg,
+  net,
   row,
   sub,
-  subOver,
   note,
   testId,
   spielgeld,
 }: {
   ds: Dataset;
-  n: number;
-  label: string;
-  row: CardRow;
+  seg: Segment;
+  net: number;
+  row?: CardRow;
   sub?: string;
-  subOver?: boolean;
   note?: string;
   testId: string;
   /** ④: „Spielgeld für {Monat}“ – a tap changes it for this month or from it on */
@@ -422,49 +440,64 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const listId = `${testId}-list`;
+  const amount = seg.cents / 100;
+  const width = Math.min(100, Math.abs(seg.share));
+  const head = (
+    <>
+      <span className="flex min-w-0 items-start gap-2.5">
+        <span className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: segmentColor(seg.key) }} aria-hidden="true" data-testid={`${testId}-swatch`} />
+        <span className="min-w-0">
+          <span className="block text-[15px] leading-6 text-ink" data-testid={`${testId}-name`}>
+            {segmentName(seg.key)}
+          </span>
+          {sub && (
+            <span className="block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-sub`}>
+              {sub}
+            </span>
+          )}
+          {note && (
+            <span className="num block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-note`}>
+              {note}
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <span className="text-[13px] leading-6 text-ink-soft" data-testid={`${testId}-share`}>
+          {pct1(Math.abs(seg.share))}
+        </span>
+        <span className={`whitespace-nowrap text-right text-[15px] font-semibold leading-6 ${seg.key === 'fehlbetrag' ? 'hero-warn' : 'text-ink'}`} data-testid={`${testId}-value`}>
+          {signed(amount)}
+        </span>
+        {row && <ChevronDown className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
+      </span>
+    </>
+  );
+  // the line: as long as the share of the net
+  const bar = (
+    <span className="mb-1.5 block h-1 w-full overflow-hidden rounded-[1px]" style={{ backgroundColor: 'var(--donut-legend-track)' }} aria-hidden="true">
+      <span className="block h-full rounded-[1px]" style={{ width: `${width}%`, backgroundColor: segmentColor(seg.key) }} data-testid={`${testId}-bar`} data-width={width.toFixed(1)} />
+    </span>
+  );
   return (
-    <li data-testid={testId}>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-controls={listId}
-        className="focus-ring -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/5"
-        data-testid={`${testId}-toggle`}
-      >
-        <span className="flex min-w-0 items-start gap-2.5">
-          <span className="hero-chip mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" aria-hidden="true">
-            {n}
-          </span>
-          <span className="min-w-0">
-            <span className="block text-[15px] leading-6 text-ink">{label}</span>
-            {sub &&
-              (subOver ? (
-                // over the limit: the warn tokens (warn on warn-soft)
-                <span className="hero-chip pill-over mt-0.5 inline-block rounded-full px-2 text-[13px] font-medium leading-5" data-testid={`${testId}-sub`} data-over="">
-                  {sub}
-                </span>
-              ) : (
-                <span className="block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-sub`}>
-                  {sub}
-                </span>
-              ))}
-            {note && (
-              <span className="num block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-note`}>
-                {note}
-              </span>
-            )}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          <span className="whitespace-nowrap text-right text-[15px] font-semibold leading-6 text-ink" data-testid={`${testId}-value`}>
-            {minus(row.total)}
-          </span>
-          <ChevronDown className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </span>
-      </button>
-      {open && (
-        <ul id={listId} className="mb-1 ml-[1.875rem] flex flex-col border-l border-edge pl-3" data-testid={listId}>
+    <li data-testid={testId} data-key={seg.key} data-net={net}>
+      {row ? (
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls={listId}
+          className="focus-ring -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/5"
+          data-testid={`${testId}-toggle`}
+        >
+          {head}
+        </button>
+      ) : (
+        <div className="flex min-h-11 items-start justify-between gap-3 py-1.5">{head}</div>
+      )}
+      {bar}
+      {row && open && (
+        <ul id={listId} className="mb-1 ml-5 flex flex-col border-l border-edge pl-3" data-testid={listId}>
           {spielgeld && (
             <li>
               <button

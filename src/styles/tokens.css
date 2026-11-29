@@ -161,6 +161,19 @@
   --hero-src-salary: var(--sky-deep);
   --hero-src-spielgeld: var(--butter-deep);
   --hero-shadow: 0 1px 2px rgba(47, 67, 24, 0.18), 0 8px 16px -8px rgba(47, 67, 24, 0.28), 0 24px 48px -20px rgba(47, 67, 24, 0.5);
+  /* hero-donut: the segments of „So teilt sich dein Gehalt“ on the green card – from the confetti palette, the same in
+     light and dark (the card stays green); ≥ 3:1 against hero-from and hero-to (contrast-hero-donut.test.ts) */
+  --donut-direkt: 243 247 236; /* cream: pea-logo */
+  --donut-ueberschuss: 144 227 207; /* mint: cat-6 (dark) */
+  --donut-spielgeld: 255 228 150; /* amber: butter-deep (light) */
+  --donut-ruecklage: 200 216 169; /* light green: brand-200 (light) */
+  --donut-vermoegen: 238 201 243; /* lavender: cat-3 (dark) */
+  --donut-track: rgba(255, 255, 255, 0.07);
+  --donut-progress-track: rgba(255, 255, 255, 0.12);
+  --donut-legend-track: rgba(255, 255, 255, 0.1);
+  /* the soft sheen on the card: mint top right, amber bottom left (≤ 18 %) */
+  --hero-sheen-mint: rgb(144 227 207 / 0.18);
+  --hero-sheen-amber: rgb(255 228 150 / 0.14);
 
   /* Akzentflächen: cheerful fill, dark text of the same family (never white on pastel) */
   --butter: 255 241 199;
