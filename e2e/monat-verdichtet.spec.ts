@@ -28,6 +28,8 @@ const VIEWPORTS = {
 /** „€ 1.008,00“ / „− € 1.008,00“ → 1008 */
 const amountOf = (text: string) => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));
 const valueOf = async (l: Locator) => amountOf((await l.textContent())!);
+/** hero-donut: a row of the legend with 0 € is left out – then 0 */
+const rowOf = async (page: Page, id: string) => ((await page.getByTestId(id).count()) > 0 ? valueOf(page.getByTestId(id)) : 0);
 
 async function shot(page: Page, name: string, target?: Locator) {
   if (target) await target.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -87,7 +89,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // without a salary: the hint and a button, no further rows
         await expect(card).toHaveAttribute('data-state', 'no-salary');
-        await expect(page.getByTestId('dein-monat-no-salary')).toContainText('Trag dein Gehalt ein. Dann rechnet Erbse deinen Monat.');
+        // hero-donut: the ring as an empty track, under it „Gehalt eintragen ›“
+        await expect(page.getByTestId('dein-monat-no-salary')).toContainText('Gehalt eintragen');
+        await expect(card.getByTestId('hero-donut-segment')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-transfer')).toHaveCount(0);
         await shot(page, `${tag}-01-monat-ohne-netto`);
         await tap(page.getByTestId('dein-monat-enter-salary'));
@@ -103,11 +107,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // monat-feinschliff: no „geschätzt“ – the last salary is used without a hint
         await expect(page.getByTestId('dein-monat')).not.toContainText('geschätzt');
         await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302,00/);
-        await expect(page.getByTestId('dein-monat-transfer')).toContainText('Aufs Fixkostenkonto');
-        const transfer = await valueOf(page.getByTestId('dein-monat-transfer-value'));
-        const direct = await valueOf(page.getByTestId('dein-monat-direct-value'));
-        const wealth = await valueOf(page.getByTestId('dein-monat-wealth-value'));
-        const unplanned = await valueOf(page.getByTestId('dein-monat-unplanned-value'));
+        await expect(page.getByTestId('dein-monat-transfer')).toContainText('Rücklage');
+        // hero-donut: a row with 0 € is not in the legend
+        const rowValue = async (id: string) => ((await page.getByTestId(id).count()) > 0 ? valueOf(page.getByTestId(id)) : 0);
+        const transfer = await rowValue('dein-monat-transfer-value');
+        const direct = await rowValue('dein-monat-direct-value');
+        const wealth = await rowValue('dein-monat-wealth-value');
+        const unplanned = await rowValue('dein-monat-unplanned-value');
         const free = await valueOf(page.getByTestId('dein-monat-free-value'));
         expect(free).toBeCloseTo(8302 - transfer - direct - wealth - unplanned, 2);
         // no Spielgeld: no pill; komplett-ansparen: ④ only title and amount, no subline
@@ -290,8 +296,8 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await close.getByTestId('close-salary').fill('8.302');
     await close.getByRole('button', { name: 'Speichern' }).click();
     await expect(close).toBeHidden();
-    const transfer = await valueOf(page.getByTestId('dein-monat-transfer-value'));
-    const direct = await valueOf(page.getByTestId('dein-monat-direct-value'));
+    const transfer = await rowOf(page, 'dein-monat-transfer-value');
+    const direct = await rowOf(page, 'dein-monat-direct-value');
 
     // Miete (€ 1.008 a month) → „Nicht einplanen“: ① drops by its monthly amount
     await goTo(page, 'positionen');
@@ -305,8 +311,8 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await sheetIn(page);
     await page.keyboard.press('Escape');
     await goTo(page, 'monat');
-    await expect.poll(() => valueOf(page.getByTestId('dein-monat-transfer-value'))).toBeCloseTo(transfer - 1008, 2);
-    await expect.poll(() => valueOf(page.getByTestId('dein-monat-direct-value'))).toBeCloseTo(direct, 2);
+    await expect.poll(() => rowOf(page, 'dein-monat-transfer-value')).toBeCloseTo(transfer - 1008, 2);
+    await expect.poll(() => rowOf(page, 'dein-monat-direct-value')).toBeCloseTo(direct, 2);
 
     // switched off again: „Direkt“ – under ② with its name
     await goTo(page, 'positionen');
@@ -321,7 +327,7 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await sheetIn(page);
     await page.keyboard.press('Escape');
     await goTo(page, 'monat');
-    await expect.poll(() => valueOf(page.getByTestId('dein-monat-direct-value'))).toBeCloseTo(direct + 1008, 2);
+    await expect.poll(() => rowOf(page, 'dein-monat-direct-value')).toBeCloseTo(direct + 1008, 2);
     // monat-ist-monat: the row opens its items – Miete is among them
     if ((await page.getByTestId('dein-monat-split-toggle').getAttribute('aria-expanded')) !== 'true') await page.getByTestId('dein-monat-split-toggle').click();
     await page.getByTestId('dein-monat-direct-toggle').click();

@@ -35,19 +35,19 @@ const centsOf = async (l: Locator) => cents((await l.textContent())!);
 const plain = (s: string | null) => (s ?? '').replace(/[  ]/g, ' ');
 
 const ROWS = ['dein-monat-transfer', 'dein-monat-direct', 'dein-monat-wealth', 'dein-monat-unplanned'] as const;
-/** the parts of the card every month has, in order */
+/** the parts of the card every month has, in order (hero-donut: the ring, the legend under the toggle, the Überschuss at the bottom) */
 const STRUCTURE = [
   'dein-monat-salary',
   'dein-monat-salary-title',
   'dein-monat-salary-when',
   'dein-monat-salary-value',
+  'hero-donut',
   'dein-monat-split-toggle',
   'dein-monat-split',
-  ...ROWS.flatMap((r) => [r, `${r}-toggle`, `${r}-value`]),
+  'dein-monat-split-sum',
+  'dein-monat-bills',
   'dein-monat-free',
   'dein-monat-free-value',
-  'dein-monat-before',
-  'dein-monat-bills',
 ];
 
 async function structure(page: Page): Promise<string[]> {
@@ -165,18 +165,21 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           await tap(page.getByTestId('dein-monat-split-toggle'));
           await expect(page.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'true');
           shapes[month] = await structure(page);
-          for (const id of ROWS) {
+          // hero-donut: a row with 0 € is left out of the legend
+          const present: string[] = [];
+          for (const id of ROWS) if ((await page.getByTestId(id).count()) > 0) present.push(id);
+          for (const id of present) {
             await tap(page.getByTestId(`${id}-toggle`));
             const items = page.getByTestId(id).locator(`[data-testid=${id}-item]:not([data-muted])`);
             let total = 0;
             for (const a of await items.getByTestId(`${id}-item-amount`).allTextContents()) total += cents(a);
-            expect(total, `${month} ${id}`).toBe(-(await centsOf(page.getByTestId(`${id}-value`))));
+            expect(total, `${month} ${id}`).toBe(await centsOf(page.getByTestId(`${id}-value`)));
           }
           const net = await centsOf(page.getByTestId('dein-monat-salary-value'));
-          const parts = await Promise.all(ROWS.map((id) => centsOf(page.getByTestId(`${id}-value`))));
-          expect(await centsOf(page.getByTestId('dein-monat-free-value'))).toBe(net + parts.reduce((a, b) => a + b, 0));
+          const parts = await Promise.all(present.map((id) => centsOf(page.getByTestId(`${id}-value`))));
+          expect(await centsOf(page.getByTestId('dein-monat-free-value'))).toBe(net - parts.reduce((a, b) => a + b, 0));
           await shot(page, `${tag}-${month.toLowerCase()}-auf`, card);
-          for (const id of ROWS) await tap(page.getByTestId(`${id}-toggle`));
+          for (const id of present) await tap(page.getByTestId(`${id}-toggle`));
         }
         expect(shapes.Oktober).toEqual(STRUCTURE);
         expect(shapes.November).toEqual(STRUCTURE);
@@ -197,7 +200,10 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     // Spielgeld € 300 (through „Plan ansehen“): ④ is at least the limit; ④ has no subline (komplett-ansparen)
     await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
     const without = await centsOf(page.getByTestId('dein-monat-free-value'));
-    const spent = -(await centsOf(page.getByTestId('dein-monat-unplanned-value')));
+    // hero-donut: ④ is in the legend only when it is not 0 €; the legend opened to read it
+    await tap(page.getByTestId('dein-monat-split-toggle'));
+    const unplanned = page.getByTestId('dein-monat-unplanned-value');
+    const spent = (await unplanned.count()) > 0 ? await centsOf(unplanned) : 0;
     await tap(page.getByTestId('next-salary'));
     await expect(page.getByTestId('bottom-sheet')).not.toHaveAttribute('data-animating', '');
     await tap(page.getByTestId('plan-spielgeld-amount'));
@@ -209,7 +215,7 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     await expect(input).toHaveCount(0);
     await closePlan(page);
     const booked = Math.max(30000, spent);
-    await expect.poll(() => centsOf(page.getByTestId('dein-monat-unplanned-value'))).toBe(-booked);
+    await expect.poll(() => centsOf(page.getByTestId('dein-monat-unplanned-value'))).toBe(booked);
     expect(await centsOf(page.getByTestId('dein-monat-free-value'))).toBe(without - (booked - spent));
     await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
 

@@ -96,9 +96,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 20.000');
         await enter(balanceField, '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
-        await closeSheet(page, 'polster-sheet');
+        // hero-donut: the month's Überschuss is distributed in „Dein Polster“
         await tap(page.getByTestId('cushion-split-confirm'));
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
+        await closeSheet(page, 'polster-sheet');
         // the toast „Polster aufgefüllt“ gone (it would cover the screenshots)
         await expect(page.locator('[role="status"][aria-live="polite"] > *')).toHaveCount(0, { timeout: 15_000 });
         const before = await stored(page);

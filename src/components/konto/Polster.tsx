@@ -71,6 +71,46 @@ export function useCushionPlan(ds: Dataset, plan: MonthPlan): { c: Cushion; rows
   return { c, rows, proj };
 }
 
+/** hero-donut: what the chip at the bottom of the month card offers – the distribution of the month, as in its section of „Dein Polster“. */
+export type SurplusOffer = { kind: 'in' | 'out'; amount: number } | { kind: 'goal' } | null;
+
+export function useSurplusOffer(ds: Dataset, period: Period, active: Period, left: number | null): SurplusOffer {
+  const { settings } = useKonto();
+  const plan = useMonthPlan(ds, active);
+  const { c, proj } = useCushionPlan(ds, plan);
+  if (left === null) return null;
+  const future = period > active;
+  // confirmed already: nothing to offer (the section in „Dein Polster“ shows it and „Rückgängig“)
+  if (!future && c.confirmed[period] !== undefined) return null;
+  const base = future ? cushionBefore(proj, period, c) : c.balance;
+  const d = distribution(toCents(left), { ...c, balance: base });
+  if (d?.kind === 'take') return d.amount > 0 ? { kind: 'out', amount: d.amount } : null;
+  if (settings.cushionGoal === null) return left > 0 ? { kind: 'goal' } : null;
+  if (d?.kind === 'fill') return d.amount > 0 ? { kind: 'in', amount: d.amount } : null;
+  return null;
+}
+
+/** „€ Y in den Polster ›“ / „€ Z aus dem Polster ›“ / „Polster festlegen ›“: opens „Dein Polster“ at the month's section. */
+export function SurplusChip({ ds, period, active, left }: { ds: Dataset; period: Period; active: Period; left: number | null }) {
+  const offer = useSurplusOffer(ds, period, active, left);
+  const button = useRef<HTMLButtonElement>(null);
+  if (offer === null) return null;
+  const label = offer.kind === 'goal' ? t('donut.chip.goal') : t(offer.kind === 'in' ? 'donut.chip.in' : 'donut.chip.out', { betrag: eur(offer.amount) });
+  return (
+    <button
+      ref={button}
+      type="button"
+      onClick={() => openPolster({ returnFocusTo: button.current, period })}
+      className="hero-chip focus-ring num inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-3 text-[13px] font-semibold"
+      data-testid="dein-monat-chip"
+      data-kind={offer.kind}
+    >
+      {label}
+      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </button>
+  );
+}
+
 /** The bar: the Polster of the goal, marks at 25/50/75 %, the next stage in the warn token. */
 export function CushionBar({ balance, goal, height = 12, testId }: { balance: number; goal: number; height?: number; testId?: string }) {
   const pct = cushionPercent(balance, goal) ?? 0;
@@ -223,7 +263,7 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
   if (!future && confirmed !== undefined) {
     if (period !== active) return null;
     return (
-      <div className="confetti-host mt-3 flex flex-col gap-1 rounded-2xl bg-white/5 px-3 py-1.5" data-testid="cushion-split" data-kind="confirmed" data-confetti={party ? '' : undefined}>
+      <div className="confetti-host flex flex-col gap-1 rounded-2xl border border-edge bg-raised px-4 py-1.5" data-testid="cushion-split" data-kind="confirmed" data-confetti={party ? '' : undefined}>
         {party && <Confetti key={`cushion-${party.run}`} seed={`cushion-${period}-${party.run}`} falling />}
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <p className="num flex min-h-11 items-center gap-2 text-[14px] font-semibold text-ink" data-testid="cushion-split-confirmed">
@@ -259,47 +299,86 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
     });
   };
   const muted = future ? 'opacity-70' : '';
+  const BOX = 'flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4';
   if (d.kind === 'full')
     return (
-      <p className={`mt-3 rounded-2xl bg-white/5 px-3 py-2.5 text-[14px] font-semibold text-ink ${muted}`} data-testid="cushion-split" data-kind="full" data-preview={future ? '' : undefined}>
+      <p className={`rounded-2xl border border-edge bg-raised px-4 py-3 text-[14px] font-semibold text-ink ${muted}`} data-testid="cushion-split" data-kind="full" data-preview={future ? '' : undefined}>
         {t('cushion.full')}
       </p>
     );
   const goal = settings.cushionGoal;
+  const monat = monthName(period);
+  if (d.kind === 'take')
+    return (
+      <section className={`${BOX} ${muted}`} data-testid="cushion-split" data-kind="take" data-preview={future ? '' : undefined} aria-label={t('cushion.gap.title')}>
+        <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
+          <CheckIcon size={18} strokeWidth={2.4} className="shrink-0 text-paid-ink" aria-hidden="true" />
+          {t('cushion.gap.title')}
+        </h3>
+        <p className="num flex justify-between gap-3 text-[15px] text-ink">
+          <span>{t('cushion.gap.out')}</span>
+          <span className="font-bold" data-testid="cushion-split-amount">
+            {formatEUR(d.amount / 100, { fixed: true })}
+          </span>
+        </p>
+        {goal !== null && <CushionBar balance={d.after} goal={goal} height={8} testId="cushion-split-bar" />}
+        <p className="num text-[13px] text-ink-soft" data-testid="cushion-split-after">
+          {goal === null ? eur(d.after) : t('cushion.gap.after', { betrag: eur(d.after), prozent: cushionPercent(d.after, goal) ?? 0 })}
+        </p>
+        <GapSalary ds={ds} period={period} active={active} plan={plan} left={left} />
+        {canConfirm && (
+          <button type="button" className={`${ACTION} w-full`} onClick={() => void confirm(-d.amount)} disabled={d.amount === 0} data-testid="cushion-split-confirm">
+            {t('cushion.gap.confirm')}
+          </button>
+        )}
+      </section>
+    );
+  // „{Monat}-Überschuss“ (Screen 7): the Überschuss, what goes into the Polster and what stays free – bar, legend, rows
+  const inShare = surplus > 0 ? Math.min(100, (d.amount * 100) / surplus) : 0;
+  const full = goal !== null && d.after >= goal;
   return (
-    <div className={`mt-3 flex flex-col gap-2.5 rounded-2xl bg-white/5 p-3.5 ${muted}`} data-testid="cushion-split" data-kind={d.kind} data-preview={future ? '' : undefined}>
-      <p className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-        {d.kind === 'take' && <CheckIcon size={18} strokeWidth={2.4} className="shrink-0 text-paid-ink" aria-hidden="true" />}
-        {t(d.kind === 'fill' ? 'cushion.split.title' : 'cushion.gap.title')}
+    <section className={`${BOX} ${muted}`} data-testid="cushion-split" data-kind="fill" data-preview={future ? '' : undefined} aria-labelledby={`cushion-split-title-${period}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id={`cushion-split-title-${period}`} className="text-[15px] font-semibold text-ink" data-testid="cushion-split-title">
+          {t('cushion.surplus.title', { monat })}
+        </h3>
+        <span className="num text-[17px] font-bold text-ink" data-testid="cushion-split-surplus">
+          {formatEUR(surplus / 100, { fixed: true })}
+        </span>
+      </div>
+      {/* two colours, and the legend says which is which */}
+      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-control-track" aria-hidden="true" data-testid="cushion-split-share" data-share={inShare.toFixed(1)}>
+        <div className="h-full bg-accent" style={{ width: `${inShare}%` }} />
+        <div className="h-full flex-1 bg-line" />
+      </div>
+      <p className="flex gap-4 text-[12px] text-ink-soft" aria-hidden="true">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-accent" />
+          {t('cushion.bar.in')}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-line" />
+          {t('cushion.bar.free')}
+        </span>
       </p>
       <p className="num flex justify-between gap-3 text-[15px] text-ink">
-        <span>{t(d.kind === 'fill' ? 'cushion.split.in' : 'cushion.gap.out')}</span>
+        <span>{t('cushion.split.in')}</span>
         <span className="font-bold" data-testid="cushion-split-amount">
           {formatEUR(d.amount / 100, { fixed: true })}
         </span>
       </p>
-      {goal !== null && <CushionBar balance={d.after} goal={goal} height={8} testId="cushion-split-bar" />}
-      {d.kind === 'fill' && goal !== null && (
+      <p className="num flex justify-between gap-3 text-[15px] text-ink">
+        <span>{t('cushion.split.free')}</span>
+        <span className="font-bold" data-testid="cushion-split-free">
+          {formatEUR(d.free / 100, { fixed: true })}
+        </span>
+      </p>
+      {goal !== null && (
         <p className="num text-[13px] text-ink-soft" data-testid="cushion-split-after">
-          {t('cushion.split.pct', { vorher: cushionPercent(d.before, goal) ?? 0, nachher: cushionPercent(d.after, goal) ?? 0 })} ·{' '}
-          {t('cushion.split.after', { betrag: eur(d.after), rest: eur(Math.max(0, goal - d.after)) })}
+          {full ? t('cushion.after.full') : t('cushion.after.pct', { prozent: cushionPercent(d.after, goal) ?? 0 })}
         </p>
       )}
-      {d.kind === 'take' && (
-        <p className="num text-[13px] text-ink-soft" data-testid="cushion-split-after">
-          {goal === null ? eur(d.after) : t('cushion.gap.after', { betrag: eur(d.after), prozent: cushionPercent(d.after, goal) ?? 0 })}
-        </p>
-      )}
-      {d.kind === 'fill' && (
-        <p className="num flex justify-between gap-3 border-t border-edge pt-2 text-[15px] text-ink">
-          <span>{t('cushion.split.free')}</span>
-          <span className="font-bold" data-testid="cushion-split-free">
-            {formatEUR(d.free / 100, { fixed: true })}
-          </span>
-        </p>
-      )}
-      {d.kind === 'take' && <GapSalary ds={ds} period={period} active={active} plan={plan} left={left} />}
-      {canConfirm && d.kind === 'fill' && other !== null && (
+      {canConfirm && other !== null && (
         <div className="flex flex-col gap-1" data-testid="cushion-split-other-field">
           <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-soft">
             {t('cushion.split.amount')}
@@ -311,17 +390,11 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
         </div>
       )}
       {canConfirm && (
-        <button
-          type="button"
-          className={`${ACTION} w-full`}
-          onClick={() => void confirm(d.kind === 'fill' ? d.amount : -d.amount)}
-          disabled={d.amount === 0}
-          data-testid="cushion-split-confirm"
-        >
-          {t(d.kind === 'fill' ? 'cushion.split.confirm' : 'cushion.gap.confirm')}
+        <button type="button" className={`${ACTION} w-full`} onClick={() => void confirm(d.amount)} disabled={d.amount === 0} data-testid="cushion-split-confirm">
+          {t('cushion.split.paid', { betrag: eur(d.amount) })}
         </button>
       )}
-      {canConfirm && d.kind === 'fill' && (
+      {canConfirm && (
         <button
           type="button"
           className={`${BUTTON} text-accent-ink`}
@@ -329,10 +402,10 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
           aria-expanded={other !== null}
           data-testid="cushion-split-other"
         >
-          {t('cushion.split.other')}
+          {t('cushion.split.otherAmount')}
         </button>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -519,6 +592,14 @@ function useCushionWrite() {
     });
 }
 
+/** „{Monat}-Überschuss“ / „Dein Polster deckt die Lücke“ for a month (its card's numbers). */
+function MonthSplit({ ds, period, active, plan }: { ds: Dataset; period: Period; active: Period; plan: MonthPlan }) {
+  const start = useMonthStart();
+  const left = useMemo(() => monthCard(ds, period, plan, start).left, [ds, period, plan, start]);
+  if (left === null) return null;
+  return <CushionSplit ds={ds} period={period} active={active} left={left} />;
+}
+
 /** The one place „Dein Polster“ lives: opened via openPolster() (the card, „Dein Plan“, the settings). */
 export function PolsterHost({ ds, active }: { ds: Dataset; active: Period }) {
   const [open, setOpen] = useState<OpenPolster | null>(null);
@@ -531,7 +612,7 @@ export function PolsterHost({ ds, active }: { ds: Dataset; active: Period }) {
     [],
   );
   if (!open) return null;
-  return <PolsterSheet ds={ds} active={active} returnFocusTo={open.returnFocusTo} move={open.move} onClose={() => setOpen(null)} />;
+  return <PolsterSheet ds={ds} active={active} period={open.period} returnFocusTo={open.returnFocusTo} move={open.move} onClose={() => setOpen(null)} />;
 }
 
 /**
@@ -545,12 +626,15 @@ export function PolsterSheet({
   onClose,
   returnFocusTo,
   move,
+  period,
 }: {
   ds: Dataset;
   active: Period;
   onClose: () => void;
   returnFocusTo?: HTMLElement | null;
   move?: 'in' | 'out';
+  /** hero-donut: the month whose Überschuss (or gap) is shown on top; default the active month */
+  period?: Period;
 }) {
   const { settings } = useKonto();
   const plan = useMonthPlan(ds, active);
@@ -571,6 +655,8 @@ export function PolsterSheet({
     <BottomSheet title={t('cushion.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-5 pb-2" data-testid="polster-sheet">
         {goal !== null && <GoalCard settings={settings} activeLeft={activeLeft} active={active} party={party} />}
+        {/* hero-donut: what to do with the month's Überschuss (or its gap) – moved here from the month card */}
+        <MonthSplit ds={ds} period={period ?? active} active={active} plan={plan} />
         <div className="flex flex-col gap-2.5" data-testid="polster-moves">
           <MoveButtons onMove={(d) => setDir((x) => (x === d ? null : d))} testId="polster" active={dir} />
           {dir && <MoveForm key={dir} dir={dir} balance={balance ?? 0} onDone={() => setDir(null)} onStages={celebrate} />}

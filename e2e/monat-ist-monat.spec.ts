@@ -58,7 +58,7 @@ async function expectListIsRow(page: Page, testId: string) {
   const items = row.locator(`[data-testid=${testId}-item]:not([data-muted])`);
   let total = 0;
   for (const amount of await items.getByTestId(`${testId}-item-amount`).allTextContents()) total += cents(amount);
-  expect(total).toBe(-(await centsOf(row.getByTestId(`${testId}-value`))));
+  expect(total).toBe(await centsOf(row.getByTestId(`${testId}-value`)));
 }
 
 const ROWS = ['dein-monat-transfer', 'dein-monat-direct', 'dein-monat-wealth', 'dein-monat-unplanned'] as const;
@@ -101,19 +101,22 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // ① – ④: open, every list adds up to its row
         if ((await page.getByTestId('dein-monat-split-toggle').getAttribute('aria-expanded')) !== 'true') await tap(page.getByTestId('dein-monat-split-toggle'));
         await expect(page.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'true');
-        for (const id of ROWS) {
+        // hero-donut: a row with 0 € is not in the legend
+        const present: string[] = [];
+        for (const id of ROWS) if ((await page.getByTestId(id).count()) > 0) present.push(id);
+        expect(present).toContain('dein-monat-unplanned');
+        for (const id of present) {
           await tap(page.getByTestId(`${id}-toggle`));
           await expect(page.getByTestId(`${id}-toggle`)).toHaveAttribute('aria-expanded', 'true');
           await expect(page.getByTestId(`${id}-list`)).toBeVisible();
           await expectListIsRow(page, id);
         }
-        // Überschuss = Netto − ① − ② − ③ − ④, „Vor Spielgeld frei“ = Netto − ① − ② − ③ (alle-monate-gleich: ④ = max(Spielgeld, ausgegeben))
+        // Überschuss = Netto − ① − ② − ③ − ④ (alle-monate-gleich: ④ = max(Spielgeld, ausgegeben))
         const net = await centsOf(page.getByTestId('dein-monat-salary-value'));
-        const parts = await Promise.all(ROWS.map((id) => centsOf(page.getByTestId(`${id}-value`))));
+        const parts = await Promise.all(present.map((id) => centsOf(page.getByTestId(`${id}-value`))));
         const left = await centsOf(page.getByTestId('dein-monat-free-value'));
-        expect(left).toBe(net + parts.reduce((a, b) => a + b, 0));
-        expect(await centsOf(page.getByTestId('dein-monat-before'))).toBe(left - parts[3]!);
-        const spielgeld = -parts[3]!;
+        expect(left).toBe(net - parts.reduce((a, b) => a + b, 0));
+        const spielgeld = await centsOf(page.getByTestId('dein-monat-unplanned-value'));
         expect(spielgeld).toBeGreaterThanOrEqual(30000);
         await shot(page, `${tag}-01-zeilen-offen`, card);
 
@@ -134,7 +137,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(left - (45000 - spielgeld));
         // komplett-ansparen: no subline under ④
         await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
-        // over the limit: one muted line in the warn token under „Vor Spielgeld frei“
+        // over the limit: one muted line in the warn token under the Überschuss
         expect(plain(await page.getByTestId('dein-monat-over').textContent())).toBe('Spielgeld € 150,00 drüber');
         await expect(card).toHaveAttribute('data-state', 'short');
         await expect(page.getByTestId('dein-monat-unplanned-list')).toContainText('Konzert');
@@ -152,7 +155,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByTestId('source-field').getByRole('radio', { name: 'Andere Quelle' }));
         await tap(page.getByTestId('position-form').getByRole('button', { name: 'Speichern' }));
         await expect(page.getByTestId('bottom-sheet')).toHaveCount(0);
-        await expect.poll(() => centsOf(page.getByTestId('dein-monat-unplanned-value'))).toBe(-spielgeld);
+        await expect.poll(() => centsOf(page.getByTestId('dein-monat-unplanned-value'))).toBe(spielgeld);
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(left);
         await expect(page.getByTestId('dein-monat-over')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);

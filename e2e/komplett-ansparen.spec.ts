@@ -87,7 +87,7 @@ async function reserveList(page: Page, tap: (l: Locator) => Promise<void>) {
   await expect(list).toBeVisible();
   let total = 0;
   for (const a of await list.locator('[data-testid=dein-monat-transfer-item]:not([data-muted])').getByTestId('dein-monat-transfer-item-amount').allTextContents()) total += cents(a);
-  expect(total).toBe(-(await reserve(page)));
+  expect(total).toBe(await reserve(page));
   return list;
 }
 
@@ -125,7 +125,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         for (const month of ['Oktober', 'November', 'Dezember']) {
           await toMonth(page, month, tap);
           await openSplit(page, tap);
-          await expect(page.getByTestId('dein-monat-unplanned-value')).toBeVisible();
+          // hero-donut: ④ is in the legend only when it is not 0 €
           await expect(page.getByTestId('dein-monat-unplanned-sub'), month).toHaveCount(0);
           await expect(page.getByTestId('big-month'), month).toHaveCount(month === 'Oktober' ? 0 : 1);
         }
@@ -155,8 +155,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // at once, without a reload: December ① up, February ① down by the same amount
         await toMonth(page, 'Dezember', tap);
         await openSplit(page, tap);
-        await expect.poll(() => reserve(page)).toBeLessThan(dec0);
-        const moved = dec0 - (await reserve(page));
+        // hero-donut: the legend shows ① as a positive amount
+        await expect.poll(() => reserve(page)).toBeGreaterThan(dec0);
+        const moved = (await reserve(page)) - dec0;
         // the Steuerberater: € 1.260,00
         expect(moved).toBe(126000);
         let list = await reserveList(page, tap);
@@ -169,7 +170,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         await toMonth(page, 'Februar', tap);
         await openSplit(page, tap);
-        await expect.poll(() => reserve(page)).toBe(feb0 + moved);
+        await expect.poll(() => reserve(page)).toBe(feb0 - moved);
         await expect(note).toHaveText(/aus Rücklage$/);
         expect(await centsOf(note)).toBe(noted0 + moved);
         list = await reserveList(page, tap);
@@ -191,7 +192,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closePlan(page);
         await toMonth(page, 'Dezember', tap);
         await openSplit(page, tap);
-        await expect.poll(() => reserve(page)).toBe(dec0 - 50000);
+        await expect.poll(() => reserve(page)).toBe(dec0 + 50000);
         await reserveList(page, tap);
 
         // Öffis and the Steuerberater komplett: February saved up before → „✓ Schon angespart“ in December

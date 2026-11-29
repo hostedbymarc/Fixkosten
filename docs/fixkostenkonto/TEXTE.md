@@ -234,6 +234,32 @@
 | Polster | `cushion.src.fix` | Korrektur | 1 |
 | Polster | `cushion.field.save` | Speichern | 1 |
 | Polster | `cushion.saveFailed` | Speichern fehlgeschlagen. Bitte erneut. | 2 · 2 |
+| undefined | `donut.direkt` | Direkt bezahlt | 2 |
+| undefined | `donut.ueberschuss` | Überschuss | 1 |
+| undefined | `donut.spielgeld` | Spielgeld | 1 |
+| undefined | `donut.ruecklage` | Rücklage | 1 |
+| undefined | `donut.vermoegen` | Vermögensaufbau | 1 |
+| undefined | `donut.fehlbetrag` | Fehlbetrag | 1 |
+| undefined | `donut.aria` | So teilt sich dein Gehalt: {teile} | 6 |
+| undefined | `donut.aria.empty` | Noch kein Gehalt eingetragen. | 4 |
+| undefined | `donut.of` | {x} von {n} | 3 |
+| undefined | `donut.paid` | bezahlt | 1 |
+| undefined | `donut.none` | keine Rechnungen | 2 |
+| undefined | `donut.all` | alles bezahlt | 2 |
+| undefined | `donut.progress` | {x} von {n} Rechnungen bezahlt | 5 |
+| undefined | `donut.sum` | Summe = dein Gehalt | 3 |
+| undefined | `donut.enter` | Gehalt eintragen | 2 |
+| undefined | `donut.surplus` | Überschuss | 1 |
+| undefined | `donut.chip.in` | {betrag} in den Polster | 4 |
+| undefined | `donut.chip.out` | {betrag} aus dem Polster | 4 |
+| undefined | `donut.chip.goal` | Polster festlegen | 2 |
+| Polster | `cushion.surplus.title` | {monat}-Überschuss | 1 |
+| Polster | `cushion.bar.in` | Polster | 1 |
+| Polster | `cushion.bar.free` | frei | 1 |
+| Polster | `cushion.after.pct` | Danach ist dein Polster {prozent} %. | 5 |
+| Polster | `cushion.after.full` | Danach ist dein Polster voll: 100 %. | 6 |
+| Polster | `cushion.split.paid` | {betrag} eingezahlt | 2 |
+| Polster | `cushion.split.otherAmount` | Anderen Betrag | 2 |
 | Polster | `cushion.clear.balance` | Polster und Verlauf löschen? | 4 |
 | Polster | `cushion.clear.balance.text` | Stand, Verlauf und bestätigte Monate sind dann weg. | 8 |
 | Polster | `cushion.clear.goal` | Polster-Ziel löschen? | 2 |
