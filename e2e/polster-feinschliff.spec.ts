@@ -190,8 +190,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
         await closeSheet(page, 'polster-sheet');
 
-        // 1 „Anders aufteilen“: open → „Abbrechen“ closes; open → a second tap closes; nothing saved
+        // 1 „Anders aufteilen“ (hero-donut: „Anderen Betrag“ in „Dein Polster“, opened by the card's chip): open →
+        // „Abbrechen“ closes; open → a second tap closes; nothing saved
         const month = page.getByTestId('dein-monat');
+        await tap(page.getByTestId('dein-monat-chip'));
+        await sheetOpen(page, 'polster-sheet');
+        const sheet = page.getByTestId('bottom-sheet');
         const other = page.getByTestId('cushion-split-other');
         const field = page.getByTestId('cushion-split-input');
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'fill');
@@ -210,7 +214,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(other);
         await field.fill('1000');
         await expect.poll(() => centsOf(page.getByTestId('cushion-split-amount'))).toBe(100000);
-        await shot(page, `${tag}-1-anders-aufteilen`, month);
+        await shot(page, `${tag}-1-anders-aufteilen`, sheet);
         await tap(page.getByTestId('cushion-split-confirm'));
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
         await expect(field).toHaveCount(0);
@@ -223,10 +227,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await animationsDone(page, 'cushion-split');
         expect(await confettiClear(block)).toBeGreaterThan(1);
         await reachable(page, page.getByTestId('cushion-split-undo'));
-        await shot(page, `${tag}-2-rueckgaengig`, month);
+        await shot(page, `${tag}-2-rueckgaengig`, sheet);
         await tap(page.getByTestId('cushion-split-undo'));
         await cardShows(page, 1400000);
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'fill');
+        await closeSheet(page, 'polster-sheet');
 
         // 3 „+ Einzahlen“ / „− Entnehmen“ from the card: the screen, the card, „Dein Plan“, „Verlauf“
         await tap(card);
@@ -276,9 +281,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // 4 after the confirmation the Überschuss rises: „Differenz in den Polster“
         const before = await centsOf(page.getByTestId('dein-monat-free-value'));
         const confirmed = 1000000 + Math.min(before, 1000000);
+        await tap(page.getByTestId('dein-monat-chip'));
+        await sheetOpen(page, 'polster-sheet');
         await tap(page.getByTestId('cushion-split-confirm'));
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
         await cardShows(page, confirmed);
+        await closeSheet(page, 'polster-sheet');
         // ③ Vermögensaufbau counts against the Überschuss directly: one of its lines € 50 lower, only November
         await openRow(page, tap, 'dein-monat-wealth');
         const line = page.getByTestId('dein-monat-wealth-item-edit').first();
@@ -291,19 +299,30 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByTestId('amount-save'));
         await expect(page.getByTestId('amount-sheet')).toHaveCount(0);
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(before + 5000);
+        // the confirmed month in „Dein Polster“: „Dein Überschuss ist € 50 höher.“
+        await tap(card);
+        await sheetOpen(page, 'polster-sheet');
         await expect(page.getByTestId('cushion-diff-text')).toHaveText('Dein Überschuss ist € 50 höher.');
-        await shot(page, `${tag}-6-differenz`, month);
+        await shot(page, `${tag}-6-differenz`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('cushion-diff-move'));
         await expect(page.getByTestId('cushion-diff')).toHaveCount(0);
         await cardShows(page, confirmed + 5000);
+        await closeSheet(page, 'polster-sheet');
 
         // 5 Xmas only in December: the Überschuss and the Polster preview of December at once
         await tap(page.getByRole('button', { name: 'Nächster Monat' }));
         await expect(month).toHaveAttribute('data-when', 'future');
         const decFree = await centsOf(page.getByTestId('dein-monat-free-value'));
+        // the preview of December: in „Dein Polster“, through the chip
         const preview = page.getByTestId('cushion-split');
-        const decKind = await preview.getAttribute('data-kind');
-        const oldAmount = decKind === 'fill' ? await centsOf(page.getByTestId('cushion-split-amount')) : null;
+        const decChip = page.getByTestId('dein-monat-chip');
+        let oldAmount: number | null = null;
+        if ((await decChip.count()) > 0) {
+          await tap(decChip);
+          await sheetOpen(page, 'polster-sheet');
+          if ((await preview.getAttribute('data-kind')) === 'fill') oldAmount = await centsOf(page.getByTestId('cushion-split-amount'));
+          await closeSheet(page, 'polster-sheet');
+        }
         await openRow(page, tap, 'dein-monat-direct');
         const xmas = page.getByTestId('dein-monat-direct-item-edit').filter({ hasText: 'Xmas' });
         await expect(xmas).toContainText('€ 400');
@@ -318,7 +337,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(decFree - 20000);
         if (oldAmount !== null && decFree - 20000 > 0) {
           const expected = oldAmount < decFree ? Math.min(oldAmount, decFree - 20000) : decFree - 20000;
+          await tap(decChip);
+          await sheetOpen(page, 'polster-sheet');
           await expect.poll(() => centsOf(page.getByTestId('cushion-split-amount'))).toBe(expected);
+          await closeSheet(page, 'polster-sheet');
         }
         // 6 „Spielgeld für Dezember“ only: January keeps its Spielgeld (the Spielgeld is set in „Dein Plan“ of November)
         await tap(page.getByRole('button', { name: 'Vorheriger Monat' }));

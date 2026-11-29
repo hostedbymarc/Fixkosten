@@ -394,12 +394,12 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
           {t('cushion.split.paid', { betrag: eur(d.amount) })}
         </button>
       )}
-      {canConfirm && other === null && (
+      {canConfirm && (
         <button
           type="button"
           className={`${BUTTON} text-accent-ink`}
-          onClick={() => setOther(amountToInput(d.amount / 100))}
-          aria-expanded={false}
+          onClick={() => setOther((o) => (o === null ? amountToInput(d.amount / 100) : null))}
+          aria-expanded={other !== null}
           data-testid="cushion-split-other"
         >
           {t('cushion.split.otherAmount')}

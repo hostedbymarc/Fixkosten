@@ -95,11 +95,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 20.000');
         await enter(page.getByTestId('polster-balance-input'), '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
-        await closeSheet(page, 'polster-sheet');
         const surplus = await centsOf(page.getByTestId('dein-monat-free-value'));
         const after = 1400000 + Math.min(surplus, 600000);
+        // hero-donut: the month's Überschuss is distributed in „Dein Polster“
         await tap(page.getByTestId('cushion-split-confirm'));
         await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
+        await closeSheet(page, 'polster-sheet');
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
         const before = await stored(page);
         expect(JSON.parse(before)).toMatchObject({ cushionBalance: after, cushionGoal: 2000000 });
@@ -129,7 +130,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await appSettled(page);
         expect(await stored(page)).toBe(before);
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
-        await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
+        // confirmed: the card's chip has nothing to offer; „Dein Polster“ shows the confirmation
+        await expect(page.getByTestId('dein-monat-chip')).toHaveCount(0);
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await expect(rows).toHaveCount(count);
