@@ -39,7 +39,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('free-tile')).toBeVisible();
         // monat-feinschliff-2: the tiles changed on purpose („Oktober-Gehalt“, „ausgezahlt am …“, „rechnet mit dem
         // Gehalt“ in one line, so the tile row can be lower) – the hero and the categories stay pixel for pixel as main
-        const options = { animations: 'disabled' as const, caret: 'hide' as const, maxDiffPixels: 0 };
+        // the picture waits until the long list stands still (under the full suite's load that took longer than the
+        // default 5 s) – the comparison itself stays exact
+        const options = { animations: 'disabled' as const, caret: 'hide' as const, maxDiffPixels: 0, timeout: 20_000 };
         const parts = async (name: string) => {
           await expect(page.getByTestId('hero')).toHaveScreenshot(`${name}-hero-${vp}-${scheme}.png`, options);
           await expect(page.locator('main > :not([data-tab-hidden]) section[aria-label="Fällige Positionen"]')).toHaveScreenshot(`${name}-kategorien-${vp}-${scheme}.png`, options);
