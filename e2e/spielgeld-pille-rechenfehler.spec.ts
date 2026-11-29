@@ -26,8 +26,10 @@ const VIEWPORTS = {
 } as const;
 
 const plain = (s: string | null) => (s ?? '').replace(/[\u00a0\u202f]/g, ' ');
-const NUMBERS = ['dein-monat-transfer-value', 'dein-monat-direct-value', 'dein-monat-wealth-value', 'dein-monat-unplanned-value', 'dein-monat-before', 'dein-monat-free-value'];
-const numbers = (page: Page) => Promise.all(NUMBERS.map(async (id) => `${id}: ${plain(await page.getByTestId(id).textContent())}`));
+const NUMBERS = ['dein-monat-transfer-value', 'dein-monat-direct-value', 'dein-monat-wealth-value', 'dein-monat-unplanned-value', 'dein-monat-free-value'];
+// hero-donut: a row with 0 € is not in the legend (then „–“)
+const numbers = (page: Page) =>
+  Promise.all(NUMBERS.map(async (id) => `${id}: ${(await page.getByTestId(id).count()) > 0 ? plain(await page.getByTestId(id).textContent()) : '–'}`));
 
 async function start(page: Page, tap: (l: Locator) => Promise<void>) {
   await importLive(page, NOV_TODAY, (b) => {
@@ -111,11 +113,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           // ② with its cents: the Parkplatz € 8,03 is in every month
           await expect(page.getByTestId('dein-monat-direct-value'), month).toHaveText(/,\d3$/);
           if (month === 'Dezember') {
-            // € 150 of € 100: no subline under ④ (komplett-ansparen), the line under „Vor Spielgeld frei“ stays
+            // € 150 of € 100: no subline under ④ (komplett-ansparen); hero-donut: the line under the Überschuss stays
             await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
             await expect(page.getByTestId('dein-monat-over')).toHaveText(/^Spielgeld €\s50,00 drüber$/);
             await expect(page.getByTestId('dein-monat-over')).toHaveClass(/hero-warn/);
-            const [before, over] = await Promise.all([page.getByTestId('dein-monat-before').boundingBox(), page.getByTestId('dein-monat-over').boundingBox()]);
+            const [before, over] = await Promise.all([page.getByTestId('dein-monat-free-value').boundingBox(), page.getByTestId('dein-monat-over').boundingBox()]);
             expect(over!.y).toBeGreaterThanOrEqual(before!.y + before!.height - 1);
           } else {
             await expect(page.getByTestId('dein-monat-over'), month).toHaveCount(0);

@@ -58,7 +58,7 @@ async function expectListIsRow(page: Page, testId: string) {
   const items = row.locator(`[data-testid=${testId}-item]:not([data-muted])`);
   let total = 0;
   for (const amount of await items.getByTestId(`${testId}-item-amount`).allTextContents()) total += cents(amount);
-  expect(total).toBe(-(await centsOf(row.getByTestId(`${testId}-value`))));
+  expect(total).toBe(await centsOf(row.getByTestId(`${testId}-value`)));
 }
 
 const ROWS = ['dein-monat-transfer', 'dein-monat-direct', 'dein-monat-wealth', 'dein-monat-unplanned'] as const;

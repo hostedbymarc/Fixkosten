@@ -87,7 +87,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // without a salary: the hint and a button, no further rows
         await expect(card).toHaveAttribute('data-state', 'no-salary');
-        await expect(page.getByTestId('dein-monat-no-salary')).toContainText('Trag dein Gehalt ein. Dann rechnet Erbse deinen Monat.');
+        // hero-donut: the ring as an empty track, under it „Gehalt eintragen ›“
+        await expect(page.getByTestId('dein-monat-no-salary')).toContainText('Gehalt eintragen');
+        await expect(card.getByTestId('hero-donut-segment')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-transfer')).toHaveCount(0);
         await shot(page, `${tag}-01-monat-ohne-netto`);
         await tap(page.getByTestId('dein-monat-enter-salary'));
@@ -103,11 +105,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // monat-feinschliff: no „geschätzt“ – the last salary is used without a hint
         await expect(page.getByTestId('dein-monat')).not.toContainText('geschätzt');
         await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302,00/);
-        await expect(page.getByTestId('dein-monat-transfer')).toContainText('Aufs Fixkostenkonto');
-        const transfer = await valueOf(page.getByTestId('dein-monat-transfer-value'));
-        const direct = await valueOf(page.getByTestId('dein-monat-direct-value'));
-        const wealth = await valueOf(page.getByTestId('dein-monat-wealth-value'));
-        const unplanned = await valueOf(page.getByTestId('dein-monat-unplanned-value'));
+        await expect(page.getByTestId('dein-monat-transfer')).toContainText('Rücklage');
+        // hero-donut: a row with 0 € is not in the legend
+        const rowValue = async (id: string) => ((await page.getByTestId(id).count()) > 0 ? valueOf(page.getByTestId(id)) : 0);
+        const transfer = await rowValue('dein-monat-transfer-value');
+        const direct = await rowValue('dein-monat-direct-value');
+        const wealth = await rowValue('dein-monat-wealth-value');
+        const unplanned = await rowValue('dein-monat-unplanned-value');
         const free = await valueOf(page.getByTestId('dein-monat-free-value'));
         expect(free).toBeCloseTo(8302 - transfer - direct - wealth - unplanned, 2);
         // no Spielgeld: no pill; komplett-ansparen: ④ only title and amount, no subline
