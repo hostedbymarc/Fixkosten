@@ -120,7 +120,7 @@ Dazu ohne Kontrastanspruch (Spuren und Glanz):
   - alle-monate-gleich, komplett-ansparen, monat-verdichtet, monat-ist-monat
   - spielgeld-pille-rechenfehler, polster-ziel, polster-feinschliff, polster-stand-feld, polster-loeschen-rueckfrage
 
-- **Volle Suite ohne Retries, 2 Läufe** nach der letzten Code-Änderung (`762d2ae`): beide 19 von 19 Projekten grün. Es gab keinen roten Test, also auch keinen neuen Wackler.
+- **Volle Suite ohne Retries, 2 Läufe** nach der letzten Code-Änderung (`762d2ae3`): beide 19 von 19 Projekten grün. Es gab keinen roten Test, also auch keinen neuen Wackler.
 
 | Projekt | Lauf 1 bestanden | Lauf 2 bestanden | übersprungen | fehlgeschlagen |
 |---|---|---|---|---|
