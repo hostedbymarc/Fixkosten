@@ -120,7 +120,26 @@ Dazu ohne Kontrastanspruch (Spuren und Glanz):
   - alle-monate-gleich, komplett-ansparen, monat-verdichtet, monat-ist-monat
   - spielgeld-pille-rechenfehler, polster-ziel, polster-feinschliff, polster-stand-feld, polster-loeschen-rueckfrage
 
-NACHWEIS_PLATZHALTER
+- **Volle Suite ohne Retries, 2 Läufe** nach der letzten Code-Änderung (`762d2ae`): beide 19 von 19 Projekten grün. Es gab keinen roten Test, also auch keinen neuen Wackler.
+
+| Projekt | Lauf 1 bestanden | Lauf 2 bestanden | übersprungen | fehlgeschlagen |
+|---|---|---|---|---|
+| desktop 1–5/5 | 681 | 681 | 40 | 0 |
+| iphone-15 | 269 | 269 | 452 | 0 |
+| iphone-pro-max | 241 | 241 | 480 | 0 |
+| ipad-portrait | 257 | 257 | 464 | 0 |
+| ipad-landscape | 245 | 245 | 476 | 0 |
+| perf (Grenzen aus #59) | 3 | 3 | 0 | 0 |
+| perf-feier (iPhone 15 und SE, 4× CPU-Drosselung) | 2 | 2 | 0 | 0 |
+| WebKit iPhone SE hell/dunkel | 212 | 212 | 54 | 0 |
+| WebKit iPhone 15 hell/dunkel | 230 | 230 | 36 | 0 |
+| WebKit iPad hoch hell/dunkel | 228 | 228 | 38 | 0 |
+| WebKit iPad quer hell/dunkel | 216 | 216 | 50 | 0 |
+| **Summe** | **2584** | **2584** | | **0** |
+
+- iPhone SE (Chromium) läuft in den Viewport-Specs des Desktop-Projekts mit (`test.use`). Dunkel und hell laufen dort ebenso.
+- **Netlify-Vorschau:** baut grün (`deploy-preview-65--fixkosten.netlify.app`).
+- **Auf dem Weg behoben:** Ein erster Nachweislauf scheiterte in `monat-verdichtet.spec` („Nicht einplanen“). Die Zeile „Direkt bezahlt“ fehlt dort, weil sie 0 € hat. Der Test liest fehlende Zeilen jetzt als 0 € (`rowOf`). Danach liefen beide Läufe neu und vollständig.
 
 ## Screenshots
 
@@ -131,6 +150,10 @@ NACHWEIS_PLATZHALTER
 - `…-dezember.jpg`: Dezember
 - `…-polster.jpg`: Verteilen im Polster-Screen
 - `…-alles-bezahlt.jpg`: 100 % mit Konfetti-Streifen
+
+## Merge
+
+Squash-Merge nach `main` nach zwei grünen Läufen (Merge-Regel). Die Merge-SHA steht im Abschlussprotokoll.
 
 ## Hinweis Production-Deploy
 
