@@ -10,6 +10,8 @@ import {
   setCushionBalance,
   setCushionGoal,
   setCushionRule,
+  setInvested,
+  setMoveFromSalary,
   settleCushionDiff,
   undoCushion,
   CushionWriteError,
@@ -45,7 +47,8 @@ import type { Dataset, Period } from '../../lib/types';
 import { useMonthStart } from '../../lib/useToday';
 import { BottomSheet } from '../BottomSheet';
 import { Confetti } from '../Confetti';
-import { AmountInput } from '../form';
+import { AmountInput, SwitchField } from '../form';
+import { fromSalaryOf } from '../../lib/sparquote';
 import { CheckIcon, ChevronRight } from '../Icons';
 import { useToast } from '../Toast';
 import { useMonthPlan } from './DeinMonatCard';
@@ -280,6 +283,7 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
           </p>
         )}
         <SurplusDiff period={period} surplus={surplus} remembered={c.surplus?.[period]} onStages={celebrate} />
+        <Invested period={period} free={Math.max(0, surplus - Math.max(confirmed, 0))} withFree />
       </div>
     );
   }
@@ -302,9 +306,13 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
   const BOX = 'flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4';
   if (d.kind === 'full')
     return (
-      <p className={`rounded-2xl border border-edge bg-raised px-4 py-3 text-[14px] font-semibold text-ink ${muted}`} data-testid="cushion-split" data-kind="full" data-preview={future ? '' : undefined}>
-        {t('cushion.full')}
-      </p>
+      <div className={`flex flex-col gap-1 rounded-2xl border border-edge bg-raised px-4 py-3 ${muted}`} data-testid="cushion-split" data-kind="full" data-preview={future ? '' : undefined}>
+        <p className="text-[14px] font-semibold text-ink" data-testid="cushion-split-full">
+          {t('cushion.full')}
+        </p>
+        {/* the Polster is full: the whole Überschuss is free */}
+        {canConfirm && <Invested period={period} free={Math.max(0, surplus)} withFree />}
+      </div>
     );
   const goal = settings.cushionGoal;
   const monat = monthName(period);
@@ -373,6 +381,7 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
           {formatEUR(d.free / 100, { fixed: true })}
         </span>
       </p>
+      {canConfirm && <Invested period={period} free={d.free} />}
       {goal !== null && (
         <p className="num text-[13px] text-ink-soft" data-testid="cushion-split-after">
           {full ? t('cushion.after.full') : t('cushion.after.pct', { prozent: cushionPercent(d.after, goal) ?? 0 })}
@@ -406,6 +415,82 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
         </button>
       )}
     </section>
+  );
+}
+
+/**
+ * sparquote: „€ X investiert“ under „Frei zum Investieren“ – once per month, „Anderer Betrag“ (with „Abbrechen“) to
+ * set or change it; afterwards „€ X investiert ✓“ with „Rückgängig“ (and the hint, 5 s). `withFree`: the row
+ * „Frei zum Investieren € X“ above it (the block after the confirmation and with a full Polster).
+ */
+function Invested({ period, free, withFree = false }: { period: Period; free: number; withFree?: boolean }) {
+  const { settings } = useKonto();
+  const toast = useToast();
+  const done = settings.investedConfirmed[period];
+  const [other, setOther] = useState<string | null>(null);
+  if (done === undefined && free <= 0) return null;
+  const parsed = other === null ? null : parseAmount(other);
+  const amount = other === null ? free : parsed === null || parsed <= 0 ? 0 : toCents(parsed);
+  const save = async (cents: number) => {
+    if (cents <= 0) return;
+    const before = done ?? null;
+    await setInvested(db, period, cents);
+    setOther(null);
+    toast({
+      message: t('invested.toast', { betrag: eur(cents) }),
+      actionLabel: t('cushion.undo'),
+      onAction: () => void setInvested(db, period, before),
+      durationMs: 5000,
+    });
+  };
+  const toggle = () => setOther((o) => (o === null ? amountToInput((done ?? free) / 100) : null));
+  return (
+    <div className="flex flex-col gap-1.5" data-testid="invested" data-done={done === undefined ? undefined : done}>
+      {withFree && done === undefined && (
+        <p className="num flex justify-between gap-3 text-[15px] text-ink">
+          <span>{t('cushion.split.free')}</span>
+          <span className="font-bold" data-testid="invested-free">
+            {formatEUR(free / 100, { fixed: true })}
+          </span>
+        </p>
+      )}
+      {done !== undefined && (
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <p className="num flex min-h-11 items-center gap-2 text-[14px] font-semibold text-ink" data-testid="invested-done">
+            {t('invested.confirm', { betrag: eur(done) })}
+            <CheckIcon size={16} strokeWidth={2.6} className="shrink-0 text-paid-ink" aria-hidden="true" />
+          </p>
+          <button type="button" className={`${BUTTON} -mr-2 text-accent-ink`} onClick={() => void setInvested(db, period, null)} data-testid="invested-undo">
+            {t('cushion.undo')}
+          </button>
+        </div>
+      )}
+      {other !== null && (
+        <div className="flex flex-col gap-1" data-testid="invested-other-field">
+          <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-soft">
+            {t('cushion.move.amount')}
+            <TextCents value={other} onChange={setOther} onEnter={() => void save(amount)} testId="invested-input" autoFocus />
+          </label>
+          <button type="button" className={`${BUTTON} self-start -ml-2 text-ink-soft`} onClick={() => setOther(null)} data-testid="invested-cancel">
+            {t('cushion.split.cancel')}
+          </button>
+        </div>
+      )}
+      {(done === undefined || other !== null) && (
+        <button
+          type="button"
+          className={`${BUTTON} w-full rounded-2xl border border-edge bg-control text-ink`}
+          onClick={() => void save(amount)}
+          disabled={amount <= 0}
+          data-testid="invested-confirm"
+        >
+          {t('invested.confirm', { betrag: eur(amount) })}
+        </button>
+      )}
+      <button type="button" className={`${BUTTON} self-center text-accent-ink`} onClick={toggle} aria-expanded={other !== null} data-testid="invested-other">
+        {t('invested.other')}
+      </button>
+    </div>
   );
 }
 
@@ -764,12 +849,13 @@ function MoveForm({ dir, balance, onDone, onStages }: { dir: 'in' | 'out'; balan
   const guard = useCushionWrite();
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
+  const [fromSalary, setFromSalary] = useState(true);
   const value = parseAmount(text);
   const cents = value === null || value <= 0 ? 0 : toCents(value);
   const valid = cents > 0 && (dir === 'in' || balance > 0);
   const save = async () => {
     if (!valid) return;
-    const r = await guard(addCushionMove(db, dir === 'in' ? cents : -cents, note));
+    const r = await guard(addCushionMove(db, dir === 'in' ? cents : -cents, note, undefined, fromSalary));
     if (!r) return;
     onStages(r.stages);
     onDone();
@@ -805,6 +891,7 @@ function MoveForm({ dir, balance, onDone, onStages }: { dir: 'in' | 'out'; balan
           data-testid="polster-move-note"
         />
       </label>
+      <SwitchField label={t('cushion.move.fromSalary')} checked={fromSalary} onChange={setFromSalary} info={t('cushion.move.fromSalary.info')} testId="polster-move-salary" />
       <div className="flex items-center gap-2">
         <button type="submit" className={`${ACTION} flex-1`} disabled={!valid} data-testid="polster-move-save">
           {t(dir === 'in' ? 'cushion.move.in.save' : 'cushion.move.out.save')}
@@ -820,6 +907,8 @@ function MoveForm({ dir, balance, onDone, onStages }: { dir: 'in' | 'out'; balan
 /** „Verlauf“: the last 5 moves (Datum · Notiz/Quelle · ±Betrag), „Alle anzeigen ›“. */
 function History({ moves }: { moves: CushionMove[] }) {
   const [all, setAll] = useState(false);
+  const [entry, setEntry] = useState<{ id: string; from: HTMLElement } | null>(null);
+  const open = entry ? moves.find((m) => m.id === entry.id) : undefined;
   const list = useMemo(() => movesNewestFirst(moves), [moves]);
   const shown = all ? list : list.slice(0, 5);
   return (
@@ -829,17 +918,32 @@ function History({ moves }: { moves: CushionMove[] }) {
         <p className="text-[14px] text-ink-mute">{t('cushion.history.empty')}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
-          {shown.map((m) => (
-            <li key={m.id} className="num flex items-baseline justify-between gap-3 py-2 text-[14px]" data-testid="polster-history-row" data-source={m.source} data-cents={m.amount}>
-              <span className="min-w-0 text-ink-soft">
-                <span className="text-ink-mute">{formatDate(m.date)}</span> · <span className="break-words text-ink">{moveLabel(m)}</span>
-              </span>
-              <span className={`shrink-0 font-semibold ${m.amount < 0 ? 'text-ink' : 'text-paid-ink'}`}>
-                {m.amount < 0 ? '−' : '+'}
-                {eur(Math.abs(m.amount))}
-              </span>
-            </li>
-          ))}
+          {shown.map((m) => {
+            const salary = fromSalaryOf(m);
+            return (
+              <li key={m.id} data-testid="polster-history-row" data-source={m.source} data-cents={m.amount} data-salary={salary ? '' : undefined}>
+                <button
+                  type="button"
+                  className="focus-ring num -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-baseline justify-between gap-3 rounded-xl px-2 py-2 text-left text-[14px] hover:bg-control"
+                  onClick={(e) => setEntry({ id: m.id, from: e.currentTarget })}
+                  data-testid="polster-history-open"
+                >
+                  <span className="min-w-0 text-ink-soft">
+                    <span className="text-ink-mute">{formatDate(m.date)}</span> · <span className="break-words text-ink">{moveLabel(m)}</span>
+                    {!salary && (
+                      <span className="block text-[12px] text-ink-mute" data-testid="polster-history-not-salary">
+                        {t('cushion.history.notFromSalary')}
+                      </span>
+                    )}
+                  </span>
+                  <span className={`shrink-0 font-semibold ${m.amount < 0 ? 'text-ink' : 'text-paid-ink'}`}>
+                    {m.amount < 0 ? '−' : '+'}
+                    {eur(Math.abs(m.amount))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       {list.length > 5 && (
@@ -847,7 +951,54 @@ function History({ moves }: { moves: CushionMove[] }) {
           {t(all ? 'cushion.history.less' : 'cushion.history.all')}
         </button>
       )}
+      {open && entry && <MoveSheet move={open} returnFocusTo={entry.from} onClose={() => setEntry(null)} />}
     </section>
+  );
+}
+
+/**
+ * sparquote: one entry of „Verlauf“ – amount, date and note only shown (a correction goes via „Aktueller Stand“),
+ * „Vom Gehalt“ changeable, saved at once.
+ */
+function MoveSheet({ move, returnFocusTo, onClose }: { move: CushionMove; returnFocusTo: HTMLElement; onClose: () => void }) {
+  const ROW = 'num flex justify-between gap-3 py-2 text-[15px]';
+  return (
+    <BottomSheet title={moveLabel(move)} onClose={onClose} returnFocusTo={returnFocusTo}>
+      <div className="flex flex-col pb-2" data-testid="polster-entry" data-id={move.id}>
+        <dl className="flex flex-col divide-y divide-line">
+          <div className={ROW}>
+            <dt className="text-ink-soft">{t('cushion.move.amount')}</dt>
+            <dd className="font-semibold text-ink" data-testid="polster-entry-amount">
+              {move.amount < 0 ? '−' : '+'}
+              {eur(Math.abs(move.amount))}
+            </dd>
+          </div>
+          <div className={ROW}>
+            <dt className="text-ink-soft">{t('amount.date')}</dt>
+            <dd className="text-ink" data-testid="polster-entry-date">
+              {formatDate(move.date)}
+            </dd>
+          </div>
+          {move.note && (
+            <div className={ROW}>
+              <dt className="text-ink-soft">{t('cushion.entry.note')}</dt>
+              <dd className="min-w-0 break-words text-right text-ink" data-testid="polster-entry-note">
+                {move.note}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <div className="mt-2 border-t border-line pt-1">
+          <SwitchField
+            label={t('cushion.move.fromSalary')}
+            checked={fromSalaryOf(move)}
+            onChange={(v) => void setMoveFromSalary(db, move.id, v)}
+            info={t('cushion.move.fromSalary.info')}
+            testId="polster-entry-salary"
+          />
+        </div>
+      </div>
+    </BottomSheet>
   );
 }
 

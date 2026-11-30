@@ -27,6 +27,8 @@ import { KontoSetup, useKontoEffects } from './KontoTile';
 import { HeroDonut, segmentColor, segmentName } from './HeroDonut';
 import { SurplusChip } from './Polster';
 import { billsProgress, donut, pct1, type Segment } from '../../lib/heroDonut';
+import { quoteText, sparquote } from '../../lib/sparquote';
+import { InfoTip } from '../InfoTip';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 const minus = (v: number) => `− ${money(v)}`;
@@ -77,6 +79,19 @@ export function DeinMonatCard({ ds, period, onOpenSalary }: { ds: Dataset; perio
 const ACTION =
   'focus-ring press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-100 px-5 text-center text-[15px] font-semibold leading-snug text-brand-700 shadow-card';
 
+/** the value in a muted line, bright (as the amounts of the card) */
+function bright(text: string, value: string) {
+  const at = text.lastIndexOf(value);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="font-semibold text-ink">{value}</span>
+      {text.slice(at + value.length)}
+    </>
+  );
+}
+
 function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Period; active: Period; onOpenSalary: () => void }) {
   const { settings } = useKonto();
   const start = useMonthStart();
@@ -97,6 +112,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const [splitOpen, setSplitOpen] = useSplitOpen();
   const noSalary = card.salary.value === null;
   const ring = useMemo(() => donut(card), [card]);
+  const quote = useMemo(() => sparquote(card, settings.cushionMoves, settings.investedConfirmed, start), [card, settings.cushionMoves, settings.investedConfirmed, start]);
   const progress = billsProgress(figures.count, figures.count - figures.openCount);
 
   return (
@@ -189,6 +205,22 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
                   {money(ring.net!)}
                 </span>
               </p>
+              {quote && (
+                <div className="num flex items-start gap-1 pb-1 pt-1.5 text-[13px] leading-5 text-ink-soft" data-testid="dein-monat-sparquote" data-q1={quote.q1} data-q2={quote.q2 ?? undefined}>
+                  <p className="min-w-0 flex-1 pt-[3px]">
+                    <span data-testid="dein-monat-sparquote-q1">{bright(t('sparquote.line', { monat: monthName(period), q1: quoteText(quote.q1) }), `${quoteText(quote.q1)} %`)}</span>
+                    {quote.q2 !== null && (
+                      <>
+                        {' · '}
+                        <span data-testid="dein-monat-sparquote-q2">{bright(t('sparquote.more', { q2: quoteText(quote.q2) }), `${quoteText(quote.q2)} %`)}</span>
+                      </>
+                    )}
+                  </p>
+                  <InfoTip label={`Erklärung: ${t('sparquote.info.title')}`} title={t('sparquote.info.title')} className="-my-2.5 shrink-0" testId="dein-monat-sparquote-info">
+                    <p>{t('sparquote.info')}</p>
+                  </InfoTip>
+                </div>
+              )}
             </div>
           </div>
         </>

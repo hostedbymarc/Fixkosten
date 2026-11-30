@@ -41,7 +41,8 @@ afterEach(async () => {
 const stateOf = async (db: FixkostenDB) => kontoState(DATA, ACTIVE, await readKonto(db));
 
 // Wortgenau aus dem Auftrag (fixkosten-ein-betrag, Ergänzung): der erste Satz hat 15 Wörter.
-const DICTATED = new Set(['sheet.chart.info']);
+// sparquote: the ⓘ of the Sparquote is dictated word for word as well (13 words).
+const DICTATED = new Set(['sheet.chart.info', 'sparquote.info']);
 // polster-feinschliff: „+ Einzahlen“ / „− Entnehmen“ of the Polster are dictated – the Fixkostenkonto keeps „zur Seite legen“
 const POLSTER_EINZAHLEN = new Set(['cushion.move.in', 'cushion.move.in.save', 'cushion.toast.moveIn', 'cushion.src.in', 'cushion.split.paid']);
 

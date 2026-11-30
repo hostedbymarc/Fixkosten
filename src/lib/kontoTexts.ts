@@ -297,6 +297,18 @@ export const KONTO_TEXTS = {
   'cushion.after.full': 'Danach ist dein Polster voll: 100 %.',
   'cushion.split.paid': '{betrag} eingezahlt',
   'cushion.split.otherAmount': 'Anderen Betrag',
+  // sparquote
+  'sparquote.line': 'Sparquote {monat} {q1} %',
+  'sparquote.more': 'mit Polster und Investiert {q2} %',
+  'sparquote.info.title': 'Sparquote',
+  'sparquote.info': 'Vermögensaufbau plus, was du aus dem Gehalt in den Polster legst und investierst.',
+  'invested.confirm': '{betrag} investiert',
+  'invested.other': 'Anderer Betrag',
+  'invested.toast': 'Investiert: {betrag}',
+  'cushion.move.fromSalary': 'Vom Gehalt',
+  'cushion.move.fromSalary.info': 'Aus, wenn das Geld nicht vom Gehalt kommt.',
+  'cushion.history.notFromSalary': 'nicht vom Gehalt',
+  'cushion.entry.note': 'Notiz',
   // polster-loeschen-rueckfrage
   'cushion.clear.balance': 'Polster und Verlauf löschen?',
   'cushion.clear.balance.text': 'Stand, Verlauf und bestätigte Monate sind dann weg.',

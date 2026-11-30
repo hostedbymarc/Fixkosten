@@ -469,6 +469,10 @@ body[data-sheets] #root :is(.glass, .glass-strong, .glass-clear) {
 body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-lilac, .tone-pea) {
   background-color: rgb(var(--tone));
 }
+/* a sheet on top of another sheet: the opaque fallback, the sheet below does not show through */
+[data-testid='bottom-sheet'][data-nested].glass-strong {
+  --glass-fill: var(--glass-fallback);
+}
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,

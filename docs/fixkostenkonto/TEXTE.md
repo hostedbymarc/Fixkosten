@@ -260,6 +260,17 @@
 | Polster | `cushion.after.full` | Danach ist dein Polster voll: 100 %. | 6 |
 | Polster | `cushion.split.paid` | {betrag} eingezahlt | 2 |
 | Polster | `cushion.split.otherAmount` | Anderen Betrag | 2 |
+| undefined | `sparquote.line` | Sparquote {monat} {q1} % | 3 |
+| undefined | `sparquote.more` | mit Polster und Investiert {q2} % | 5 |
+| undefined | `sparquote.info.title` | Sparquote | 1 |
+| undefined | `sparquote.info` | Vermögensaufbau plus, was du aus dem Gehalt in den Polster legst und investierst. | 13 |
+| undefined | `invested.confirm` | {betrag} investiert | 2 |
+| undefined | `invested.other` | Anderer Betrag | 2 |
+| undefined | `invested.toast` | Investiert: {betrag} | 2 |
+| Polster | `cushion.move.fromSalary` | Vom Gehalt | 2 |
+| Polster | `cushion.move.fromSalary.info` | Aus, wenn das Geld nicht vom Gehalt kommt. | 8 |
+| Polster | `cushion.history.notFromSalary` | nicht vom Gehalt | 3 |
+| Polster | `cushion.entry.note` | Notiz | 1 |
 | Polster | `cushion.clear.balance` | Polster und Verlauf löschen? | 4 |
 | Polster | `cushion.clear.balance.text` | Stand, Verlauf und bestätigte Monate sind dann weg. | 8 |
 | Polster | `cushion.clear.goal` | Polster-Ziel löschen? | 2 |
