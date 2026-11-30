@@ -247,6 +247,12 @@
 | undefined | `donut.none` | keine Rechnungen | 2 |
 | undefined | `donut.all` | alles bezahlt | 2 |
 | undefined | `donut.progress` | {x} von {n} Rechnungen bezahlt | 5 |
+| undefined | `donut.open` | noch offen | 2 |
+| undefined | `donut.aria.amounts` | {bezahlt} bezahlt, {offen} noch offen. | 5 |
+| undefined | `donut.aria.allPaid` | {bezahlt} bezahlt, alles bezahlt. | 4 |
+| undefined | `donut.aria.none` | Keine Rechnungen. | 2 |
+| undefined | `donut.tap.amounts` | Tippen zeigt die Beträge. | 4 |
+| undefined | `donut.tap.percent` | Tippen zeigt den Anteil. | 4 |
 | undefined | `donut.sum` | Summe = dein Gehalt | 3 |
 | undefined | `donut.enter` | Gehalt eintragen | 2 |
 | undefined | `donut.surplus` | Überschuss | 1 |

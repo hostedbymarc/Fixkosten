@@ -152,7 +152,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(svg).toHaveAttribute('aria-label', /^So teilt sich dein Gehalt: /);
         expect(await donut.getByTestId('hero-donut-segment').count()).toBeGreaterThan(1);
         const box = (await svg.boundingBox())!;
-        expect([Math.round(box.width), Math.round(box.height)]).toEqual([236, 236]);
+        // hero-ring-betraege: min(310 px, the card's inner width), square
+        const inner = await card.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight));
+        expect(Math.abs(box.width - Math.min(310, inner))).toBeLessThanOrEqual(1);
+        expect(Math.abs(box.height - box.width)).toBeLessThanOrEqual(1);
         await expect(donut.getByTestId('hero-donut-percent')).toHaveText(/^\d{1,2}\s?%$/);
         await expect(donut.getByTestId('hero-donut-sub')).toHaveText(/^\d+ von \d+bezahlt$/i);
         // the Überschuss at the bottom, not as the big number any more

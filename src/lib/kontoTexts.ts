@@ -284,6 +284,13 @@ export const KONTO_TEXTS = {
   'donut.none': 'keine Rechnungen',
   'donut.all': 'alles bezahlt',
   'donut.progress': '{x} von {n} Rechnungen bezahlt',
+  // hero-ring-betraege: the middle in euros, the ring as a button
+  'donut.open': 'noch offen',
+  'donut.aria.amounts': '{bezahlt} bezahlt, {offen} noch offen.',
+  'donut.aria.allPaid': '{bezahlt} bezahlt, alles bezahlt.',
+  'donut.aria.none': 'Keine Rechnungen.',
+  'donut.tap.amounts': 'Tippen zeigt die Beträge.',
+  'donut.tap.percent': 'Tippen zeigt den Anteil.',
   'donut.sum': 'Summe = dein Gehalt',
   'donut.enter': 'Gehalt eintragen',
   'donut.surplus': 'Überschuss',
