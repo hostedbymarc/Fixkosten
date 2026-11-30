@@ -330,15 +330,46 @@ export async function addCushionMove(
   cents: number,
   note?: string,
   today: Date = localToday(),
+  fromSalary?: boolean,
 ): Promise<{ id: string; amount: number; stages: CushionMilestone[] } | null> {
   return db.transaction('rw', db.meta, async () => {
     const s = await readKonto(db);
     const text = note?.trim().slice(0, CUSHION_NOTE_MAX);
     const id = moveId(s.cushionMoves, `x-${dayKey(today)}`);
-    const { amount, stages, patch } = withMove(s, { id, date: dayKey(today), amount: cents, source: 'manual', ...(text ? { note: text } : {}) });
+    const { amount, stages, patch } = withMove(s, {
+      id,
+      date: dayKey(today),
+      amount: cents,
+      source: 'manual',
+      ...(text ? { note: text } : {}),
+      ...(fromSalary === undefined ? {} : { fromSalary }),
+    });
     if (amount === 0) return null;
     await writeCushion(db, s, { ...patch, cushionBalanceDate: dayKey(today) });
     return { id, amount, stages };
+  });
+}
+
+/**
+ * sparquote: „Vom Gehalt“ of a move in „Verlauf“ – only this flag changes (amount, date and the Stand stay; the
+ * invariant of polster-stand-feld holds as before).
+ */
+export async function setMoveFromSalary(db: FixkostenDB, id: string, fromSalary: boolean): Promise<void> {
+  return db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    if (!s.cushionMoves.some((m) => m.id === id)) return;
+    await writeCushion(db, s, { cushionMoves: s.cushionMoves.map((m) => (m.id === id ? { ...m, fromSalary } : m)) });
+  });
+}
+
+/** sparquote: „€ X investiert“ of a month's Überschuss (cents > 0), or null to take it back („Rückgängig“). */
+export async function setInvested(db: FixkostenDB, period: Period, cents: number | null): Promise<void> {
+  return db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    const rest = { ...s.investedConfirmed };
+    delete rest[period];
+    const value = cents === null ? 0 : Math.round(cents);
+    await writeKonto(db, { investedConfirmed: value > 0 ? { ...rest, [period]: value } : rest });
   });
 }
 

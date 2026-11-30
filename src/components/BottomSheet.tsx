@@ -62,6 +62,9 @@ function useKeyboardInset(): number {
 
 const FOCUSABLE = 'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
+/** Open sheets, the newest last: only the top one reacts to Esc and Tab; the app stays inert until the last closes. */
+const openSheets: object[] = [];
+
 interface Props {
   title: string;
   subtitle?: ReactNode;
@@ -84,7 +87,12 @@ export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo 
   const [moving, setMoving] = useState(entersAnimated);
 
   const returnFocus = useRef(returnFocusTo);
+  const self = useRef({});
+  // a sheet on top of another: opaque, so the one below does not show through
+  const [nested] = useState(() => openSheets.length > 0);
   useEffect(() => {
+    const me = self.current;
+    openSheets.push(me);
     const previouslyFocused = returnFocus.current ?? (document.activeElement as HTMLElement | null);
     // the app behind the sheet is unreachable for focus and screen readers
     const root = document.getElementById('root');
@@ -92,14 +100,19 @@ export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo 
     root?.setAttribute('aria-hidden', 'true');
     panel.current?.focus();
     return () => {
-      root?.removeAttribute('inert');
-      root?.removeAttribute('aria-hidden');
+      openSheets.splice(openSheets.indexOf(me), 1);
+      if (openSheets.length === 0) {
+        root?.removeAttribute('inert');
+        root?.removeAttribute('aria-hidden');
+      }
       previouslyFocused?.focus?.();
     };
   }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // a sheet on top of this one handles the key
+      if (openSheets[openSheets.length - 1] !== self.current) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -144,6 +157,7 @@ export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo 
           onAnimationEnd={(e) => e.target === e.currentTarget && setMoving(false)}
           style={{ maxHeight: `calc(100dvh - ${keyboard}px - var(--safe-top) - 24px)` }}
           data-testid="bottom-sheet"
+          data-nested={nested ? '' : undefined}
         >
           <div className="relative flex justify-center pt-2 lg:hidden" aria-hidden="true">
             <div className="h-1 w-9 rounded-full bg-zinc-200" />

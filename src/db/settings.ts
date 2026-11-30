@@ -129,6 +129,8 @@ export interface KontoSettings {
   cushionSurplus: Partial<Record<Period, number>>;
   /** „Spielgeld für {Monat}“ – „Nur {Monat}“: the Spielgeld of one month in cents (instead of `spielgeld`) */
   spielgeldOverrides: Partial<Record<Period, number>>;
+  /** sparquote: per month, the amount of its Überschuss confirmed as „investiert“ (cents, > 0) */
+  investedConfirmed: Partial<Record<Period, number>>;
 }
 
 export type CushionMoveSource = 'split' | 'gap' | 'manual' | 'start' | 'fix';
@@ -141,6 +143,8 @@ export interface CushionMove {
   source: CushionMoveSource;
   /** „+ Einzahlen“ / „− Entnehmen“: up to 40 characters */
   note?: string;
+  /** sparquote „Vom Gehalt“; missing: from the source (split and an own „+ Einzahlen“ yes, the rest no) */
+  fromSalary?: boolean;
 }
 export const CUSHION_NOTE_MAX = 40;
 const MOVE_SOURCES: CushionMoveSource[] = ['split', 'gap', 'manual', 'start', 'fix'];
@@ -210,6 +214,7 @@ export const DEFAULT_KONTO: KontoSettings = {
   cushionMoves: [],
   cushionSurplus: {},
   spielgeldOverrides: {},
+  investedConfirmed: {},
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -238,6 +243,7 @@ export function toKontoSettings(value: unknown): KontoSettings {
       cushionMoves: [],
       cushionSurplus: {},
       spielgeldOverrides: {},
+      investedConfirmed: {},
     };
   const v = value;
   const balance = money(v.balance) ?? 0;
@@ -312,6 +318,7 @@ export function toKontoSettings(value: unknown): KontoSettings {
     cushionMoves: cushion.moves,
     cushionSurplus: centMap(v.cushionSurplus, true),
     spielgeldOverrides: centMap(v.spielgeldOverrides),
+    investedConfirmed: Object.fromEntries(Object.entries(centMap(v.investedConfirmed)).filter(([, x]) => x! > 0)) as Partial<Record<Period, number>>,
   };
 }
 
@@ -342,7 +349,14 @@ function parseCushion(v: Record<string, unknown>): { balance: number | null; mov
     .filter((m, i, all) => all.findIndex((x) => x.id === m.id) === i)
     .map((m) => {
       const note = typeof m.note === 'string' ? m.note.trim().slice(0, CUSHION_NOTE_MAX) : '';
-      return { id: m.id as string, date: m.date as string, amount: cent(m.amount, true)!, source: m.source as CushionMoveSource, ...(note ? { note } : {}) };
+      return {
+        id: m.id as string,
+        date: m.date as string,
+        amount: cent(m.amount, true)!,
+        source: m.source as CushionMoveSource,
+        ...(note ? { note } : {}),
+        ...(typeof m.fromSalary === 'boolean' ? { fromSalary: m.fromSalary } : {}),
+      };
     });
   if (moves.length === 0 && stored > 0) moves = [{ id: 'start', date, amount: stored, source: 'start' }];
   // confirmed months without a move of their own: their move, out of the start move
@@ -399,6 +413,7 @@ export function kontoUntouched(stored: KontoSettings | null): boolean {
     cushionConfirmed: {},
     cushionMoves: [],
     cushionSurplus: {},
+    investedConfirmed: {},
   };
   return (
     JSON.stringify(storedKonto({ ...stored, celebratedMonths: [], planSalary: null, planSalaryHintSeen: false, ...cushionless })) ===
@@ -457,6 +472,7 @@ export function storedKonto(s: KontoSettings): StoredKontoSettings {
   if (s.cushionMoves.length) out.cushionMoves = s.cushionMoves;
   if (Object.keys(s.cushionSurplus).length) out.cushionSurplus = s.cushionSurplus;
   if (Object.keys(s.spielgeldOverrides).length) out.spielgeldOverrides = s.spielgeldOverrides;
+  if (Object.keys(s.investedConfirmed).length) out.investedConfirmed = s.investedConfirmed;
   // `rounding` is always stored, so a missing `roundingOn` reads as on
   if (!s.roundingOn) out.roundingOn = false;
   if (s.buffer !== DEFAULT_BUFFER) out.buffer = s.buffer;
