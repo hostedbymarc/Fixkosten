@@ -191,7 +191,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await enter(page.getByTestId('polster-balance-input'), '20000');
         await expect(page.getByTestId('polster-reached')).toHaveText('Polster-Ziel erreicht');
         await expect(split).toHaveAttribute('data-kind', 'full');
-        await expect(split).toHaveText('Polster voll · Überschuss frei zum Investieren');
+        await expect(split.getByTestId('cushion-split-full')).toHaveText('Polster voll · Überschuss frei zum Investieren');
+        // sparquote: with a full Polster the whole Überschuss is free – „€ X investiert“ stays
+        await expect(split.getByTestId('invested-confirm')).toBeVisible();
         await closeSheet(page, 'polster-sheet');
         // the goal reached: no chip
         await expect(page.getByTestId('dein-monat-chip')).toHaveCount(0);
