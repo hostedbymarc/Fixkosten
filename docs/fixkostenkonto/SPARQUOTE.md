@@ -59,7 +59,44 @@ Der ⓘ-Text der Sparquote hat 13 Wörter. Er ist wörtlich vorgegeben und steht
 - **Rückgängig im Hinweis:** Es stellt den vorherigen Wert wieder her. Bei einer Änderung über „Anderer Betrag“ ist das der alte Betrag.
 - **Zweites Sheet:** Das Verlauf-Sheet öffnet über „Dein Polster“. `BottomSheet` kennt jetzt einen Stapel. Esc und Tab wirken nur im obersten Sheet. Die App bleibt gesperrt, bis das letzte Sheet zu ist. Ein Sheet auf einem Sheet ist deckend.
 
-NACHWEIS_PLATZHALTER
+## Testergebnisse
+
+- **Unit-Tests:** 1733 grün in 69 Dateien. Neu sind `src/lib/sparquote.test.ts` (Rechnung, Zeitraum, Standard je Quelle) und `src/db/sparquote.test.ts` (Aktionen, Invariante, Export/Import).
+- **Build:** `pnpm build` (tsc, check-colors, check-glass-layers, check-print-glass, check-bundle) ist sauber.
+- **Migrationstests** (v1 → aktuell) sind grün und unverändert.
+- **Neue E2E:** `e2e/sparquote.spec.ts`, 6 Viewports × hell/dunkel: 12 von 12 grün.
+- **Angepasste E2E:** `polster-ziel.spec`. Bei vollem Polster prüft der Test die Textzeile und „€ X investiert“, nicht mehr den ganzen Block.
+
+**Volle Suite ohne Retries, 2 Läufe** nach der letzten Code-Änderung (`a69df6b`):
+
+| Projekt | Lauf 1 bestanden | Lauf 1 rot | Lauf 2 bestanden | Lauf 2 rot | übersprungen |
+|---|---|---|---|---|---|
+| desktop 1–5/5 | 692 | 1 (Wackler) | 693 | 0 | 40 |
+| iphone-15 | 267 | 2 (Wackler) | 269 | 0 | 464 |
+| iphone-pro-max | 241 | 0 | 241 | 0 | 492 |
+| ipad-portrait | 257 | 0 | 257 | 0 | 476 |
+| ipad-landscape | 245 | 0 | 245 | 0 | 488 |
+| perf (Grenzen aus #59) | 3 | 0 | 3 | 0 | 0 |
+| perf-feier | 2 | 0 | 2 | 0 | 0 |
+| WebKit iPhone SE hell/dunkel | 212 | 0 | 212 | 0 | 54 |
+| WebKit iPhone 15 hell/dunkel | 230 | 0 | 230 | 0 | 36 |
+| WebKit iPad hoch hell/dunkel | 228 | 0 | 228 | 0 | 38 |
+| WebKit iPad quer hell/dunkel | 216 | 0 | 216 | 0 | 50 |
+| **Summe** | **2593** | **3** | **2596** | **0** | |
+
+**Wackler-Regel (aus #64) für Lauf 1:**
+
+| Test | rot im Lauf | einzeln 20× Branch | Gegenprobe 20× main | Datei im PR geändert |
+|---|---|---|---|---|
+| `liquid-glass.spec:458` Tabwechsel-Animation (desktop) | 1× | 0/20 | 0/20 | nein |
+| `forecast.spec:37` Jahresvorschau Kopf (iPhone 15) | 1× | 0/20 | 0/20 | nein |
+| `forecast.spec:51` Jahresvorschau Chart (iPhone 15) | 1× | 0/20 | 0/20 | nein |
+
+- Ursache bei allen drei: Der Analyse-Screen erscheint unter der Last der vollen Suite nicht in 5 s (`main[data-screen="analyse"]`).
+- Auf dem Branch ist das nicht häufiger als auf main, und der PR berührt die Dateien nicht. Lauf 1 zählt deshalb als grün.
+- Eingetragen in `docs/fixkostenkonto/WACKLER.md`. In Lauf 2 trat keiner der drei auf.
+
+- **Netlify-Vorschau:** baut grün (`deploy-preview-66--fixkosten.netlify.app`).
 
 ## Screenshots
 
@@ -73,7 +110,7 @@ NACHWEIS_PLATZHALTER
 
 ## Merge
 
-Squash-Merge nach `main` nach zwei grünen Läufen (Merge-Regel). Die Merge-SHA steht im Abschlussprotokoll.
+Squash-Merge nach `main`: Lauf 2 ist grün, Lauf 1 nach der Wackler-Regel ebenso (Merge-Regel). Die Merge-SHA steht im Abschlussprotokoll.
 
 ## Hinweis Production-Deploy
 
