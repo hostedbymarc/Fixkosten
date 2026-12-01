@@ -155,7 +155,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const actual = details.getByLabel('Tatsächlich abgebucht');
         await expect(async () => {
           await actual.fill('524');
-          await expect(details).toContainText(/\+\s?€\s20,00 gegenüber Plan/, { timeout: 1000 });
+          await expect(details).toContainText(/\+€\s?20(,00)?\s+gegenüber Plan/, { timeout: 1000 });
         }).toPass({ intervals: [200, 500], timeout: 10000 });
         await tap(details.getByRole('button', { name: 'Als bezahlt speichern' }));
         await expect(details).toBeHidden();
