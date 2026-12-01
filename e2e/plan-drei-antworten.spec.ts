@@ -150,7 +150,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByRole('button', { name: `${PAYMENT} – Details` }));
         const details = page.getByRole('dialog', { name: PAYMENT });
         await expect(details).toBeVisible();
-        await details.getByLabel('Tatsächlich abgebucht').fill('524');
+        // the sheet at rest first; then the amount must have arrived (its delta shows) before it is saved
+        await animationsDone(page, 'bottom-sheet');
+        const actual = details.getByLabel('Tatsächlich abgebucht');
+        await expect(async () => {
+          await actual.fill('524');
+          await expect(details).toContainText(/\+\s?€\s20,00 gegenüber Plan/, { timeout: 1000 });
+        }).toPass({ intervals: [200, 500], timeout: 10000 });
         await tap(details.getByRole('button', { name: 'Als bezahlt speichern' }));
         await expect(details).toBeHidden();
 
@@ -178,6 +184,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // the tick taken back: exactly the values from before
         await tap(page.getByRole('button', { name: `${PAYMENT} – Details` }));
         await expect(details).toBeVisible();
+        await animationsDone(page, 'bottom-sheet');
         await tap(details.getByRole('button', { name: 'Haken entfernen' }));
         await expect(details).toBeHidden();
         await openPlan(page, tap);
