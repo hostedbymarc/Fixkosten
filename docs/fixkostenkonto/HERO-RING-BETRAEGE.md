@@ -65,7 +65,33 @@ Ohne Kontrastanspruch (Punkte und Linie):
 - **Überblendung:** Sie läuft nur beim Wechsel durch dich. Die gemerkte Ansicht erscheint beim Start ohne Blenden.
 - **Screen-Reader:** Das Ringbild behält seine Beschreibung der Segmente. Der Button beschreibt die Mitte. Die bisherige versteckte Zeile mit dem Fortschritt entfällt, weil der Button ihn nennt.
 
-NACHWEIS_PLATZHALTER
+## Testergebnisse
+
+- **Unit-Tests:** 1758 grün in 70 Dateien. Neu ist `src/lib/heroRing.test.ts`: Beträge, keine Rechnungen, alles bezahlt, Ist ≠ Plan, Schriftstufen. Die Kontrastprüfung hat Koralle dazubekommen.
+- **Build:** `pnpm build` (tsc, check-colors, check-glass-layers, check-print-glass, check-bundle) ist sauber.
+- **Migrationstests** (v1 → aktuell) sind grün und unverändert.
+- **Neue E2E:** `e2e/hero-ring.spec.ts`, 6 Viewports × hell/dunkel: 12 von 12 grün.
+- **Angepasste E2E:** `hero-donut.spec` prüft die Ringgröße jetzt als min(310 px, Innenbreite) statt 236 px.
+
+**Volle Suite ohne Retries, 2 Läufe** nach der letzten Code-Änderung (`8fb594a`): beide 19 von 19 Projekten grün. Es gab keinen roten Test, also auch keinen Wackler.
+
+| Projekt | bestanden (je Lauf) | übersprungen | rot |
+|---|---|---|---|
+| desktop 1–5/5 | 705 | 40 | 0 |
+| iphone-15 | 269 | 476 | 0 |
+| iphone-pro-max | 241 | 504 | 0 |
+| ipad-portrait | 257 | 488 | 0 |
+| ipad-landscape | 245 | 500 | 0 |
+| perf (Grenzen aus #59) | 3 | 0 | 0 |
+| perf-feier | 2 | 0 | 0 |
+| WebKit iPhone SE hell/dunkel | 212 | 54 | 0 |
+| WebKit iPhone 15 hell/dunkel | 230 | 36 | 0 |
+| WebKit iPad hoch hell/dunkel | 228 | 38 | 0 |
+| WebKit iPad quer hell/dunkel | 216 | 50 | 0 |
+| **Summe** | **2608** | | **0** |
+
+- Ein Container-Neustart hat Lauf 2 im Teil iPhone 15 unterbrochen. Ich habe den Teil verworfen und neu gestartet. Er lief danach grün durch.
+- **Netlify-Vorschau:** baut grün (`deploy-preview-67--fixkosten.netlify.app`).
 
 ## Screenshots
 
@@ -77,7 +103,7 @@ NACHWEIS_PLATZHALTER
 
 ## Merge
 
-Squash-Merge nach `main` nach zwei Läufen nach der Merge-Regel. Die Merge-SHA steht im Abschlussprotokoll.
+Squash-Merge nach `main` nach zwei grünen Läufen (Merge-Regel). Die Merge-SHA steht im Abschlussprotokoll.
 
 ## Hinweis Production-Deploy
 
