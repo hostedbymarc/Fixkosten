@@ -63,7 +63,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByTestId('settings-open-plan'));
         await expect(page.getByTestId('plan-sheet')).toBeVisible();
         await animationsDone(page, 'bottom-sheet');
-        const value = amountOf((await page.getByTestId('plan-salary-row').first().locator('td').nth(1).textContent())!);
+        // ① „Zur Seite legen“ (plan-drei-antworten): the amount of the old first table row
+        const value = Number((await page.getByTestId('plan-set-amount').getAttribute('data-cents')) ?? 0) / 100;
         // an Esc right while the sheet takes the focus can get lost: pressed again until it is closed
         await expect(async () => {
           if ((await page.getByTestId('plan-sheet').count()) > 0) await page.keyboard.press('Escape');

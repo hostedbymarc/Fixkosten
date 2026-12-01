@@ -442,6 +442,20 @@ export async function closePlan(page: Page) {
 }
 
 /**
+ * plan-drei-antworten: „Wie wird angespart?“ is folded – opens it (the mode segments and „Einzelne Zahlungen
+ * anpassen ›“). With `editor`, the editor of the single payments too.
+ */
+export async function openPlanHow(page: Page, { editor = false } = {}) {
+  const how = page.getByTestId('plan-how-toggle');
+  if ((await how.getAttribute('aria-expanded')) !== 'true') await how.click();
+  await expect(how).toHaveAttribute('aria-expanded', 'true');
+  if (!editor) return;
+  const open = page.getByTestId('plan-payments-open');
+  if ((await open.getAttribute('aria-expanded')) !== 'true') await open.click();
+  await expect(open).toHaveAttribute('aria-expanded', 'true');
+}
+
+/**
  * „Fixkosten einplanen“ (monat-verdichtet): after „Aktivieren“ the card „Dein Monat“ asks for the setup
  * first. This answers every question (own account, € 10.000 set aside, standing order running); the setup
  * closes and „Dein Plan“ opens with the recommendation – closed here, so the card shows the month.

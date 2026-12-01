@@ -275,7 +275,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await cardShows(page, 1000000);
         await tap(page.getByTestId('next-salary'));
         await sheetOpen(page, 'plan-sheet');
-        await expect(page.getByTestId('plan-cushion-today')).toContainText('Heute € 10.000');
+        // plan-drei-antworten: the Polster has its own screen – not in „Dein Plan“ (only „aus dem Polster“ in ③)
+        await expect(page.getByTestId('plan-sheet')).toBeVisible();
+        expect((await page.getByTestId('plan-sheet').innerText()).replace(/aus dem Polster/g, '')).not.toMatch(/Polster/);
         await closePlan(page);
 
         // 4 after the confirmation the Überschuss rises: „Differenz in den Polster“

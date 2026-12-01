@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, goTo, settled, setUpKonto, test } from './fixtures';
+import { appSettled, closePlan, expect, openPlanHow, goTo, settled, setUpKonto, test } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // monat-feinschliff (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -135,7 +135,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await toMonth(page, 'November');
         await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302,50/);
 
-        // „Dein Plan“: the question above the switch, „Große Zahlungen“ only once, the table head
+        // „Dein Plan“: the Spielgeld editable, the question above the switch
         await tap(page.getByTestId('next-salary'));
         await expect(page.getByTestId('plan-sheet')).toBeVisible();
         await expect(page.getByTestId('bottom-sheet').last()).not.toHaveAttribute('data-animating', '');
@@ -145,9 +145,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('plan-spielgeld-input')).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(page.getByTestId('plan-spielgeld-input')).toHaveCount(0);
+        // plan-drei-antworten: three answers; the question above the switch behind „Wie wird angespart?“
+        await expect(page.getByTestId('plan-card-set')).toContainText('Zur Seite legen');
+        await openPlanHow(page);
         await expect(page.getByTestId('plan-mode-title')).toHaveText('Wie zahlst du große Zahlungen?');
-        await expect(page.getByTestId('plan-sheet').getByText('Große Zahlungen', { exact: true })).toHaveCount(1);
-        await expect(page.getByTestId('plan-salaries').locator('th').nth(1)).toHaveText('aufs Konto');
         await shot(page, `${tag}-dein-plan`);
         await closePlan(page);
 

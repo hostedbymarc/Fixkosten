@@ -1059,6 +1059,10 @@ button:active > .pea[data-pressable] {
 .anim-fade {
   animation: fade-in 160ms ease-out;
 }
+/* plan-drei-antworten: a tick from the month tab shows in „Dein Plan“ – the row fades in, no confetti */
+.anim-row-in {
+  animation: fade-in 150ms ease-out;
+}
 .anim-toast {
   animation: toast-in 180ms ease-out;
 }
@@ -1101,6 +1105,7 @@ button:active > .pea[data-pressable] {
   .anim-check path,
   .anim-sheet,
   .anim-fade,
+  .anim-row-in,
   .anim-toast,
   .anim-month-next,
   .anim-month-prev {

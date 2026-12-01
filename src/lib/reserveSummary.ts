@@ -141,7 +141,7 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
   const month = planMonthOf(plan, salary);
   const toSet = cents(transferOf(ds, salary, plan, start));
   const last = plan.months[plan.months.length - 1]?.period ?? salary;
-  const byKey = new Map(plan.payments.map((p) => [p.key, p]));
+  const byKey = new Map([...plan.current.due, ...plan.payments].map((p) => [p.key, p]));
   // the extra costs of payments ticked this period (and in the salary's month, when another one)
   const paid = paidIrregular(ds, plan.current.period, start);
   const extras = [...paid, ...(salary !== plan.current.period ? paidIrregular(ds, salary, start) : [])].filter((p) => p.extra > 0);
@@ -195,18 +195,25 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
   const beforeToSet = before ? cents(transferOf(ds, salary, before, start)) : toSet;
   const extraTotal = toSet - beforeToSet;
 
-  const open = plan.payments.filter((p) => !ticked(ds, p));
+  // the payments still open: the plan's, and – when the plan already starts with the next salary – those of this period
+  const thisPeriod = plan.current.period !== plan.first.period ? plan.current.due : [];
+  const all = [...thisPeriod, ...plan.payments].filter((p, i, list) => list.findIndex((x) => x.key === p.key) === i);
+  const open = all.filter((p) => !ticked(ds, p));
   const next: OpenPayment[] = open
     .map((p) => ({ key: p.key, name: p.name, period: p.period, date: dateOf(ds, p), amount: cents(p.amount), saved: cents(p.saved) }))
     .sort((a, b) => (a.date ?? `${a.period}-99`).localeCompare(b.date ?? `${b.period}-99`) || b.amount - a.amount);
   const available = Math.max(0, cents(plan.balance));
+  // „nötig“ and H count only the plan's payments (from the salary being planned on): those of the running period
+  // were paid for by its transfer already – they are shown, not counted against the pot
+  const planKeys = new Set(plan.payments.map((p) => p.key));
+  const counted = next.filter((p) => planKeys.has(p.key));
   if (!month?.lines) {
     // „Gleichmäßig“: one rate does not pay a payment of its own – H is how far today's pot and this salary reach
     // (every payment of a month paid in full); not even the first month: that month, with what is missing
     let have = available + forIrregular;
     let reached: Period | null = null;
-    for (const period of [...new Set(next.map((p) => p.period))].sort()) {
-      const sum = next.filter((p) => p.period === period).reduce((a, p) => a + p.amount, 0);
+    for (const period of [...new Set(counted.map((p) => p.period))].sort()) {
+      const sum = counted.filter((p) => p.period === period).reduce((a, p) => a + p.amount, 0);
       if (sum > have) {
         if (reached === null) reached = period;
         break;
@@ -217,7 +224,7 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
     horizon = reached ?? salary;
     for (let i = rows.length - 1; i >= 0; i--) if (rows[i]!.period > horizon) rows.splice(i, 1);
   }
-  const needed = next.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
+  const needed = counted.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
   const missing = Math.max(0, needed - available - forIrregular);
   return {
     salaryPeriod: salary,

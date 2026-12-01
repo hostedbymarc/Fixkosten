@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, checkRadio, closePlan, expect, settled, setUpKonto, test } from './fixtures';
+import { animationsDone, appSettled, checkRadio, closePlan, expect, openPlanHow, settled, setUpKonto, test } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // komplett-ansparen (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -65,6 +65,8 @@ async function openPlan(page: Page, tap: (l: Locator) => Promise<void>) {
   await tap(page.getByTestId('next-salary'));
   await expect(page.getByTestId('plan-sheet')).toBeVisible();
   await animationsDone(page, 'bottom-sheet');
+  // plan-drei-antworten: the modes and the editor behind „Wie wird angespart?“ › „Einzelne Zahlungen anpassen“
+  await openPlanHow(page, { editor: true });
 }
 
 /** „ändern“ of a big payment (its first one in the plan); returns its editor */

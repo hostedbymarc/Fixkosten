@@ -133,11 +133,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await page.evaluate(() => document.fonts.ready);
         await card.screenshot({ path: `${DIR}/${tag}-dezember-geplant.jpg`, type: 'jpeg', quality: 78 });
 
-        // „Dein Plan“: the planned months marked, the note under the table
+        // „Dein Plan“ ③ „Nächste Monate“ (plan-drei-antworten): the planned months marked „geplant“
         await openPlan(page, tap);
-        await expect(page.getByTestId('plan-planned-note')).toHaveText(/^Ohne Eintrag geplant mit €\s3\.000,00\.$/);
-        const rows = page.getByTestId('plan-salary-row');
-        await expect(rows.first().getByTestId('plan-salary-planned')).toHaveText('geplant');
+        const planned = page.locator('[data-testid=plan-left-row][data-planned]').first().getByTestId('plan-left-row-salary');
+        await expect(planned).toHaveText(/^Gehalt €\s3\.000,00 · geplant$/);
         await closePlan(page);
 
         // another value: December and „Dein Plan“ follow at once
@@ -145,7 +144,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await toMonth(page, 'Dezember', tap);
         await expect.poll(async () => (await salary(page)).text).toBe('€ 3.500,00');
         await openPlan(page, tap);
-        await expect(page.getByTestId('plan-planned-note')).toHaveText(/^Ohne Eintrag geplant mit €\s3\.500,00\.$/);
+        await expect(planned).toHaveText(/^Gehalt €\s3\.500,00 · geplant$/);
         await closePlan(page);
 
         // December: enter a salary – not planned any more; „Gehalt entfernen“ brings the planned one back
@@ -192,12 +191,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await page.keyboard.type('100');
         await page.keyboard.press('Enter');
         await expect(sg).toHaveCount(0);
-        const answer = page.getByTestId('plan-answer');
-        // plan-optionen: red names the first month that misses its fixed costs, with month and year
-        await expect(answer).toHaveAttribute('data-kind', 'short');
-        await expect(answer).toHaveText(/^[A-ZÄÖÜ][a-zäöü]+ \d{4} geht sich nicht aus\. Dir fehlen €\s[\d.]+,\d{2}\.$/);
-        await expect(page.getByTestId('plan-set-max')).toHaveCount(0);
-        await answer.scrollIntoViewIfNeeded();
+        // plan-drei-antworten: ③ „Übrig nach allem“ below zero, „aus dem Polster“ under the months below zero
+        const left = page.getByTestId('plan-card-left');
+        await expect.poll(async () => Number(await left.getByTestId('plan-left-amount').getAttribute('data-cents'))).toBeLessThan(0);
+        await expect(left.getByTestId('plan-left-amount')).toHaveText(/^−/);
+        await expect(left.getByTestId('plan-left-row-cushion').first()).toHaveText('aus dem Polster');
+        await left.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${DIR}/${tag}-plan-fehlt.jpg`, type: 'jpeg', quality: 78 });
         await closePlan(page);
         // „Nächster großer Monat“: the same two steps for its month alone – as its row in „Dein Plan“
@@ -206,10 +205,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const bigLevel = (await big.getAttribute('data-level'))!;
         await expect(big).toHaveAttribute('data-ready', String(bigLevel === 'ok'));
         if (bigLevel === 'short') expect(await textOf(big.getByTestId('big-month-status'))).toMatch(/^Geht sich nicht aus\. Dir fehlen €\s[\d.]+,\d{2}\.$/);
-        await openPlan(page, tap);
-        await tap(page.getByTestId('plan-salaries-more'));
-        await expect(page.locator(`[data-testid=plan-salary-row][data-period="${bigPeriod}"]`)).toHaveAttribute('data-level', bigLevel);
-        await closePlan(page);
+        // plan-drei-antworten: never „Polster deckt es“
+        expect(await textOf(big.getByTestId('big-month-status'))).not.toMatch(/Polster/);
+        expect(bigPeriod).toMatch(/^\d{4}-\d{2}$/);
       });
     });
   }

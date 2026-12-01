@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, checkRadio, closePlan, expect, goTo, settled, setUpKonto, test } from './fixtures';
+import { animationsDone, appSettled, checkRadio, closePlan, expect, goTo, openPlanHow, settled, setUpKonto, test } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // plan-optionen (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -54,6 +54,8 @@ async function openPlan(page: Page, tap: Tap) {
   }
   await expect(page.getByTestId('plan-sheet')).toBeVisible();
   await animationsDone(page, 'bottom-sheet');
+  // plan-drei-antworten: the modes and the editor behind „Wie wird angespart?“ › „Einzelne Zahlungen anpassen“
+  await openPlanHow(page, { editor: true });
 }
 
 /** „ändern“ of the Steuerberater; returns the payment and its editor */
@@ -66,12 +68,10 @@ async function editSteuerberater(page: Page, tap: Tap) {
   return { pay, editor };
 }
 
-/** the Überschuss of every row of „Deine nächsten Gehälter“ (all 12) by period */
-async function tableLeft(page: Page, tap: Tap): Promise<Map<string, number>> {
-  const more = page.getByTestId('plan-salaries-more');
-  if ((await more.getAttribute('aria-expanded')) !== 'true') await tap(more);
+/** the Überschuss of the rows of ③ „Nächste Monate“ (this month and the two after it) by period */
+async function tableLeft(page: Page): Promise<Map<string, number>> {
   const out = new Map<string, number>();
-  for (const row of await page.getByTestId('plan-salary-row').all()) out.set((await row.getAttribute('data-period'))!, await centsOf(row.getByTestId('plan-salary-left')));
+  for (const row of await page.getByTestId('plan-left-row').all()) out.set((await row.getAttribute('data-period'))!, Number(await row.getAttribute('data-cents')));
   return out;
 }
 
@@ -95,7 +95,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await openPlan(page, tap);
         await checkRadio(page.getByTestId('plan-mode-due'));
         await expect(page.getByTestId('plan-sheet')).toHaveAttribute('data-mode', 'due');
-        const before = await tableLeft(page, tap);
+        const before = await tableLeft(page);
 
         // „Aufteilen: vom November- bis Dezember-Gehalt“ (periods December and January)
         const { pay, editor } = await editSteuerberater(page, tap);
@@ -116,7 +116,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         }
         expect(seen.get('2026-12')).toEqual({ was: before.get('2026-12'), now: before.get('2026-12')! - 63000, worse: true });
         expect(seen.get('2027-01')).toEqual({ was: before.get('2027-01'), now: before.get('2027-01')! - 63000, worse: true });
-        expect(seen.get('2027-02')).toEqual({ was: before.get('2027-02'), now: before.get('2027-02')! + 126000, worse: false });
+        // February is not among ③'s three months: the preview alone
+        const feb = seen.get('2027-02')!;
+        expect([feb.now - feb.was, feb.worse]).toEqual([126000, false]);
         expect(await textOf(rows.first())).toMatch(/^Dez€/);
         expect(await textOf(rows.nth(1))).toMatch(/^Jän 27€/);
         // the worse line in the warn token: another color than the better one
@@ -127,30 +129,29 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // nothing saved yet
         await expect(pay).toHaveAttribute('data-mode', 'due');
-        expect((await tableLeft(page, tap)).get('2026-12')).toBe(before.get('2026-12'));
+        expect((await tableLeft(page)).get('2026-12')).toBe(before.get('2026-12'));
 
         // „Übernehmen“: saved, the table shows the previewed numbers
         await tap(editor.getByTestId('plan-payment-apply'));
         await expect(editor).toHaveCount(0);
         await expect(pay).toHaveAttribute('data-mode', 'range');
         await expect(pay.getByTestId('plan-payment-state')).toHaveText('aufgeteilt vom November- bis Dezember-Gehalt');
-        await expect.poll(async () => (await tableLeft(page, tap)).get('2026-12')).toBe(seen.get('2026-12')!.now);
-        const after = await tableLeft(page, tap);
-        for (const [period, v] of seen) expect(after.get(period), period).toBe(v.now);
-        // the table: Monat (+ „geplant“) · zur Seite · Überschuss; another year with its year
-        await expect(page.locator('[data-testid=plan-salary-row][data-period="2027-01"] [data-testid=plan-salary-jump]')).toHaveText('Jän 27');
-        await page.getByTestId('plan-salaries').scrollIntoViewIfNeeded();
-        await shot(page, `${tag}-tabelle`, page.getByTestId('plan-salaries'));
+        await expect.poll(async () => (await tableLeft(page)).get('2026-12')).toBe(seen.get('2026-12')!.now);
+        const after = await tableLeft(page);
+        for (const [period, v] of seen) if (after.has(period)) expect(after.get(period), period).toBe(v.now);
+        // ③ „Nächste Monate“: another year with its year
+        await expect(page.locator('[data-testid=plan-left-row][data-period="2027-01"]')).toContainText('Jänner 2027');
+        await page.getByTestId('plan-card-left').scrollIntoViewIfNeeded();
+        await shot(page, `${tag}-tabelle`, page.getByTestId('plan-card-left'));
+        await closePlan(page);
 
-        // a row shows its month: the card's Überschuss is the row's
-        await page.locator('[data-testid=plan-salary-row][data-period="2027-01"]').scrollIntoViewIfNeeded();
-        await tap(page.locator('[data-testid=plan-salary-row][data-period="2027-01"] [data-testid=plan-salary-jump]'));
-        await expect(page.getByTestId('plan-sheet')).toHaveCount(0);
-        await expect(page.getByTestId('month-title')).toContainText('Jänner');
+        // the card of January: its Überschuss is ③'s row
+        for (const month of ['Dezember', 'Jänner']) {
+          await tap(page.getByRole('button', { name: 'Nächster Monat' }));
+          await expect(page.getByTestId('month-title')).toContainText(month);
+        }
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(after.get('2027-01'));
         await appSettled(page);
-
-        await closePlan(page);
       });
     });
   }
@@ -175,6 +176,7 @@ test.describe('Plan-Optionen · Sicherung', () => {
     await goTo(page, 'einstellungen');
     await page.getByTestId('settings-open-plan').click();
     await expect(page.getByTestId('plan-sheet')).toBeVisible();
+    await openPlanHow(page, { editor: true });
     const mode = await page.locator('[data-testid=plan-payment][data-name="Steuerberater"]').first().getAttribute('data-mode');
     await closePlan(page);
     return { mode };
