@@ -168,9 +168,13 @@
   --donut-spielgeld: 255 228 150; /* amber: butter-deep (light) */
   --donut-ruecklage: 200 216 169; /* light green: brand-200 (light) */
   --donut-vermoegen: 238 201 243; /* lavender: cat-3 (dark) */
+  --donut-fehlbetrag: 255 190 172; /* coral: the gap (hero-ring-betraege); ≥ 3:1 on the card, hue apart from amber */
   --donut-track: rgba(255, 255, 255, 0.07);
   --donut-progress-track: rgba(255, 255, 255, 0.12);
   --donut-legend-track: rgba(255, 255, 255, 0.1);
+  --donut-dot-on: rgb(255, 255, 255);
+  --donut-dot-off: rgba(255, 255, 255, 0.35);
+  --donut-rule: rgba(255, 255, 255, 0.2);
   /* the soft sheen on the card: mint top right, amber bottom left (≤ 18 %) */
   --hero-sheen-mint: rgb(144 227 207 / 0.18);
   --hero-sheen-amber: rgb(255 228 150 / 0.14);

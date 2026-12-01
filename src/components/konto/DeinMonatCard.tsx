@@ -24,9 +24,9 @@ import { useActiveMonth, useMonthStart } from '../../lib/useToday';
 import { CheckIcon, ChevronDown, ChevronRight } from '../Icons';
 import { AmountInput } from '../form';
 import { KontoSetup, useKontoEffects } from './KontoTile';
-import { HeroDonut, segmentColor, segmentName } from './HeroDonut';
+import { FehlbetragSwatch, HeroDonut, segmentColor, segmentName } from './HeroDonut';
 import { SurplusChip } from './Polster';
-import { billsProgress, donut, pct1, type Segment } from '../../lib/heroDonut';
+import { billsAmounts, billsProgress, donut, pct1, type Segment } from '../../lib/heroDonut';
 import { quoteText, sparquote } from '../../lib/sparquote';
 import { InfoTip } from '../InfoTip';
 
@@ -146,7 +146,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       {isActive && settings.planSalary === null && !settings.planSalaryHintSeen && <PlanSalaryHint />}
 
       {/* hero-donut: where the salary goes (outside) and how many bills are paid (inside) */}
-      <HeroDonut donut={ring} progress={progress} />
+      <HeroDonut donut={ring} progress={progress} amounts={billsAmounts(figures)} />
 
       {noSalary ? (
         <div className="flex flex-col items-center gap-2" data-testid="dein-monat-no-salary">
@@ -477,7 +477,11 @@ function Row({
   const head = (
     <>
       <span className="flex min-w-0 items-start gap-2.5">
-        <span className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: segmentColor(seg.key) }} aria-hidden="true" data-testid={`${testId}-swatch`} />
+        {seg.key === 'fehlbetrag' ? (
+          <FehlbetragSwatch testId={`${testId}-swatch`} />
+        ) : (
+          <span className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: segmentColor(seg.key) }} aria-hidden="true" data-testid={`${testId}-swatch`} />
+        )}
         <span className="min-w-0">
           <span className="block text-[15px] leading-6 text-ink" data-testid={`${testId}-name`}>
             {segmentName(seg.key)}
@@ -498,7 +502,7 @@ function Row({
         <span className="text-[13px] leading-6 text-ink-soft" data-testid={`${testId}-share`}>
           {pct1(Math.abs(seg.share))}
         </span>
-        <span className={`whitespace-nowrap text-right text-[15px] font-semibold leading-6 ${seg.key === 'fehlbetrag' ? 'hero-warn' : 'text-ink'}`} data-testid={`${testId}-value`}>
+        <span className={`whitespace-nowrap text-right text-[15px] font-semibold leading-6 text-ink`} data-testid={`${testId}-value`}>
           {signed(amount)}
         </span>
         {row && <ChevronDown className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}

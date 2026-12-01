@@ -48,6 +48,15 @@ const contrast = (a: RGB, b: RGB) => {
 };
 
 
+/** hue in degrees (0–360) */
+function hue([r, g, b]: RGB): number {
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  if (max === min) return 0;
+  const d = max - min;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
 const DONUT = ['--donut-direkt', '--donut-ueberschuss', '--donut-spielgeld', '--donut-ruecklage', '--donut-vermoegen'];
 
 for (const [mode, vars] of [
@@ -60,7 +69,7 @@ for (const [mode, vars] of [
       ['hero-from', rgb(vars, '--hero-from')],
       ['hero-to', rgb(vars, '--hero-to')],
     ];
-    for (const token of [...DONUT, '--hero-warn']) {
+    for (const token of [...DONUT, '--donut-fehlbetrag', '--hero-warn']) {
       for (const [name, ground] of grounds) {
         it(`Segment ${token} gegen ${name} ≥ 3:1`, () => expect(contrast(rgb(vars, token), ground)).toBeGreaterThanOrEqual(3));
       }
@@ -72,6 +81,12 @@ for (const [mode, vars] of [
       }
     }
     it('die fünf Farben sind verschieden', () => expect(new Set(DONUT.map((t) => rgb(vars, t).join(','))).size).toBe(5));
+    // hero-ring-betraege: the gap (coral) clearly apart from the Spielgeld (amber): hue ≥ 20° and ≥ 40 apart in RGB
+    it('Fehlbetrag (Koralle) klar anders als Spielgeld (Amber)', () => {
+      const [a, b] = [rgb(vars, '--donut-fehlbetrag'), rgb(vars, '--donut-spielgeld')];
+      expect(Math.abs(hue(a) - hue(b))).toBeGreaterThanOrEqual(20);
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeGreaterThanOrEqual(40);
+    });
   });
 }
 
@@ -79,7 +94,7 @@ for (const [mode, vars] of [
 export function donutContrast(): Record<string, Record<string, number>> {
   const out: Record<string, Record<string, number>> = {};
   for (const [mode, vars] of [['hell', light], ['dunkel', darkAttr]] as const)
-    for (const token of [...DONUT, '--hero-warn', '--hero-ink-soft'])
+    for (const token of [...DONUT, '--donut-fehlbetrag', '--hero-warn', '--hero-ink-soft'])
       out[`${mode} ${token}`] = { from: Math.round(contrast(rgb(vars, token), rgb(vars, '--hero-from')) * 100) / 100, to: Math.round(contrast(rgb(vars, token), rgb(vars, '--hero-to')) * 100) / 100 };
   return out;
 }

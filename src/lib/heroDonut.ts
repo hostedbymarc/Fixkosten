@@ -91,3 +91,49 @@ export function billsProgress(count: number, paid: number): Progress {
 
 /** „40,0 %“ */
 export const pct1 = (share: number) => `${share.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+// ---- hero-ring-betraege: the middle in euros (view B), its font steps and where it may sit ----
+
+/**
+ * View B: what is paid (ticked bills with their actual amount) and still open (the others with their planned amount) –
+ * the same bills as „x von n bezahlt“ (monthFigures). Cents. `kind`: no bills, some open, all paid.
+ */
+export interface Amounts {
+  kind: 'none' | 'open' | 'all';
+  paid: number;
+  open: number;
+}
+
+export function billsAmounts(f: { count: number; openCount: number; paid: number; open: number }): Amounts {
+  if (f.count <= 0) return { kind: 'none', paid: 0, open: 0 };
+  return { kind: f.openCount === 0 ? 'all' : 'open', paid: cents(f.paid), open: f.openCount === 0 ? 0 : cents(f.open) };
+}
+
+/** the steps of the big amount: 24 → 20 → 18 px, never wrapped */
+export const AMOUNT_SIZES = [24, 20, 18] as const;
+
+/** the largest step whose layout fits, else the smallest */
+export function amountSize(fits: (size: number) => boolean): number {
+  return AMOUNT_SIZES.find((s) => fits(s)) ?? AMOUNT_SIZES[AMOUNT_SIZES.length - 1]!;
+}
+
+/** viewBox of the ring and the inner edge of its inner ring (r 64, stroke 6 → 61) */
+export const RING_VIEW = 236;
+export const INNER_EDGE = 61;
+
+/** the radius in px inside which the middle's text stays (the inner ring's inner edge) */
+export const innerRadius = (ringPx: number) => (INNER_EDGE * ringPx) / RING_VIEW;
+
+/** the middle block's width: at most 150 px, at most the inner ring's inside minus 2 × 12 px */
+export const middleWidth = (ringPx: number) => Math.min(150, 2 * innerRadius(ringPx) - 24);
+
+/** every box fully inside the circle (no corner on or beyond it) */
+export function insideCircle(boxes: { left: number; top: number; right: number; bottom: number }[], cx: number, cy: number, r: number): boolean {
+  return boxes.every((b) => [b.left, b.right].every((x) => [b.top, b.bottom].every((y) => Math.hypot(x - cx, y - cy) < r)));
+}
+
+/** „€ 3.120,00“ → [„€ 3.120“, „,00“] (the cents small and muted) */
+export function splitCents(text: string): [string, string] {
+  const i = text.lastIndexOf(',');
+  return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i)];
+}
