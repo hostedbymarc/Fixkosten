@@ -191,11 +191,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await page.keyboard.type('100');
         await page.keyboard.press('Enter');
         await expect(sg).toHaveCount(0);
-        // plan-drei-antworten: ③ „Übrig nach allem“ below zero, „aus dem Polster“ under the months below zero
+        // plan-drei-antworten: ③ „Nächste Monate“ – the planned months below zero, „aus dem Polster“ under them
+        // (③'s amount is this month's, with its salary entered)
         const left = page.getByTestId('plan-card-left');
-        await expect.poll(async () => Number(await left.getByTestId('plan-left-amount').getAttribute('data-cents'))).toBeLessThan(0);
-        await expect(left.getByTestId('plan-left-amount')).toHaveText(/^−/);
-        await expect(left.getByTestId('plan-left-row-cushion').first()).toHaveText('aus dem Polster');
+        const short = left.locator('[data-testid=plan-left-row][data-planned]').filter({ has: page.getByTestId('plan-left-row-cushion') });
+        await expect(short.first()).toBeVisible();
+        expect(Number(await short.first().getAttribute('data-cents'))).toBeLessThan(0);
+        await expect(short.first().getByTestId('plan-left-row-cushion')).toHaveText('aus dem Polster');
+        await expect(short.first()).toContainText(/Gehalt €\s1\.000,00 · geplant/);
         await left.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${DIR}/${tag}-plan-fehlt.jpg`, type: 'jpeg', quality: 78 });
         await closePlan(page);

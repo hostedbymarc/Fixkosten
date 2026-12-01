@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, FIXTURE, goTo, openPlanHow, NOV_5, settled, setUpKonto, test, TODAY } from './fixtures';
+import { appSettled, closePlan, expect, FIXTURE, goTo, openInfo, openPlanHow, NOV_5, settled, setUpKonto, test, TODAY } from './fixtures';
 
 // monat-verdichtet (seed data, today 5 October 2026 → October active, a rebuilt salary € 8.302):
 // - „Dein Monat“ (only the active month, only with „Fixkosten einplanen“), for the next salary: Netto,
@@ -203,7 +203,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await openPlanHow(page);
         await tap(page.getByTestId('plan-mode-even'));
         await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');
-        await expect(page.getByTestId('plan-mode-info')).toHaveText('Du sparst alle großen Zahlungen vorher in gleichen Raten an.');
+        // plan-drei-antworten: the explanation of the mode as ⓘ
+        const info = await openInfo(page, page.getByTestId('plan-mode-info'));
+        await expect(info).toContainText('Du sparst alle großen Zahlungen vorher in gleichen Raten an.');
         await closeSheet(page);
 
         // another month (alle-monate-gleich): the same card, no hero, no status line, no next-salary line
