@@ -107,17 +107,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-card-months')).toHaveText(`${months} Monate Fixkosten`);
         await shot(page, `${tag}-5-monat-polster`);
 
-        // Screen 4: „Dein Plan“ the same
+        // Screen 4 (plan-drei-antworten): the Polster is not in „Dein Plan“ any more – only „aus dem Polster“ in ③
         await tap(page.getByTestId('next-salary'));
         await sheetOpen(page, 'plan-sheet');
-        await expect(page.getByTestId('plan-cushion-today')).toHaveText(`Heute € 14.000 · 70 % · ${months} Monate Fixkosten`);
-        await expect(page.getByTestId('plan-cushion-head')).toHaveText('Polster');
-        const first = page.getByTestId('plan-salary-row').first();
-        const left = await centsOf(first.getByTestId('plan-salary-left'));
-        const delta = Number(await first.getByTestId('plan-salary-cushion-delta').getAttribute('data-cents'));
-        expect(Number(await first.getByTestId('plan-salary-cushion').getAttribute('data-cents'))).toBe(1400000 + delta);
-        expect(delta).toBe(left > 0 ? Math.min(left, 600000) : -Math.min(-left, 1400000));
-        await expect(page.getByTestId('plan-answer')).toHaveAttribute('data-kind', /^cushion-(missing|reached)$/);
+        const planText = await page.getByTestId('plan-sheet').innerText();
+        expect(planText.replace(/aus dem Polster/g, '')).not.toMatch(/Polster/);
+        expect(planText).not.toMatch(/Polster deckt|Polster reicht|fehlen nur noch/);
         await shot(page, `${tag}-4-plan`, page.getByTestId('bottom-sheet'));
         await closePlan(page);
 

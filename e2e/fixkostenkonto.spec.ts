@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { animationsDone, appSettled, expect, FIXTURE, goTo, openInfo, setUpKonto, test, TODAY } from './fixtures';
+import { animationsDone, appSettled, expect, FIXTURE, goTo, openInfo, openPlanHow, setUpKonto, test, TODAY } from './fixtures';
 
 // „Fixkosten einplanen“ (internally Fixkostenkonto): onboarding with the currency only (Euro with
 // de-AT / de-DE, Franken), activation through the invitation card, „Dein Monat“ and „Dein Plan“
@@ -16,14 +16,6 @@ const VIEWPORTS = {
   'ipad-landscape': { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, isMobile: false, hasTouch: true },
   'desktop-1440': { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, isMobile: false, hasTouch: false },
 } as const;
-
-/** '€ 2.952,17' / '2.952,17 €' / "CHF 2'952.17" → 2952.17 */
-function amountOf(text: string): number {
-  const t = text.replace(/[^\d,.'’−-]/g, '');
-  const ch = /CHF/.test(text);
-  const n = ch ? t.replace(/['’]/g, '') : t.replace(/\./g, '').replace(',', '.');
-  return Number(n.replace('−', '-'));
-}
 
 async function shot(page: Page, vp: string, scheme: string, name: string) {
   if (await page.getByTestId('bottom-sheet').isVisible()) await animationsDone(page, 'bottom-sheet');
@@ -62,14 +54,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat')).toHaveAttribute('data-state', 'no-salary');
         await shot(page, vp, scheme, '2-dein-monat');
 
-        // „Dein Plan“ from the settings: the next salaries with what goes to the account
+        // „Dein Plan“ from the settings: three answers (plan-drei-antworten), ③ with this month and the two after it
         await goTo(page, 'einstellungen');
         await page.getByTestId('settings-open-plan').click();
         const sheet = page.getByTestId('plan-sheet');
         await expect(sheet).toBeVisible();
-        await expect(sheet.getByTestId('plan-salary-row')).toHaveCount(4);
-        await sheet.getByTestId('plan-salaries-more').click();
-        await expect(sheet.getByTestId('plan-salary-row')).toHaveCount(12);
+        await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(3);
+        await expect(sheet.getByTestId('plan-left-row')).toHaveCount(3);
         await shot(page, vp, scheme, '3-plan');
         await page.keyboard.press('Escape');
         await expect(sheet).toHaveCount(0);
@@ -153,16 +144,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
             // the next salary's transfer in „Dein Plan“ („Gleichmäßig“: the 12-month share)
             await goTo(page, 'einstellungen');
             await page.getByTestId('settings-open-plan').click();
+            await openPlanHow(page);
             await page.getByTestId('plan-mode-even').click();
-            const value = (await page.getByTestId('plan-salary-row').first().locator('td').nth(1).textContent())!.trim();
-            // annual or quarterly template → monthly share, to the cent („Monatsbetrag runden“ off)
-            if (country === 'CH') {
-              expect(value).toMatch(/^CHF\s27\.92$/); // Serafe 335 / 12 = 27,916… → 27.92
-            } else if (country === 'DE') {
-              expect(value).toMatch(/^40,00\s€$/); // Rundfunkbeitrag 120 / 3 = 40
-            } else {
-              expect(value).toMatch(/^€\s40,00$/); // ORF-Beitrag 120 / 3 = 40
-            }
+            await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');
+            // ① „Zur Seite legen“: annual or quarterly template → monthly share, to the cent („Monatsbetrag runden“ off)
+            const value = page.getByTestId('plan-set-amount');
+            // Serafe 335 / 12 = 27,916… → 27.92; Rundfunkbeitrag / ORF-Beitrag 120 / 3 = 40
+            await expect(value).toHaveAttribute('data-cents', country === 'CH' ? '2792' : '4000');
+            await expect(value).toHaveText(country === 'CH' ? /^CHF\s27\.92$/ : country === 'DE' ? /^40,00\s€$/ : /^€\s40,00$/);
             await shot(page, vp, scheme, `10-onboarding-fertig-${country}`);
           });
         });
@@ -179,15 +168,16 @@ test('Position „Direkt“: der Betrag aufs Konto sinkt um ihren Monatsanteil',
   const transfer = async () => {
     await goTo(page, 'einstellungen');
     await page.getByTestId('settings-open-plan').click();
+    await openPlanHow(page);
     await page.getByTestId('plan-mode-even').click();
     await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');
-    const text = (await page.getByTestId('plan-salary-row').first().locator('td').nth(1).textContent())!;
+    const cents = Number(await page.getByTestId('plan-set-amount').getAttribute('data-cents'));
     // an Esc right while the sheet takes the focus can get lost: pressed again until it is closed
     await expect(async () => {
       if ((await page.getByTestId('plan-sheet').count()) > 0) await page.keyboard.press('Escape');
       await expect(page.getByTestId('plan-sheet')).toHaveCount(0, { timeout: 1000 });
     }).toPass({ intervals: [200, 500], timeout: 10000 });
-    return amountOf(text);
+    return cents / 100;
   };
   const before = await transfer();
   await goTo(page, 'positionen');

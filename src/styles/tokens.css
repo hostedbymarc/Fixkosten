@@ -175,6 +175,11 @@
   --donut-dot-on: rgb(255, 255, 255);
   --donut-dot-off: rgba(255, 255, 255, 0.35);
   --donut-rule: rgba(255, 255, 255, 0.2);
+  /* plan-drei-antworten, ② „Schon vorhanden“: the Rücklage there (filled) and this salary (hatched) – from the accent,
+     so light and dark follow it */
+  --reserve-vorhanden: var(--c-accent);
+  --reserve-neu-schraffur: var(--c-accent);
+  --reserve-neu-grund: var(--c-accent-soft);
   /* the soft sheen on the card: mint top right, amber bottom left (≤ 18 %) */
   --hero-sheen-mint: rgb(144 227 207 / 0.18);
   --hero-sheen-amber: rgb(255 228 150 / 0.14);

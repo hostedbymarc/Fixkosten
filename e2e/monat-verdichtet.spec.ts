@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, FIXTURE, goTo, NOV_5, settled, setUpKonto, test, TODAY } from './fixtures';
+import { appSettled, closePlan, expect, FIXTURE, goTo, openInfo, openPlanHow, NOV_5, settled, setUpKonto, test, TODAY } from './fixtures';
 
 // monat-verdichtet (seed data, today 5 October 2026 → October active, a rebuilt salary € 8.302):
 // - „Dein Monat“ (only the active month, only with „Fixkosten einplanen“), for the next salary: Netto,
@@ -132,9 +132,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(input).toHaveValue('1.200');
         await page.keyboard.press('Enter');
         await expect(page.getByTestId('plan-spielgeld-amount')).toHaveText(/^€\s1\.200,00$/);
-        // answer 1
-        await expect(page.getByTestId('plan-answer')).toHaveAttribute('data-kind', 'ok');
-        await expect(page.getByTestId('plan-answer')).toHaveText('Passt so. Dein Spielgeld bleibt jeden Monat übrig.');
+        // plan-drei-antworten: ③ „Übrig nach allem“ not below zero – no warning in the plan
+        const leftCents = () => page.getByTestId('plan-left-amount').getAttribute('data-cents').then(Number);
+        expect(await leftCents()).toBeGreaterThanOrEqual(0);
         await shot(page, `${tag}-11-plan-passt`);
         await closeSheet(page);
         // monat-ist-monat: ④ (nothing „nicht eingeplant“ in October) against the limit; not over: no line
@@ -148,19 +148,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           expect(bills!.y + bills!.height).toBeLessThanOrEqual(852);
         }
 
-        // € 3.000 with „Bei Fälligkeit“: February misses it – answer 2 with a proposal; „Übernehmen“ → Eigener Plan
+        // € 3.000 with „Bei Fälligkeit“ (behind „Wie wird angespart?“); one payment changed on its own → „Eigene“
         await spielgeldViaPlan(page, tap, '3000');
+        await openPlanHow(page, { editor: true });
         await tap(page.getByTestId('plan-mode-due'));
         await expect(page.getByTestId('plan-mode-due')).toHaveAttribute('aria-checked', 'true');
-        // plan-optionen: the message names the first month without the full Spielgeld; the proposals stay below
-        await expect(page.getByTestId('plan-answer')).toHaveAttribute('data-answer', 'save');
-        await expect(page.getByTestId('plan-answer')).not.toHaveAttribute('data-level', 'ok');
-        await expect(page.getByTestId('plan-proposal').first()).toHaveText(/^Spar ab [A-ZÄÖÜ][a-zäöü]+ €\s[\d.]+,\d{2} im Monat für .+ an\.$/);
+        await expect(page.getByTestId('plan-how-toggle')).toHaveText(/Wie wird angespart\? Bei Fälligkeit/);
         await shot(page, `${tag}-12-plan-ansparen`);
-        await tap(page.getByTestId('plan-apply'));
-        await expect(page.getByTestId('plan-answer')).toHaveAttribute('data-kind', 'ok');
-        await expect(page.getByTestId('plan-custom')).toHaveText('Eigener Plan');
-        await expect(page.locator('[data-testid=plan-payment][data-mode=spread]')).not.toHaveCount(0);
 
         // one payment changed on its own: „vorher ansparen“ from a chosen month, then back to „im … zahlen“
         // a payment that still needs money (one already saved has no rates)
@@ -175,24 +169,27 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const changed = page.locator(`[data-testid=plan-payment][data-name="${name}"]`).first();
         await expect(changed).toHaveAttribute('data-mode', 'spread');
         await expect(changed.getByTestId('plan-payment-state')).toHaveText(/^vorher ansparen: \d+ × €\s[\d.]+,\d{2} ab [A-ZÄÖÜ][a-zäöü]+$/);
+        // „Eigene“ only now: the third segment and the badge
+        await expect(page.getByTestId('plan-custom')).toHaveText('Eigener Plan');
+        await expect(page.getByTestId('plan-mode-custom')).toHaveAttribute('aria-checked', 'true');
+        await expect(page.getByTestId('plan-how-toggle')).toHaveText(/Wie wird angespart\? Eigene/);
         await tap(changed.getByTestId('plan-payment-edit'));
         await tap(changed.getByTestId('plan-payment-due'));
         await tap(changed.getByTestId('plan-payment-apply'));
         await expect(changed).toHaveAttribute('data-mode', 'due');
         await expect(changed.getByTestId('plan-payment-state')).toHaveText(/^im [A-ZÄÖÜ][a-zäöü]+ zahlen$/);
 
-        // € 6.000: no plan keeps it – answer 3 with the maximum; „Spielgeld auf € M setzen“
+        // € 6.000: more than the salary keeps – ③ below zero, „aus dem Polster“ under the months below zero
         await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
         await tap(page.getByTestId('plan-spielgeld-amount'));
         await expect(page.getByTestId('plan-spielgeld-input')).toBeFocused();
         await page.keyboard.press('ControlOrMeta+a');
         await page.keyboard.type('6000');
         await page.keyboard.press('Enter');
-        await expect(page.getByTestId('plan-answer')).toHaveAttribute('data-answer', 'max');
-        await expect(page.getByTestId('plan-max')).toHaveText(/^Geht nicht ganz\. Höchstens €\s[\d.]+,00 Spielgeld sind möglich\.$/);
-        const max = amountOf((await page.getByTestId('plan-max').textContent())!.match(/€\s[\d.]+,\d{2}/)![0]);
-        expect(max % 50).toBe(0);
-        await expect(page.locator('[data-testid=plan-salary-row][data-short]').first()).toBeAttached();
+        await expect.poll(leftCents).toBeLessThan(0);
+        await expect(page.getByTestId('plan-left-amount')).toHaveText(/^−/);
+        await expect(page.getByTestId('plan-left-row-cushion').first()).toHaveText('aus dem Polster');
+        await expect(page.getByTestId('plan-sheet')).not.toContainText(/Polster deckt|Polster reicht/);
         await shot(page, `${tag}-13-plan-geht-nicht`);
         await closeSheet(page);
         // monat-ist-monat: the card compares only ④ of this month with the limit – what the plan cannot keep is in „Dein Plan“
@@ -200,15 +197,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-over')).toHaveCount(0);
         await shot(page, `${tag}-03-monat-fehlt`);
-        await tap(page.getByTestId('next-salary'));
-        await sheetIn(page);
-        await tap(page.getByTestId('plan-set-max'));
-        await expect(page.getByTestId('plan-answer')).toHaveAttribute('data-kind', 'ok');
-        await expect.poll(() => valueOf(page.getByTestId('plan-spielgeld-amount'))).toBe(max);
-        // the switch back to „Gleichmäßig“
+        // back to € 1.200 and „Gleichmäßig“
+        await spielgeldViaPlan(page, tap, '1200');
+        await expect.poll(() => valueOf(page.getByTestId('plan-spielgeld-amount'))).toBe(1200);
+        await openPlanHow(page);
         await tap(page.getByTestId('plan-mode-even'));
         await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');
-        await expect(page.getByTestId('plan-mode-info')).toHaveText('Du sparst alle großen Zahlungen vorher in gleichen Raten an.');
+        // plan-drei-antworten: the explanation of the mode as ⓘ
+        const info = await openInfo(page, page.getByTestId('plan-mode-info'));
+        await expect(info).toContainText('Du sparst alle großen Zahlungen vorher in gleichen Raten an.');
         await closeSheet(page);
 
         // another month (alle-monate-gleich): the same card, no hero, no status line, no next-salary line
@@ -349,7 +346,7 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await page.getByRole('radiogroup', { name: 'Eigenes Konto für Fixkosten' }).getByRole('radio', { name: 'Nein' }).click();
     await page.getByTestId('settings-open-plan').click();
     await expect(page.getByTestId('plan-sheet')).toBeVisible();
-    await expect(page.getByTestId('plan-salaries')).toContainText('zur Seite');
+    await expect(page.getByTestId('plan-card-set')).toContainText('Zur Seite legen');
     await closeSheet(page);
     await goTo(page, 'monat');
     await expect(page.getByTestId('dein-monat')).toBeVisible();

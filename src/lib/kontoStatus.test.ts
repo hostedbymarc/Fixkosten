@@ -44,6 +44,8 @@ const stateOf = async (db: FixkostenDB) => kontoState(DATA, ACTIVE, await readKo
 // sparquote: the ⓘ of the Sparquote is dictated word for word as well (13 words).
 const DICTATED = new Set(['sheet.chart.info', 'sparquote.info']);
 // polster-feinschliff: „+ Einzahlen“ / „− Entnehmen“ of the Polster are dictated – the Fixkostenkonto keeps „zur Seite legen“
+// plan-drei-antworten: „… gedeckt“ in ① and ② of „Dein Plan“ is dictated word for word
+const PLAN_GEDECKT = new Set(['plan3.set.covered', 'plan3.have.ok']);
 const POLSTER_EINZAHLEN = new Set(['cushion.move.in', 'cushion.move.in.save', 'cushion.toast.moveIn', 'cushion.src.in', 'cushion.split.paid']);
 
 describe('Texte: Du-Form, höchstens 12 Wörter je Satz, keine Schote, „zur Seite legen“ statt „einzahlen“', () => {
@@ -55,7 +57,7 @@ describe('Texte: Du-Form, höchstens 12 Wörter je Satz, keine Schote, „zur Se
       expect(text).not.toMatch(['hero.done.title', 'bills.done', 'month.done.account', 'month.done.aside'].includes(id) ? /Annahme|Checkliste|Kontostand heute|schon eingegangen/i : /Annahme|Checkliste|erledigt|Kontostand heute|schon eingegangen/i);
       expect(text).not.toMatch(/Schote|Erbsen?\s*=|\b1 Erbse\b/i);
       expect(text).not.toMatch(/\b(Sie|Ihr|Ihnen)\b/);
-      expect(text).not.toMatch(POLSTER_EINZAHLEN.has(id) ? /gedeckt|Fixkostenkonto eröffnen/i : /einzahlen|eingezahlt|gedeckt|Fixkostenkonto eröffnen/i);
+      expect(text).not.toMatch(POLSTER_EINZAHLEN.has(id) ? /gedeckt|Fixkostenkonto eröffnen/i : PLAN_GEDECKT.has(id) ? /einzahlen|eingezahlt|Fixkostenkonto eröffnen/i : /einzahlen|eingezahlt|gedeckt|Fixkostenkonto eröffnen/i);
     });
   }
 });
