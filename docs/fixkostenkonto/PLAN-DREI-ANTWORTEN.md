@@ -187,3 +187,16 @@ Golden-Daten, Kfz Ist 380 statt 360:
 
 „Ein Gehalt trägt alles“ gilt auch für ein späteres Gehalt.
 Sonst hieße es „verteilt auf 1 Gehälter“.
+
+### Tests Nachtrag
+
+| Prüfung | Ergebnis |
+|---|---|
+| Unit (vitest) | 1826 grün, davon 6 neu für den Hinweis |
+| E2E `plan-drei-antworten` | 12 Viewports grün, Hotel: „aus dem Oktober-Gehalt“ |
+| Nachweislauf 1 (ohne Retries) | 2620 grün, 0 rot |
+| Nachweislauf 2 (ohne Retries) | 2618 grün, 2 rot |
+
+Rote Tests in Lauf 2, nicht im PR geändert, einzeln 20× Branch / main:
+`plan-optionen.spec:185` 0/20 / 0/20 · `month.spec:58` WebKit 0/20 / 0/20.
+Nach der Wackler-Regel grün; Einträge in `WACKLER.md`.
