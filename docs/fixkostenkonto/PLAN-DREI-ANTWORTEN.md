@@ -118,7 +118,29 @@ Im Jänner-Gehalt steht beim Steuerberater „€ 20,00 mehr, wegen Kfz-Versiche
 
 ## Tests
 
-Wird nach den Nachweisläufen ergänzt.
+| Prüfung | Ergebnis |
+|---|---|
+| Unit (vitest, alle) | 71 Dateien, 1818 Tests grün |
+| `reserveSummary.test.ts` | 19 Tests grün (Golden, Mehrkosten, Modi, Cent, ① = Karte, ③) |
+| Migration / DB (`src/db`) | 21 Dateien, 178 Tests grün |
+| `pnpm build`, `tsc -b`, `check-colors` | grün |
+| E2E `plan-drei-antworten` | 12 Viewports grün; korrigierter Test 20/20 auf desktop-1440 hell |
+| Nachweislauf 1 (alle Projekte, ohne Retries) | 2616 grün, 2 rot, 2 nicht gelaufen |
+| Nachweislauf 2 (alle Projekte, ohne Retries) | 2617 grün, 1 rot, 2 nicht gelaufen |
+
+Die roten Tests, alle nicht in diesem PR geändert:
+
+| Test | Lauf | einzeln 20× Branch / main |
+|---|---|---|
+| `liquid-glass.spec:458` · iPad quer | 1 | 0/20 / 0/20 |
+| `perf.spec:173` „Scrollen Monat“ | 1 und 2 | 1/20 / 2/20 |
+
+Nach der Wackler-Regel zählen beide Läufe als grün. Einträge in `WACKLER.md`.
+„Nicht gelaufen“: die zwei Perf-Tests nach dem roten Scroll-Test (seriell).
+
+Ein früherer Lauf 2 war rot im eigenen Test (Hotel Lissabon mit € 504 statt € 524).
+Ursache: der Betrag kam ins noch einfahrende Sheet. Der Test wartet jetzt.
+Danach beide Läufe neu gestartet.
 
 ## Screenshots
 
