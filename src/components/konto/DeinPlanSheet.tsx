@@ -8,7 +8,7 @@ import { t } from '../../lib/kontoTexts';
 import { planRows, type PlanRow } from '../../lib/monthCard';
 import { monthPlan, storedSavings, type BigPayment, type MonthPlan } from '../../lib/monthPlan';
 import { addPeriods, monthName, monthOf, periodLabel, shortMonthName, yearOf } from '../../lib/period';
-import { leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
+import { extraHint, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
 import { salaryMonth, salaryName } from '../../lib/salaryMonth';
 import type { MonthStart } from '../../lib/activeMonth';
 import { useMonthStart } from '../../lib/useToday';
@@ -286,8 +286,8 @@ function HaveCard({ sum, plan, start }: { sum: ReserveSummary; plan: MonthPlan; 
                     <span className="sr-only">{t('plan3.have.paid')}</span>
                   </span>
                   {p.extra > 0 && (
-                    <span className="block text-[12px] leading-4 text-ink-soft" data-testid="plan-paid-extra">
-                      {t('plan3.have.extra', { betrag: eur(p.extra) })}
+                    <span className="block text-[12px] leading-4 text-ink-soft" data-testid="plan-paid-extra" data-where={p.where?.kind}>
+                      {extraHint(p, start)}
                     </span>
                   )}
                 </span>

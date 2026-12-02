@@ -16,7 +16,9 @@ import { onKonto } from './fixkostenkonto';
 import { monthCard, transferOf, planMonthOf } from './monthCard';
 import { monthPlan, type BigPayment, type MonthPlan } from './monthPlan';
 import { addPeriods } from './period';
-import { plannedSalary } from './salaryMonth';
+import { formatEUR } from './format';
+import { t } from './kontoTexts';
+import { plannedSalary, salaryName } from './salaryMonth';
 import type { KontoSettings } from '../db/settings';
 import type { Dataset, Period } from './types';
 
@@ -62,7 +64,16 @@ export interface PaidPayment {
   planned: number;
   /** max(0, actual − planned) */
   extra: number;
+  /** where the extra cost went (null: none), read from ① of every salary with and without it */
+  where: ExtraWhere | null;
 }
+
+/**
+ * Where a ticked payment's extra cost went – the difference in ① of each salary, with and without it (monthPlan
+ * and monthCard as they are): one salary carries all of it („aus dem {Monat}-Gehalt“), several share it („verteilt
+ * auf n Gehälter“), or no ① rises and today's pot carries it („aus der Rücklage bezahlt“).
+ */
+export type ExtraWhere = { kind: 'salary'; period: Period; cents: number } | { kind: 'spread'; periods: Period[]; cents: number } | { kind: 'pot' };
 
 export interface ReserveSummary {
   /** the salary being planned (its month) */
@@ -103,13 +114,13 @@ export function paidIrregular(ds: Dataset, period: Period, start: MonthStart): P
     if (!i.due || i.status !== 'paid' || !i.fromNet || i.plan?.frequency === 'monthly' || !onKonto(ds, i.position, period)) continue;
     const actual = cents(i.payment!.actualAmount);
     const planned = cents(i.payment!.plannedAmount ?? i.planned);
-    out.push({ key: `${i.position.id}@${period}`, name: i.position.name, period, actual, planned, extra: Math.max(0, actual - planned) });
+    out.push({ key: `${i.position.id}@${period}`, name: i.position.name, period, actual, planned, extra: Math.max(0, actual - planned), where: null });
   }
   for (const o of ds.oneOffs) {
     if (o.period !== period || !o.positionId || !o.paidAt) continue;
     const position = ds.positions.find((p) => p.id === o.positionId);
     if (!position || !onKonto(ds, position, period)) continue;
-    out.push({ key: `${o.id}@${period}`, name: `${position.name}: ${o.label}`, period, actual: cents(o.amount), planned: cents(o.amount), extra: 0 });
+    out.push({ key: `${o.id}@${period}`, name: `${position.name}: ${o.label}`, period, actual: cents(o.amount), planned: cents(o.amount), extra: 0, where: null });
   }
   return out;
 }
@@ -125,6 +136,32 @@ function ticked(ds: Dataset, p: Pick<BigPayment, 'key' | 'positionId' | 'period'
 function withoutExtras(ds: Dataset, extras: PaidPayment[]): Dataset {
   const keys = new Set(extras.map((e) => e.key));
   return { ...ds, payments: ds.payments.map((p) => (keys.has(`${p.positionId}@${p.period}`) && p.status === 'paid' ? { ...p, actualAmount: p.plannedAmount } : p)) };
+}
+
+/** Where the extra cost of `p` went: ① of every salary of the plan with it against ① without it (only its own). */
+export function extraWhere(ds: Dataset, plan: MonthPlan, p: PaidPayment, settings: KontoSettings, start: MonthStart): ExtraWhere | null {
+  if (p.extra <= 0) return null;
+  const without = withoutExtras(ds, [p]);
+  const before = monthPlan(without, plan.current.period, settings, start, { mode: plan.mode });
+  const periods = [plan.current.period, ...plan.months.map((m) => m.period)].filter((x, i, list) => list.indexOf(x) === i);
+  const rises: { period: Period; cents: number }[] = [];
+  for (const period of periods) {
+    const d = cents(transferOf(ds, period, plan, start)) - cents(transferOf(without, period, before, start));
+    if (d > 0) rises.push({ period, cents: d });
+  }
+  const total = rises.reduce((a, r) => a + r.cents, 0);
+  if (!rises.length) return { kind: 'pot' };
+  if (rises.length === 1) return { kind: 'salary', period: rises[0]!.period, cents: total };
+  return { kind: 'spread', periods: rises.map((r) => r.period), cents: total };
+}
+
+/** ② under a ticked payment that cost more: „+ € X teurer · aus dem {Monat}-Gehalt | verteilt auf n Gehälter | aus der Rücklage bezahlt“ */
+export function extraHint(p: PaidPayment, start: MonthStart): string {
+  const betrag = formatEUR(p.extra / 100, { fixed: true });
+  const w = p.where;
+  if (w?.kind === 'salary') return t('plan3.have.extra.salary', { betrag, gehalt: salaryName(w.period, start) });
+  if (w?.kind === 'spread') return t('plan3.have.extra.spread', { betrag, n: w.periods.length });
+  return t('plan3.have.extra.pot', { betrag });
 }
 
 export interface SummaryInput {
@@ -143,7 +180,7 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
   const last = plan.months[plan.months.length - 1]?.period ?? salary;
   const byKey = new Map([...plan.current.due, ...plan.payments].map((p) => [p.key, p]));
   // the extra costs of payments ticked this period (and in the salary's month, when another one)
-  const paid = paidIrregular(ds, plan.current.period, start);
+  const paid = paidIrregular(ds, plan.current.period, start).map((p) => ({ ...p, where: extraWhere(ds, plan, p, settings, start) }));
   const extras = [...paid, ...(salary !== plan.current.period ? paidIrregular(ds, salary, start) : [])].filter((p) => p.extra > 0);
   let before: MonthPlan | null = null;
   if (extras.length) before = monthPlan(withoutExtras(ds, extras), plan.current.period, settings, start, { mode: plan.mode });

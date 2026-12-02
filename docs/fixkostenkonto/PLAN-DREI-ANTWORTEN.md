@@ -64,9 +64,7 @@ Im Jänner-Gehalt steht beim Steuerberater „€ 20,00 mehr, wegen Kfz-Versiche
 - „Dein Spielgeld“ bleibt in ③. Sonst gäbe es keinen Ort zum Ändern.
 - Offene Zahlungen des laufenden Zeitraums stehen in „Als Nächstes fällig“.
   Sie zählen nicht zu „nötig“. Die Überweisung dieses Monats hat sie schon gedeckt.
-- Befund: Rücklage-Zahlung im laufenden Zeitraum wird teurer (Hotel Lissabon € 504 → € 524).
-  Die Monatskarte zieht die € 20 von ③ ab (€ 1.370 → € 1.350).
-  ② zeigt trotzdem „aus der Rücklage bezahlt“. Nicht geändert, bitte entscheiden.
+- Befund Hotel Lissabon: gelöst im Nachtrag `plan-mehrkosten-hinweis` (unten).
 - Die Tabelle „Deine nächsten Gehälter“ (12 Zeilen) ist weg.
   Ältere Specs prüfen jetzt ③ „Nächste Monate“ (3 Zeilen).
 
@@ -103,7 +101,9 @@ Im Jänner-Gehalt steht beim Steuerberater „€ 20,00 mehr, wegen Kfz-Versiche
 | plan3.have.less | Weniger anzeigen | 2 |
 | plan3.have.saved | {betrag} angespart | 2 |
 | plan3.have.paid | bezahlt | 1 |
-| plan3.have.extra | + {betrag} teurer · aus der Rücklage bezahlt | 6 |
+| plan3.have.extra.salary | + {betrag} teurer · aus dem {gehalt} | 6 |
+| plan3.have.extra.spread | + {betrag} teurer · verteilt auf {n} Gehälter | 7 |
+| plan3.have.extra.pot | + {betrag} teurer · aus der Rücklage bezahlt | 6 |
 | plan3.left | Übrig nach allem | 3 |
 | plan3.left.text | Nach Fixkosten, Rücklage, Vermögensaufbau und Spielgeld. | 6 |
 | plan3.left.months | Nächste Monate | 2 |
@@ -146,3 +146,44 @@ Danach beide Läufe neu gestartet.
 
 - nachher: `docs/screenshots/plan-drei-antworten/{viewport}-{hell|dunkel}-{zu|auf|abgehakt}.jpg`
 - vorher (main 9be47ec): `docs/screenshots/plan-drei-antworten/vorher/{viewport}-{hell|dunkel}-{zu|auf}.jpg`
+
+## Nachtrag plan-mehrkosten-hinweis
+
+### Hotel Lissabon: Ist € 524, Plan € 504
+
+Gemessen im Browser, Daten wie bei dir, „Bei Fälligkeit“, Topf € 0.
+① und ③ jeder Monatskarte, vor und nach dem Haken:
+
+| Monat (Gehalt) | ① vorher | ① nachher | Δ① | ③ vorher | ③ nachher | Δ③ |
+|---|---|---|---|---|---|---|
+| Oktober 2026 (September-Gehalt) | 3.488,50 | 3.488,50 | 0,00 | −560,50 | −560,50 | 0,00 |
+| November 2026 (Oktober-Gehalt) | 5.649,00 | 5.669,00 | +20,00 | 1.370,00 | 1.350,00 | −20,00 |
+| Dezember 2026 (November-Gehalt) | 3.143,00 | 3.143,00 | 0,00 | 3.876,00 | 3.876,00 | 0,00 |
+| Jänner bis September 2027 | gleich | gleich | 0,00 | gleich | gleich | 0,00 |
+
+Σ Δ① = +20,00. ③ jedes Monats = −Δ① dieses Monats.
+Kein ③ sinkt ohne passendes ①. Die Zahlen bleiben.
+Der Topf ist leer, also trägt das laufende Oktober-Gehalt die € 20.
+
+### Hinweis in ② aus der Wirkung
+
+`extraWhere()` vergleicht ① jedes Gehalts mit und ohne die Mehrkosten.
+monthCard und monthPlan bleiben unverändert.
+
+| Wirkung | Text |
+|---|---|
+| ein Gehalt trägt alles | „+ € 20,00 teurer · aus dem {Monat}-Gehalt“ |
+| mehrere Gehälter | „+ € 20,00 teurer · verteilt auf {n} Gehälter“ |
+| kein ① steigt | „+ € 20,00 teurer · aus der Rücklage bezahlt“ |
+
+Golden-Daten, Kfz Ist 380 statt 360:
+
+| Modus, Topf | ① | ③ | Text |
+|---|---|---|---|
+| Bei Fälligkeit, € 0 | Dezember +20 | Dezember −20 | aus dem Dezember-Gehalt |
+| Bei Fälligkeit, € 500 | Jänner +20 | Jänner −20 | aus dem Jänner-Gehalt |
+| Gleichmäßig, € 500 | Dez +10, Jän +10 | je −10 | verteilt auf 2 Gehälter |
+| beide, € 3.000 | – | – | aus der Rücklage bezahlt |
+
+„Ein Gehalt trägt alles“ gilt auch für ein späteres Gehalt.
+Sonst hieße es „verteilt auf 1 Gehälter“.
