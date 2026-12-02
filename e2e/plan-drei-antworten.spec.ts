@@ -8,7 +8,7 @@ import { importLive, NOV_TODAY } from './live';
 // - ① = „Rücklage“ of the month card; ③ = its Überschuss
 // - no Polster texts („Polster deckt“, „Polster reicht“); „aus dem Polster“ only in ③
 // - a tick in the month tab (Hotel Lissabon, € 504 planned, € 524 paid): ✓ under „Als Nächstes fällig“, „+ € 20,00
-//   teurer“, ② changes; the tick taken back: the values as before
+//   teurer · aus dem Oktober-Gehalt“, ② changes; the tick taken back: the values as before
 // - the folds open by tap and by keyboard
 // iPhone SE, iPhone 15, iPhone Pro Max, iPad portrait/landscape, desktop 1440 × light/dark; screenshots to
 // docs/screenshots/plan-drei-antworten/.
@@ -166,7 +166,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const paid = page.locator(`[data-testid=plan-paid-row][data-name="${PAYMENT}"]`);
         await expect(paid).toHaveCount(1);
         expect(await data(paid)).toBe(52400);
-        expect(norm(await paid.getByTestId('plan-paid-extra').textContent())).toBe('+ € 20,00 teurer · aus der Rücklage bezahlt');
+        // plan-mehrkosten-hinweis: the € 20 raise ① of the running period (paid from the Oktober-Gehalt), not the pot
+        await expect(paid.getByTestId('plan-paid-extra')).toHaveAttribute('data-where', 'salary');
+        expect(norm(await paid.getByTestId('plan-paid-extra').textContent())).toBe('+ € 20,00 teurer · aus dem Oktober-Gehalt');
         await expect(page.locator(`[data-testid=plan-next-row][data-name="${PAYMENT}"]`)).toHaveCount(0);
         expect(norm(await page.getByTestId('plan-have-since').textContent())).toBe('Seit 25.10.: 1 bezahlt · € 524,00');
         // Hotel Lissabon is due in the running period: its transfer paid for it, „nötig“ counts the plan's payments only

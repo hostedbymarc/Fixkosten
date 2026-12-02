@@ -329,7 +329,9 @@
 | undefined | `plan3.have.less` | Weniger anzeigen | 2 |
 | undefined | `plan3.have.saved` | {betrag} angespart | 2 |
 | undefined | `plan3.have.paid` | bezahlt | 1 |
-| undefined | `plan3.have.extra` | + {betrag} teurer · aus der Rücklage bezahlt | 6 |
+| undefined | `plan3.have.extra.salary` | + {betrag} teurer · aus dem {gehalt} | 5 |
+| undefined | `plan3.have.extra.spread` | + {betrag} teurer · verteilt auf {n} Gehälter | 6 |
+| undefined | `plan3.have.extra.pot` | + {betrag} teurer · aus der Rücklage bezahlt | 6 |
 | undefined | `plan3.left` | Übrig nach allem | 3 |
 | undefined | `plan3.left.text` | Nach Fixkosten, Rücklage, Vermögensaufbau und Spielgeld. | 6 |
 | undefined | `plan3.left.months` | Nächste Monate | 2 |

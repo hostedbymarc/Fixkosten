@@ -6,7 +6,8 @@ import { goldenDataset, goldenSettings, P2, P3 } from '../../tests/fixtures/gold
 import { monthCard } from './monthCard';
 import { monthPlan } from './monthPlan';
 import { addPeriods } from './period';
-import { leftMonths, reserveSummary } from './reserveSummary';
+import { extraHint, leftMonths, reserveSummary } from './reserveSummary';
+import { salaryName } from './salaryMonth';
 import type { PlanMode } from '../db/settings';
 import type { Dataset, Position } from './types';
 
@@ -39,7 +40,7 @@ describe('Pflicht-Beispiel (Golden): Topf € 500, Kfz € 360 im Dezember, Steu
   it('Kfz abgehakt mit Ist 380,00: vorhanden 120,00 · Kfz mit ✓ · Steuerberater 120,00 · Mehrkosten 20,00 · nötig 0,00 · ① 0,00', () => {
     expect(after.available).toBe(12000);
     expect(after.next.some((p) => p.name === 'Kfz-Versicherung' && p.period === P2)).toBe(false);
-    expect(after.paid).toEqual([{ key: `g-kfz@${P2}`, name: 'Kfz-Versicherung', period: P2, actual: 38000, planned: 36000, extra: 2000 }]);
+    expect(after.paid).toEqual([{ key: `g-kfz@${P2}`, name: 'Kfz-Versicherung', period: P2, actual: 38000, planned: 36000, extra: 2000, where: { kind: 'salary', period: P3, cents: 2000 } }]);
     expect(savedOf(after, 'Steuerberater')).toBe(12000);
     expect([after.needed, after.toSet, after.covered]).toEqual([0, 0, true]);
   });
@@ -151,5 +152,69 @@ describe('③ Übrig nach allem: aus der Monatskarte', () => {
     expect(rows.map((r) => r.period)).toEqual([P2, P3, addPeriods(P3, 1)]);
     for (const r of rows) expect(r.left).toBe(Math.round(monthCard(ds, r.period, plan, 1).left! * 100));
     expect(rows.map((r) => r.estimated)).toEqual([false, true, true]);
+  });
+});
+
+// plan-mehrkosten-hinweis: the line under a ticked payment that cost more follows what ① actually does (monthPlan and
+// monthCard unchanged). Kfz € 360 in December ticked with € 380, golden data, pot € 0 / € 500 / € 3.000.
+describe('Hinweis in ②: woher die Mehrkosten kommen (Kfz Ist 380, Plan 360)', () => {
+  const at = (mode: PlanMode, pot: number) => {
+    const s = goldenSettings({ planMode: mode, balance: pot, anchor: { amount: pot, at: '2026-11-20T08:00:00.000Z' } });
+    const ds0 = goldenDataset();
+    const ds = tick(ds0, 'g-kfz', P2, 360, 380);
+    const [p0, p1] = [monthPlan(ds0, P2, s, 1), monthPlan(ds, P2, s, 1)];
+    const paid = reserveSummary({ ds, plan: p1, settings: s, start: 1 }).paid[0]!;
+    // ① and ③ of every month card, before → after
+    const periods = [P2, ...p1.months.map((m) => m.period)].filter((x, i, l) => l.indexOf(x) === i);
+    const delta = periods.map((period) => {
+      const [a, b] = [monthCard(ds0, period, p0, 1), monthCard(ds, period, p1, 1)];
+      return { period, set: Math.round((b.reserve.total - a.reserve.total) * 100), left: Math.round(((b.left ?? 0) - (a.left ?? 0)) * 100) };
+    });
+    return { paid, delta };
+  };
+  const sumSet = (d: { set: number }[]) => d.reduce((a, x) => a + x.set, 0);
+  const hint = (p: Parameters<typeof extraHint>[0]) => extraHint(p, 1).replace(/\u00a0/g, ' ');
+
+  it('ganz im aktuellen Gehalt („Bei Fälligkeit“, Topf € 0): ① Dezember + 20,00, ③ Dezember − 20,00', () => {
+    const { paid, delta } = at('due', 0);
+    expect(paid.where).toEqual({ kind: 'salary', period: P2, cents: 2000 });
+    expect(hint(paid)).toBe(`+ € 20,00 teurer · aus dem ${salaryName(P2, 1)}`);
+    expect(delta.filter((d) => d.set || d.left)).toEqual([{ period: P2, set: 2000, left: -2000 }]);
+  });
+  it('ganz in einem späteren Gehalt („Bei Fälligkeit“, Topf € 500): ① Jänner + 20,00, ③ Jänner − 20,00', () => {
+    const { paid, delta } = at('due', 500);
+    expect(paid.where).toEqual({ kind: 'salary', period: P3, cents: 2000 });
+    expect(hint(paid)).toBe(`+ € 20,00 teurer · aus dem ${salaryName(P3, 1)}`);
+    expect(delta.filter((d) => d.set || d.left)).toEqual([{ period: P3, set: 2000, left: -2000 }]);
+  });
+  it('verteilt („Gleichmäßig“, Topf € 500): ① Dezember und Jänner je + 10,00, ③ je − 10,00', () => {
+    const { paid, delta } = at('even', 500);
+    expect(paid.where).toEqual({ kind: 'spread', periods: [P2, P3], cents: 2000 });
+    expect(hint(paid)).toBe('+ € 20,00 teurer · verteilt auf 2 Gehälter');
+    expect(delta.filter((d) => d.set || d.left)).toEqual([
+      { period: P2, set: 1000, left: -1000 },
+      { period: P3, set: 1000, left: -1000 },
+    ]);
+  });
+  it('vom Topf getragen (Topf € 3.000): kein ① steigt, kein ③ sinkt', () => {
+    for (const mode of ['due', 'even'] as const) {
+      const { paid, delta } = at(mode, 3000);
+      expect(paid.where).toEqual({ kind: 'pot' });
+      expect(hint(paid)).toBe('+ € 20,00 teurer · aus der Rücklage bezahlt');
+      expect(delta.filter((d) => d.set || d.left)).toEqual([]);
+    }
+  });
+  it('Regel: Σ Δ① = Mehrkosten (oder 0 beim Topf), ③ jedes Monats = − Δ① dieses Monats', () => {
+    for (const mode of ['due', 'even'] as const)
+      for (const pot of [0, 500, 3000]) {
+        const { paid, delta } = at(mode, pot);
+        expect(sumSet(delta), `${mode} ${pot}`).toBe(paid.where?.kind === 'pot' ? 0 : 2000);
+        for (const d of delta) expect(d.left + d.set, `${mode} ${pot} ${d.period}`).toBe(0);
+      }
+  });
+  it('ohne Mehrkosten (Ist = Plan): kein Hinweis', () => {
+    const s = goldenSettings({ planMode: 'due', ...POT });
+    const ds = tick(goldenDataset(), 'g-kfz', P2, 360, 360);
+    expect(reserveSummary({ ds, plan: monthPlan(ds, P2, s, 1), settings: s, start: 1 }).paid[0]!.where).toBeNull();
   });
 });
