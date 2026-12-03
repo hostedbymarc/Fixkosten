@@ -8,7 +8,7 @@ import { t } from '../../lib/kontoTexts';
 import { planRows, type PlanRow } from '../../lib/monthCard';
 import { monthPlan, storedSavings, type BigPayment, type MonthPlan } from '../../lib/monthPlan';
 import { addPeriods, monthName, monthOf, periodLabel, shortMonthName, yearOf } from '../../lib/period';
-import { extraHint, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
+import { extraHint, haveState, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
 import { salaryMonth, salaryName } from '../../lib/salaryMonth';
 import type { MonthStart } from '../../lib/activeMonth';
 import { useMonthStart } from '../../lib/useToday';
@@ -62,12 +62,12 @@ export function DeinPlanSheet({ ds, active, editSpielgeld, fromSetup, onClose, r
     void setPlanMode(db, plan.recommended ?? 'even');
   }, [fromSetup, settings.planMode, plan.recommended]);
   // at most one warning on the screen, in the card it concerns: ① first, else ③
-  const warnSet = !sum.covered;
+  const warnSet = sum.missing > 0;
   const warnLeft = !warnSet && left[0]?.left !== null && left[0]!.left! < 0;
   return (
     <BottomSheet title={t('plan2.title')} subtitle={<span data-testid="plan-sub">{t('plan3.sub', { gehalt: salaryName(sum.salaryPeriod, start) })}</span>} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-4 pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
-        <SetCard sum={sum} start={start} warn={warnSet} />
+        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} />
         <HaveCard sum={sum} plan={plan} start={start} />
         <LeftCard months={left} warn={warnLeft} spielgeld={plan.spielgeld} editSpielgeld={!!editSpielgeld} />
         <HowSection ds={ds} active={active} plan={plan} rows={rows} />
@@ -122,9 +122,8 @@ function Fold({ label, testId, defaultOpen = false, children }: { label: ReactNo
 }
 
 /** ① ZUR SEITE LEGEN */
-function SetCard({ sum, start, warn }: { sum: ReserveSummary; start: MonthStart; warn: boolean }) {
+function SetCard({ sum, start, warn, even }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean }) {
   const monat = monthName(sum.horizon);
-  const even = sum.rows.length > 0 && sum.rows.every((r) => r.amount === null);
   const listed = sum.rows.reduce((a, r) => a + (r.amount ?? 0), 0);
   return (
     <section className={CARD} data-testid="plan-card-set" data-period={sum.salaryPeriod} aria-labelledby="plan-card-set-label">
@@ -154,9 +153,9 @@ function SetCard({ sum, start, warn }: { sum: ReserveSummary; start: MonthStart;
           {t('plan3.set.covered', { monat })}
         </p>
       ) : (
-        <p className={`num flex items-start gap-1.5 text-[14px] font-medium leading-snug ${warn ? 'text-warn' : 'text-ink'}`} data-testid="plan-set-state">
-          <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {t('plan3.set.missing', { monat, betrag: eur(sum.missing) })}
+        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined}>
+          {warn && <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
+          {t('plan3.set.missing', { monat, betrag: eur(sum.short) })}
         </p>
       )}
       {sum.rows.length > 0 && (
@@ -167,7 +166,7 @@ function SetCard({ sum, start, warn }: { sum: ReserveSummary; start: MonthStart;
                 <span className="min-w-0">
                   <span className="block truncate text-ink">{r.name}</span>
                   <span className="block text-[12px] leading-4 text-ink-mute" data-testid="plan-set-row-sub">
-                    {[r.date ? t('plan3.row.due', { datum: shortDate(r.date) }) : t('plan3.row.dueMonth', { monat: monthName(r.period) }), r.amount === null ? t('plan3.row.even') : r.rate ? (r.rate.k === r.rate.m ? t('plan3.row.last') : t('plan3.row.rate', { k: r.rate.k, m: r.rate.m })) : r.last && r.period !== sum.salaryPeriod ? t('plan3.row.last') : null]
+                    {[r.key === 'monthly' ? null : r.date ? t('plan3.row.due', { datum: shortDate(r.date) }) : t('plan3.row.dueMonth', { monat: monthName(r.period) }), even ? (r.key === 'monthly' ? null : t('plan3.row.even')) : r.rate ? (r.rate.k === r.rate.m ? t('plan3.row.last') : t('plan3.row.rate', { k: r.rate.k, m: r.rate.m })) : r.last && r.period !== sum.salaryPeriod ? t('plan3.row.last') : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
@@ -197,31 +196,40 @@ function SetCard({ sum, start, warn }: { sum: ReserveSummary; start: MonthStart;
   );
 }
 
-/** the bar of ②: vorhanden (filled) + this salary (hatched) of what is needed; the rest empty */
-function HaveBar({ have, fresh }: { have: number; fresh: number }) {
+/** the bar of ②: vorhanden (filled) · this salary (hatched) · noch offen (the track, edged) – in % of what is needed */
+function HaveBar({ pct }: { pct: [number, number, number] }) {
   const id = `reserve-new-${useId().replace(/:/g, '')}`;
+  const [have, fresh, open] = pct;
   return (
-    <svg className="block h-2.5 w-full overflow-hidden rounded-full bg-control-track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" data-testid="plan-have-bar" data-have={have.toFixed(1)} data-new={fresh.toFixed(1)}>
+    <svg
+      className="block h-2.5 w-full overflow-hidden rounded-full"
+      viewBox="0 0 100 10"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      data-testid="plan-have-bar"
+      data-have={have}
+      data-new={fresh}
+      data-open={open}
+    >
       <defs>
         <pattern id={id} patternUnits="userSpaceOnUse" width="4" height="10" patternTransform="rotate(45)">
           <rect width="4" height="10" style={{ fill: 'rgb(var(--reserve-neu-grund))' }} />
           <rect width="1.6" height="10" style={{ fill: 'rgb(var(--reserve-neu-schraffur))' }} />
         </pattern>
       </defs>
+      <rect width="100" height="10" style={{ fill: 'rgb(var(--reserve-offen))' }} />
       <rect width={have} height="10" style={{ fill: 'rgb(var(--reserve-vorhanden))' }} />
       <rect x={have} width={fresh} height="10" style={{ fill: `url(#${id})` }} />
+      {open > 0 && <rect x={have + fresh + 0.4} y="0.6" width={Math.max(0, open - 0.8)} height="8.8" rx="1" vectorEffect="non-scaling-stroke" style={{ fill: 'none', stroke: 'rgb(var(--reserve-offen-rand))', strokeWidth: 1, strokeDasharray: '2 2' }} />}
     </svg>
   );
 }
 
-const pctOf = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max(0, (part * 100) / whole)) : 0);
-
 /** ② SCHON VORHANDEN */
 function HaveCard({ sum, plan, start }: { sum: ReserveSummary; plan: MonthPlan; start: MonthStart }) {
   const [all, setAll] = useState(false);
-  const monat = monthName(sum.horizon);
-  const have = pctOf(sum.available, sum.needed);
-  const fresh = Math.min(100 - have, pctOf(sum.forIrregular, sum.needed));
+  const [have, fresh, open] = sum.bar.pct;
+  const state = haveState(sum, start).kind;
   const shown = all ? sum.next : sum.next.slice(0, 5);
   const since = periodStartDate(plan.current.period, start);
   const paidTotal = sum.paid.reduce((a, p) => a + p.actual, 0);
@@ -238,25 +246,29 @@ function HaveCard({ sum, plan, start }: { sum: ReserveSummary; plan: MonthPlan; 
       </p>
       {sum.needed > 0 && (
         <>
-          <HaveBar have={have} fresh={fresh} />
+          <HaveBar pct={sum.bar.pct} />
           <p className="num flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-soft" data-testid="plan-have-legend">
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: 'rgb(var(--reserve-vorhanden))' }} aria-hidden="true" />
-              {t('plan3.have.legend.have', { prozent: Math.round(have) })}
+              {t('plan3.have.legend.have', { prozent: have })}
             </span>
             <span className="flex items-center gap-1.5">
               <svg width="10" height="10" viewBox="0 0 10 10" className="rounded-[2px]" aria-hidden="true">
                 <rect width="10" height="10" style={{ fill: 'rgb(var(--reserve-neu-grund))' }} />
                 <path d="M-2 4 L4 -2 M0 10 L10 0 M6 12 L12 6" style={{ stroke: 'rgb(var(--reserve-neu-schraffur))', strokeWidth: 1.6 }} />
               </svg>
-              {t('plan3.have.legend.new', { prozent: Math.round(fresh) })}
+              {t('plan3.have.legend.new', { prozent: fresh })}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-[2px] border border-dashed" style={{ backgroundColor: 'rgb(var(--reserve-offen))', borderColor: 'rgb(var(--reserve-offen-rand))' }} aria-hidden="true" />
+              {t('plan3.have.legend.open', { prozent: open })}
             </span>
           </p>
         </>
       )}
-      <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${sum.covered ? 'text-paid-ink' : 'text-ink'}`} data-testid="plan-have-state" data-covered={sum.covered || undefined}>
+      <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${sum.covered ? 'text-paid-ink' : 'text-ink'}`} data-testid="plan-have-state" data-covered={sum.covered || undefined} data-state={state}>
         {sum.covered ? <CheckIcon size={16} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" /> : null}
-        {sum.covered ? t('plan3.have.ok', { monat }) : t('plan3.have.miss', { betrag: eur(sum.missing), monat })}
+        {haveState(sum, start).text}
       </p>
       {sum.paid.length > 0 && (
         <p className="num anim-row-in text-[13px] text-ink-soft" data-testid="plan-have-since" key={`since-${sum.paid.length}-${paidTotal}`}>

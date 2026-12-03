@@ -15,7 +15,7 @@ import { dueDateIn, dueItems, planForPeriod } from './calc';
 import { onKonto } from './fixkostenkonto';
 import { monthCard, transferOf, planMonthOf } from './monthCard';
 import { monthPlan, type BigPayment, type MonthPlan } from './monthPlan';
-import { addPeriods } from './period';
+import { addPeriods, monthName } from './period';
 import { formatEUR } from './format';
 import { t } from './kontoTexts';
 import { plannedSalary, salaryName } from './salaryMonth';
@@ -85,16 +85,24 @@ export interface ReserveSummary {
   rows: ReserveRow[];
   /** ① is higher because of extra costs of ticked payments (cents; 0: not) – with „Gleichmäßig“ only here */
   extra: { cents: number; because: string[] } | null;
-  /** H */
+  /** H: the month the next payment at least as big as ① is due, at least the running month and the two after it */
   horizon: Period;
   /** vorhanden (cents) */
   available: number;
-  /** nötig bis H (cents) */
+  /** nötig bis H (cents): every open payment due up to H, those of the running month included */
   needed: number;
+  /** vorhanden ≥ nötig: what is there beyond it („€ X Vorsprung“, cents); null when vorhanden is short */
+  lead: number | null;
   /** after this salary, everything up to H is paid */
   covered: boolean;
   /** what is still missing up to H after this salary (cents) */
+  short: number;
+  /** the later salaries (up to H) that bring `short`: the last one needed and how many; null when not needed or not enough */
+  later: { period: Period; count: number; cents: number } | null;
+  /** what is missing up to H even with the later salaries (cents) – the warning */
   missing: number;
+  /** ② the bar: vorhanden · dieses Gehalt (= ①, capped at the rest) · noch offen, in cents and in % of nötig (Σ 100) */
+  bar: { have: number; fresh: number; open: number; pct: [number, number, number] };
   /** open payments by date */
   next: OpenPayment[];
   /** ticked in the active period */
@@ -164,6 +172,16 @@ export function extraHint(p: PaidPayment, start: MonthStart): string {
   return t('plan3.have.extra.pot', { betrag });
 }
 
+/** ② the state line: „Bis {H} gedeckt, € X Vorsprung.“ · „Danach bis {H} alles gedeckt.“ · „€ X kommen mit dem {Monat}-Gehalt.“ · „− € X fehlen bis {H}.“ */
+export function haveState(sum: ReserveSummary, start: MonthStart): { kind: 'ahead' | 'ok' | 'later' | 'miss'; text: string } {
+  const monat = monthName(sum.horizon);
+  const eur = (c: number) => formatEUR(c / 100, { fixed: true });
+  if (sum.lead !== null) return { kind: 'ahead', text: t('plan3.have.ahead', { monat, betrag: eur(sum.lead) }) };
+  if (sum.covered) return { kind: 'ok', text: t('plan3.have.ok', { monat }) };
+  if (sum.later) return { kind: 'later', text: t(sum.later.count === 1 ? 'plan3.have.later' : 'plan3.have.laterMore', { betrag: eur(sum.later.cents), gehalt: salaryName(sum.later.period, start) }) };
+  return { kind: 'miss', text: t('plan3.have.miss', { betrag: eur(sum.missing), monat }) };
+}
+
 export interface SummaryInput {
   ds: Dataset;
   plan: MonthPlan;
@@ -177,7 +195,6 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
   const salary = salaryPeriod ?? plan.first.period;
   const month = planMonthOf(plan, salary);
   const toSet = cents(transferOf(ds, salary, plan, start));
-  const last = plan.months[plan.months.length - 1]?.period ?? salary;
   const byKey = new Map([...plan.current.due, ...plan.payments].map((p) => [p.key, p]));
   // the extra costs of payments ticked this period (and in the salary's month, when another one)
   const paid = paidIrregular(ds, plan.current.period, start).map((p) => ({ ...p, where: extraWhere(ds, plan, p, settings, start) }));
@@ -220,49 +237,69 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
       });
     }
   } else {
-    // „Gleichmäßig“: the same amount every month for everything due within the plan
-    horizon = last;
-    const monthly = month ? cents(month.bills) - month.due.reduce((a, p) => a + cents(p.amount), 0) : 0;
-    forIrregular = Math.max(0, toSet - Math.max(0, monthly));
-    for (const p of plan.payments) {
-      if (p.period > horizon || ticked(ds, p)) continue;
-      rows.push({ key: p.key, name: p.name, period: p.period, date: dateOf(ds, p), amount: null, rate: null, last: false, extra: null });
-    }
+    // „Gleichmäßig“: one standing order for everything due within the plan – shown as each payment's share of ①
+    // (the monthly bills of the account first, the rest by what each payment still needs after today's pot)
+    const monthly = month ? Math.max(0, cents(month.bills) - month.due.reduce((a, p) => a + cents(p.amount), 0)) : 0;
+    const monthlyPart = Math.min(toSet, monthly);
+    forIrregular = toSet - monthlyPart;
+    const forming = plan.payments.filter((p) => !ticked(ds, p) && cents(p.rest) > 0);
+    const shares = splitCents(forIrregular, forming.map((p) => cents(p.rest)));
+    if (monthlyPart > 0) rows.push({ key: 'monthly', name: t('plan3.row.monthly'), period: salary, date: null, amount: monthlyPart, rate: null, last: false, extra: null });
+    forming.forEach((p, i) => {
+      if (shares[i]! > 0) rows.push({ key: p.key, name: p.name, period: p.period, date: dateOf(ds, p), amount: shares[i]!, rate: null, last: false, extra: null });
+    });
+    rows.sort((a, b) => (a.key === 'monthly' ? -1 : b.key === 'monthly' ? 1 : (a.date ?? `${a.period}-99`).localeCompare(b.date ?? `${b.period}-99`)));
   }
   const beforeToSet = before ? cents(transferOf(ds, salary, before, start)) : toSet;
   const extraTotal = toSet - beforeToSet;
 
-  // the payments still open: the plan's, and – when the plan already starts with the next salary – those of this period
+  // the payments still open: the plan's, and – when the plan already starts with the next salary – those of this period.
+  // „angespart“ in one frame, today's: monthPlan pays this period's bills from today's balance first (in date order)
+  // and hands the rest to the plan's payments – so a payment of this period holds what the balance keeps for it
   const thisPeriod = plan.current.period !== plan.first.period ? plan.current.due : [];
+  const reservedNow = thisPeriod.length ? currentReserve(ds, plan, start) : new Map<string, number>();
   const all = [...thisPeriod, ...plan.payments].filter((p, i, list) => list.findIndex((x) => x.key === p.key) === i);
   const open = all.filter((p) => !ticked(ds, p));
   const next: OpenPayment[] = open
-    .map((p) => ({ key: p.key, name: p.name, period: p.period, date: dateOf(ds, p), amount: cents(p.amount), saved: cents(p.saved) }))
+    .map((p) => ({
+      key: p.key,
+      name: p.name,
+      period: p.period,
+      date: dateOf(ds, p),
+      amount: cents(p.amount),
+      saved: reservedNow.has(p.key) ? reservedNow.get(p.key)! : cents(p.saved),
+    }))
     .sort((a, b) => (a.date ?? `${a.period}-99`).localeCompare(b.date ?? `${b.period}-99`) || b.amount - a.amount);
   const available = Math.max(0, cents(plan.balance));
-  // „nötig“ and H count only the plan's payments (from the salary being planned on): those of the running period
-  // were paid for by its transfer already – they are shown, not counted against the pot
-  const planKeys = new Set(plan.payments.map((p) => p.key));
-  const counted = next.filter((p) => planKeys.has(p.key));
-  if (!month?.lines) {
-    // „Gleichmäßig“: one rate does not pay a payment of its own – H is how far today's pot and this salary reach
-    // (every payment of a month paid in full); not even the first month: that month, with what is missing
-    let have = available + forIrregular;
-    let reached: Period | null = null;
-    for (const period of [...new Set(counted.map((p) => p.period))].sort()) {
-      const sum = counted.filter((p) => p.period === period).reduce((a, p) => a + p.amount, 0);
-      if (sum > have) {
-        if (reached === null) reached = period;
+
+  // H: the month of the next payment at least as big as ① – at least the running month and the two after it
+  const atLeast = addPeriods(plan.current.period, 2);
+  const big = next.find((p) => p.amount >= toSet);
+  horizon = big && big.period > atLeast ? big.period : atLeast;
+  // nötig bis H: every open payment due up to H – those due this month always
+  const needed = next.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
+  const short = Math.max(0, needed - available - toSet);
+  // the salaries after this one, up to H: how many of them it takes to bring the rest
+  let later: ReserveSummary['later'] = null;
+  let missing = short;
+  if (short > 0) {
+    let got = 0;
+    let count = 0;
+    for (const m of plan.months) {
+      if (m.period <= salary || m.period > horizon) continue;
+      got += cents(transferOf(ds, m.period, plan, start));
+      count++;
+      if (got >= short) {
+        later = { period: m.period, count, cents: short };
+        missing = 0;
         break;
       }
-      have -= sum;
-      reached = period;
     }
-    horizon = reached ?? salary;
-    for (let i = rows.length - 1; i >= 0; i--) if (rows[i]!.period > horizon) rows.splice(i, 1);
+    if (!later) missing = short - got;
   }
-  const needed = counted.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
-  const missing = Math.max(0, needed - available - forIrregular);
+  const have = Math.min(available, needed);
+  const fresh = Math.min(toSet, needed - have);
+  const rest = needed - have - fresh;
   return {
     salaryPeriod: salary,
     toSet,
@@ -272,11 +309,68 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
     horizon,
     available,
     needed,
-    covered: missing === 0,
+    lead: available >= needed ? available - needed : null,
+    covered: short === 0,
+    short,
+    later,
     missing,
+    bar: { have, fresh, open: rest, pct: needed > 0 ? percents([have, fresh, rest]) : [100, 0, 0] },
     next,
     paid,
   };
+}
+
+/** `total` cents split by `weights` (largest remainder): the parts add up to `total` exactly. */
+export function splitCents(total: number, weights: number[]): number[] {
+  const sum = weights.reduce((a, w) => a + w, 0);
+  if (total <= 0 || sum <= 0) return weights.map(() => 0);
+  const raw = weights.map((w) => (total * w) / sum);
+  const out = raw.map((r) => Math.floor(r));
+  let left = total - out.reduce((a, v) => a + v, 0);
+  const order = raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (const [, i] of order) {
+    if (left <= 0) break;
+    out[i]!++;
+    left--;
+  }
+  return out;
+}
+
+/** Whole percent of `of` (largest remainder): they add up to 100. */
+export function percents(parts: number[]): [number, number, number] {
+  const p = splitCents(100, parts.map((x) => Math.max(0, x)));
+  return [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0];
+}
+
+/**
+ * What today's balance keeps for the bills of the running period (only once its deposit is in: monthPlan then pays
+ * them from the balance first, in date order, and hands the rest to the plan's payments). key → cents.
+ */
+function currentReserve(ds: Dataset, plan: MonthPlan, start: MonthStart): Map<string, number> {
+  const period = plan.current.period;
+  const bills: { key: string; amount: number; day: number; sortOrder: number }[] = [];
+  for (const i of dueItems(ds, period, start)) {
+    if (!i.due || i.status === 'skipped' || !i.fromNet || !onKonto(ds, i.position, period)) continue;
+    const amount = cents(i.status === 'paid' ? i.payment!.actualAmount : i.planned);
+    if (amount === 0) continue;
+    const date = dueDateIn(i.plan, period);
+    bills.push({ key: `${i.position.id}@${period}`, amount, day: date ? Number(date.slice(8, 10)) : 32, sortOrder: i.position.sortOrder });
+  }
+  for (const o of ds.oneOffs) {
+    if (o.period !== period || !o.positionId) continue;
+    const position = ds.positions.find((p) => p.id === o.positionId);
+    if (!position || !onKonto(ds, position, period) || cents(o.amount) === 0) continue;
+    bills.push({ key: `${o.id}@${period}`, amount: cents(o.amount), day: 32, sortOrder: position.sortOrder });
+  }
+  bills.sort((a, b) => a.day - b.day || b.amount - a.amount || a.sortOrder - b.sortOrder);
+  let left = Math.max(0, cents(plan.state.planBalance));
+  const out = new Map<string, number>();
+  for (const b of bills) {
+    const take = Math.min(left, b.amount);
+    out.set(b.key, take);
+    left -= take;
+  }
+  return out;
 }
 
 /** months from a to b (b − a) */
