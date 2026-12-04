@@ -65,4 +65,10 @@ Ohne offene Monatsrechnungen und ohne Überschuss (wie im Test) ist Σ angespart
 
 ## Tests
 
-Wird nach den Nachweisläufen ergänzt.
+- Unit: 1837 von 1837 grün, 71 Dateien. Davon 31 in `reserveSummary.test.ts`.
+- Neu: Fall 1 (Baurechtszins), Invariante Σ angespart = vorhanden, H und Gehalt, „Wofür?“ Σ = ①, Balken Σ 100 %, Vorsprung.
+- E2E `plan-drei-antworten.spec`: Σ Anteile = ①, Balken Σ 100 %, Modus Gleichmäßig. 12 Viewports, hell und dunkel.
+- Nachweislauf 1 ohne Retries: 2619 grün, 1 rot. Rot: `month.spec:58` WebKit iPhone SE hell.
+- Nachweislauf 2 ohne Retries: 2620 grün, 0 rot.
+- `month.spec:58` einzeln: Branch 0/20 rot, main 0/20 rot. PR ändert die Datei nicht. Eintrag in `WACKLER.md`.
+- Build mit tsc, Farbprüfung und Bundle-Prüfung: grün.
