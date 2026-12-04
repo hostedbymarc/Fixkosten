@@ -127,7 +127,7 @@ export function paidIrregular(ds: Dataset, period: Period, start: MonthStart): P
   for (const o of ds.oneOffs) {
     if (o.period !== period || !o.positionId || !o.paidAt) continue;
     const position = ds.positions.find((p) => p.id === o.positionId);
-    if (!position || !onKonto(ds, position, period)) continue;
+    if (!position || !onKonto(ds, position, period, o)) continue;
     out.push({ key: `${o.id}@${period}`, name: `${position.name}: ${o.label}`, period, actual: cents(o.amount), planned: cents(o.amount), extra: 0, where: null });
   }
   return out;
@@ -359,7 +359,7 @@ function currentReserve(ds: Dataset, plan: MonthPlan, start: MonthStart): Map<st
   for (const o of ds.oneOffs) {
     if (o.period !== period || !o.positionId) continue;
     const position = ds.positions.find((p) => p.id === o.positionId);
-    if (!position || !onKonto(ds, position, period) || cents(o.amount) === 0) continue;
+    if (!position || !onKonto(ds, position, period, o) || cents(o.amount) === 0) continue;
     bills.push({ key: `${o.id}@${period}`, amount: cents(o.amount), day: 32, sortOrder: position.sortOrder });
   }
   bills.sort((a, b) => a.day - b.day || b.amount - a.amount || a.sortOrder - b.sortOrder);

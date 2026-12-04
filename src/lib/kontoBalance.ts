@@ -19,14 +19,27 @@ import type { Dataset, Period } from './types';
 const cents = (v: number) => Math.round(v * 100);
 const after = (iso: string, anchor: string) => Date.parse(iso) > Date.parse(anchor);
 
+type BalanceSettings = Pick<KontoSettings, 'anchor' | 'balance' | 'checks' | 'rounding' | 'roundingOn'> & Partial<Pick<KontoSettings, 'reservePulls'>>;
+
+/** rücklage-quelle-und-ring: „Rücklage +€ X“ confirmed after the anchor, in cents. */
+function pulledSince(s: Partial<Pick<KontoSettings, 'reservePulls'>>, anchorAt: string): number {
+  return (s.reservePulls ?? []).reduce((a, r) => a + (after(r.at, anchorAt) ? r.amount : 0), 0);
+}
+
+/** rücklage-quelle-und-ring: „Rücklage +€ X“ of a month, in cents. */
+export function pulledIn(s: Partial<Pick<KontoSettings, 'reservePulls'>>, period: Period): number {
+  return (s.reservePulls ?? []).reduce((a, r) => a + (r.period === period ? r.amount : 0), 0);
+}
+
 /** The expected balance today. Without an anchor (data from PR #39): the stored balance. */
-export function expectedBalance(ds: Dataset, s: Pick<KontoSettings, 'anchor' | 'balance' | 'checks' | 'rounding' | 'roundingOn'>): number {
+export function expectedBalance(ds: Dataset, s: BalanceSettings): number {
   const anchor = s.anchor;
   if (!anchor) return s.balance;
   let total = cents(anchor.amount);
   for (const c of s.checks) {
     if (c.deposited && after(c.answeredAt, anchor.at)) total += cents(c.amount ?? standingOrder(ds, c.period, roundStep(s)).amount);
   }
+  total += pulledSince(s, anchor.at);
   for (const p of ds.payments) {
     if (p.status !== 'paid' || !after(p.paidAt, anchor.at)) continue;
     const position = ds.positions.find((x) => x.id === p.positionId);
@@ -35,7 +48,7 @@ export function expectedBalance(ds: Dataset, s: Pick<KontoSettings, 'anchor' | '
   for (const o of ds.oneOffs) {
     if (!o.paidAt || !o.positionId || !after(o.paidAt, anchor.at)) continue;
     const position = ds.positions.find((x) => x.id === o.positionId);
-    if (position && onKonto(ds, position, o.period)) total -= cents(o.amount);
+    if (position && onKonto(ds, position, o.period, o)) total -= cents(o.amount);
   }
   return total / 100;
 }
@@ -50,13 +63,14 @@ export function expectedBalance(ds: Dataset, s: Pick<KontoSettings, 'anchor' | '
  *   off the anchor already and counted again in its month).
  * Without an anchor (data from PR #39): the stored balance, ticks never counted there.
  */
-export function planBalance(ds: Dataset, s: Pick<KontoSettings, 'anchor' | 'balance' | 'checks' | 'rounding' | 'roundingOn'>, active: Period, start: MonthStart = 1): number {
+export function planBalance(ds: Dataset, s: BalanceSettings, active: Period, start: MonthStart = 1): number {
   const anchor = s.anchor;
   if (!anchor) return s.balance;
   let total = cents(anchor.amount);
   for (const c of s.checks) {
     if (c.deposited && after(c.answeredAt, anchor.at)) total += cents(c.amount ?? standingOrder(ds, c.period, roundStep(s)).amount);
   }
+  total += pulledSince(s, anchor.at);
   const at = new Date(anchor.at);
   const dayAt = dayKey(at);
   const from = addPeriods(activeMonth(at, start), -1);
@@ -79,7 +93,7 @@ export function planBalance(ds: Dataset, s: Pick<KontoSettings, 'anchor' | 'bala
     for (const o of ds.oneOffs) {
       if (o.period !== period || !o.positionId) continue;
       const position = ds.positions.find((p) => p.id === o.positionId);
-      if (!position || !onKonto(ds, position, period)) continue;
+      if (!position || !onKonto(ds, position, period, o)) continue;
       if (ahead) {
         if (o.paidAt && !ticked(o.paidAt)) total += cents(o.amount);
       } else if (dayKey(periodStartDate(period, start)) > dayAt || ticked(o.paidAt)) total -= cents(o.amount);

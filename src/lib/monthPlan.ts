@@ -26,7 +26,7 @@ import type { KontoSettings, PlanMode } from '../db/settings';
 import type { MonthStart } from './activeMonth';
 import { dueItems, type SourceItem } from './calc';
 import { onKonto, roundStep, simulateKonto, standingOrder, type KontoSimulation } from './fixkostenkonto';
-import { kontoState, periodStartDate, type KontoState } from './kontoBalance';
+import { kontoState, periodStartDate, pulledIn, type KontoState } from './kontoBalance';
 import { addPeriods } from './period';
 import { salaryParts } from './salarySplit';
 import { plannedSalary } from './salaryMonth';
@@ -176,6 +176,8 @@ export interface BigMonth {
 export interface MonthPlan {
   /** the monthly checks of the settings (alle-monate-gleich: ① of a past month is what was transferred) */
   checks: KontoSettings['checks'];
+  /** rücklage-quelle-und-ring: „Rücklage +€ X“ of a month (euros, 0 = none) – on top of its ① */
+  pulled: (period: Period) => number;
   /** the plan mode in use */
   mode: PlanMode;
   /** „Aufs Fixkostenkonto“ (true) or „Zur Seite legen“ (false) */
@@ -279,7 +281,7 @@ function billsOf(ds: Dataset, period: Period, start: MonthStart = 1): Bill[] {
   for (const o of ds.oneOffs) {
     if (o.period !== period || !o.positionId) continue;
     const position = ds.positions.find((p) => p.id === o.positionId);
-    if (!position || !onKonto(ds, position, period) || cents(o.amount) === 0) continue;
+    if (!position || !onKonto(ds, position, period, o) || cents(o.amount) === 0) continue;
     out.push({ key: `${o.id}@${period}`, positionId: null, name: `${position.name}: ${o.label}`, amount: cents(o.amount), period, monthly: false, day: 32, sortOrder: position.sortOrder });
   }
   return out;
@@ -571,12 +573,18 @@ export function monthPlan(ds: Dataset, active: Period, s: KontoSettings, start: 
   const even = mode === 'even' ? chosen : run('even', savings);
   // the active period from its start (monat-ist-monat): only needed once this month's deposit is in
   let current = chosen.months[0]!;
+  // rücklage-quelle-und-ring: „Bezahlt aus“ of the active month does not change its own ① – a bill paid „Direkt“
+  // counts in ②, one paid from the Rücklage leaves ② (the Überschuss moves by it); the later salaries plan with it
+  const std = withoutPaidFrom(ds, active);
+  if (std !== ds && first === active) current = core(std, state, periods, periods.map((p) => billsOf(std, p, start)), available, mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
   if (first !== active) {
     const fromStart = Array.from({ length: PLAN_MONTHS }, (_, i) => addPeriods(active, i));
-    const allBills = fromStart.map((p) => billsOf(ds, p, start));
+    const allBills = fromStart.map((p) => billsOf(std, p, start));
     const check = s.checks.find((c) => c.period === active && c.deposited);
     const deposit = cents(check?.amount ?? (check ? standingOrder(ds, active, step).amount : state.months[0]?.amount ?? state.order));
-    current = core(ds, state, fromStart, allBills, planBalance - deposit, mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
+    // rücklage-quelle-und-ring: „Rücklage +€ X“ came with the deposit – the active period is planned without it
+    // (its ① is the plan's plus X), every later salary with it (the pot is X higher)
+    current = core(std, state, fromStart, allBills, planBalance - deposit - pulledIn(s, active), mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
   }
   const noSalary = chosen.months.some((m) => m.salary === null);
   const lowestFree = lowest(chosen.months);
@@ -619,6 +627,7 @@ export function monthPlan(ds: Dataset, active: Period, s: KontoSettings, start: 
   return {
     mode,
     checks: s.checks,
+    pulled: (p) => pulledIn(s, p) / 100,
     hasAccount: state.hasAccount,
     state,
     balance: state.balance,
@@ -637,6 +646,26 @@ export function monthPlan(ds: Dataset, active: Period, s: KontoSettings, start: 
     simulation,
     planSalary: s.planSalary,
     shortfall: noSalary ? null : shortfallOf(chosen.months, (p) => spielgeldFor(p) ?? 0),
+  };
+}
+
+/** The dataset without „Bezahlt aus“ of `period` (the same object when there is none). */
+function withoutPaidFrom(ds: Dataset, period: Period): Dataset {
+  const pay = ds.payments.some((p) => p.period === period && p.paidFrom);
+  const pos = ds.positions.some((p) => p.paidFromIn?.[period]);
+  const one = ds.oneOffs.some((o) => o.period === period && o.paidFrom);
+  if (!pay && !pos && !one) return ds;
+  return {
+    ...ds,
+    payments: pay ? ds.payments.map((p) => (p.period === period && p.paidFrom ? (({ paidFrom: _, ...rest }) => rest)(p) : p)) : ds.payments,
+    positions: pos
+      ? ds.positions.map((p) => {
+          if (!p.paidFromIn?.[period]) return p;
+          const { [period]: _, ...months } = p.paidFromIn;
+          return { ...p, paidFromIn: months };
+        })
+      : ds.positions,
+    oneOffs: one ? ds.oneOffs.map((o) => (o.period === period && o.paidFrom ? (({ paidFrom: _, ...rest }) => rest)(o) : o)) : ds.oneOffs,
   };
 }
 
