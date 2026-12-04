@@ -63,7 +63,7 @@
 | Einstellungen | `settings.current.one` | Aktuell · nach 1 bezahlten Rechnung | 5 |
 | Einstellungen | `settings.current.more` | Aktuell · nach {n} bezahlten Rechnungen | 5 |
 | Einstellungen | `settings.current.info` | Ändern setzt einen neuen Stand ab heute. | 7 |
-| Einstellungen | `settings.current.info.label` | Erklärung: Schon zur Seite gelegt | 5 |
+| Einstellungen | `settings.current.info.label` | Erklärung: Aktueller Stand | 3 |
 | Einstellungen | `settings.roundingOn` | Monatsbetrag runden | 2 |
 | Einstellungen | `settings.rounding` | Monatsbetrag aufrunden auf | 3 |
 | Einstellungen | `settings.buffer` | Sicherheitspuffer | 1 |

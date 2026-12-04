@@ -80,7 +80,7 @@ export const KONTO_TEXTS = {
   'settings.current.one': 'Aktuell · nach 1 bezahlten Rechnung',
   'settings.current.more': 'Aktuell · nach {n} bezahlten Rechnungen',
   'settings.current.info': 'Ändern setzt einen neuen Stand ab heute.',
-  'settings.current.info.label': 'Erklärung: Schon zur Seite gelegt',
+  'settings.current.info.label': 'Erklärung: Aktueller Stand',
   'settings.roundingOn': 'Monatsbetrag runden',
   'settings.rounding': 'Monatsbetrag aufrunden auf',
   'settings.buffer': 'Sicherheitspuffer',
