@@ -685,13 +685,12 @@ function useCushionWrite() {
 function MonthSplit({ ds, period, active, plan }: { ds: Dataset; period: Period; active: Period; plan: MonthPlan }) {
   const start = useMonthStart();
   const left = useMemo(() => monthCard(ds, period, plan, start).left, [ds, period, plan, start]);
-  // rücklage-quelle-und-ring: what „Rücklage +€ X“ takes (not booked yet) – the rows below share the rest
-  const [pull, setPull] = useState(0);
   if (left === null) return null;
+  // rücklage-quelle-und-ring: „Rücklage +€ X“ on top; once booked, the month card's Überschuss is lower already
   return (
     <>
-      {period === active && <ReservePull ds={ds} active={active} plan={plan} left={left} onDraft={setPull} />}
-      <CushionSplit ds={ds} period={period} active={active} left={(toCents(left) - pull) / 100} />
+      {period === active && <ReservePull ds={ds} active={active} plan={plan} left={left} />}
+      <CushionSplit ds={ds} period={period} active={active} left={left} />
     </>
   );
 }
@@ -701,7 +700,7 @@ function MonthSplit({ ds, period, active, plan }: { ds: Dataset; period: Period;
  * min(Überschuss, what is missing until H), any amount in cents, 0 allowed. Hidden when nothing is open until H.
  * Booked: „Rücklage +€ X ✓“ with „Rückgängig“.
  */
-function ReservePull({ ds, active, plan, left, onDraft }: { ds: Dataset; active: Period; plan: MonthPlan; left: number; onDraft: (cents: number) => void }) {
+function ReservePull({ ds, active, plan, left }: { ds: Dataset; active: Period; plan: MonthPlan; left: number }) {
   const { settings } = useKonto();
   const start = useMonthStart();
   const toast = useToast();
@@ -712,7 +711,6 @@ function ReservePull({ ds, active, plan, left, onDraft }: { ds: Dataset; active:
   const parsed = parseAmount(text);
   const draft = parsed === null || parsed < 0 ? 0 : Math.min(toCents(parsed), Math.max(0, toCents(left)));
   const show = settings.enabled && settings.setupDone && booked.length === 0 && offer.missing > 0 && left > 0;
-  useEffect(() => onDraft(show ? draft : 0), [show, draft, onDraft]);
   const undo = (id: string) => void removeReservePull(db, id);
   if (booked.length > 0) {
     const total = booked.reduce((a, r) => a + r.amount, 0);

@@ -59,6 +59,11 @@
 | Einstellungen | `settings.balance` | Schon zur Seite gelegt | 4 |
 | Einstellungen | `settings.balance.info` | So viel hast du schon für deine Fixkosten zur Seite gelegt. | 11 |
 | Einstellungen | `settings.asOf` | Stand vom {datum} | 3 |
+| Einstellungen | `settings.current` | Aktuell | 1 |
+| Einstellungen | `settings.current.one` | Aktuell · nach 1 bezahlten Rechnung | 5 |
+| Einstellungen | `settings.current.more` | Aktuell · nach {n} bezahlten Rechnungen | 5 |
+| Einstellungen | `settings.current.info` | Ändern setzt einen neuen Stand ab heute. | 7 |
+| Einstellungen | `settings.current.info.label` | Erklärung: Schon zur Seite gelegt | 5 |
 | Einstellungen | `settings.roundingOn` | Monatsbetrag runden | 2 |
 | Einstellungen | `settings.rounding` | Monatsbetrag aufrunden auf | 3 |
 | Einstellungen | `settings.buffer` | Sicherheitspuffer | 1 |
@@ -167,6 +172,8 @@
 | Nächster großer Monat | `big.ready` | Mit deinem Plan bist du vorbereitet. | 6 |
 | Nächster großer Monat | `big.short` | Geht sich nicht aus. Dir fehlen {betrag}. | 4 · 3 |
 | Nächster großer Monat | `big.saved` | Schon angespart | 2 |
+| Nächster großer Monat | `big.covered` | Schon gedeckt | 2 |
+| Nächster großer Monat | `big.comes` | Kommt mit dem {gehalt} | 4 |
 | Nächster großer Monat | `big.spielgeld` | Dein Gehalt zum Planen reicht nicht fürs volle Spielgeld. | 9 |
 | Polster | `cushion.title` | Dein Polster | 2 |
 | Polster | `cushion.done` | Geschafft | 1 |
@@ -234,31 +241,39 @@
 | Polster | `cushion.src.fix` | Korrektur | 1 |
 | Polster | `cushion.field.save` | Speichern | 1 |
 | Polster | `cushion.saveFailed` | Speichern fehlgeschlagen. Bitte erneut. | 2 · 2 |
-| undefined | `donut.direkt` | Direkt bezahlt | 2 |
-| undefined | `donut.ueberschuss` | Überschuss | 1 |
-| undefined | `donut.spielgeld` | Spielgeld | 1 |
-| undefined | `donut.ruecklage` | Rücklage | 1 |
-| undefined | `donut.vermoegen` | Vermögensaufbau | 1 |
-| undefined | `donut.fehlbetrag` | Fehlbetrag | 1 |
-| undefined | `donut.aria` | So teilt sich dein Gehalt: {teile} | 6 |
-| undefined | `donut.aria.empty` | Noch kein Gehalt eingetragen. | 4 |
-| undefined | `donut.of` | {x} von {n} | 3 |
-| undefined | `donut.paid` | bezahlt | 1 |
-| undefined | `donut.none` | keine Rechnungen | 2 |
-| undefined | `donut.all` | alles bezahlt | 2 |
-| undefined | `donut.progress` | {x} von {n} Rechnungen bezahlt | 5 |
-| undefined | `donut.open` | noch offen | 2 |
-| undefined | `donut.aria.amounts` | {bezahlt} bezahlt, {offen} noch offen. | 5 |
-| undefined | `donut.aria.allPaid` | {bezahlt} bezahlt, alles bezahlt. | 4 |
-| undefined | `donut.aria.none` | Keine Rechnungen. | 2 |
-| undefined | `donut.tap.amounts` | Tippen zeigt die Beträge. | 4 |
-| undefined | `donut.tap.percent` | Tippen zeigt den Anteil. | 4 |
-| undefined | `donut.sum` | Summe = dein Gehalt | 3 |
-| undefined | `donut.enter` | Gehalt eintragen | 2 |
-| undefined | `donut.surplus` | Überschuss | 1 |
-| undefined | `donut.chip.in` | {betrag} in den Polster | 4 |
-| undefined | `donut.chip.out` | {betrag} aus dem Polster | 4 |
-| undefined | `donut.chip.goal` | Polster festlegen | 2 |
+| Hero-Ring | `donut.direkt` | Direkt bezahlt | 2 |
+| Hero-Ring | `donut.ueberschuss` | Überschuss | 1 |
+| Hero-Ring | `donut.spielgeld` | Spielgeld | 1 |
+| Hero-Ring | `donut.ruecklage` | Rücklage | 1 |
+| Hero-Ring | `donut.vermoegen` | Vermögensaufbau | 1 |
+| Hero-Ring | `donut.fehlbetrag` | Fehlbetrag | 1 |
+| Hero-Ring | `donut.aria` | So teilt sich dein Gehalt: {teile} | 6 |
+| Hero-Ring | `donut.aria.empty` | Noch kein Gehalt eingetragen. | 4 |
+| Hero-Ring | `donut.of` | {x} von {n} | 3 |
+| Hero-Ring | `donut.paid` | bezahlt | 1 |
+| Hero-Ring | `donut.none` | keine Rechnungen | 2 |
+| Hero-Ring | `donut.all` | alles bezahlt | 2 |
+| Hero-Ring | `donut.progress` | {x} von {n} Rechnungen bezahlt | 5 |
+| Hero-Ring | `donut.open` | noch offen | 2 |
+| Hero-Ring | `donut.aria.amounts` | {bezahlt} bezahlt, {offen} noch offen. | 5 |
+| Hero-Ring | `donut.aria.allPaid` | {bezahlt} bezahlt, alles bezahlt. | 4 |
+| Hero-Ring | `donut.aria.none` | Keine Rechnungen. | 2 |
+| Hero-Ring | `donut.tap.amounts` | Tippen zeigt die Beträge. | 4 |
+| Hero-Ring | `donut.tap.percent` | Tippen zeigt den Anteil. | 4 |
+| Hero-Ring | `donut.sum` | Summe = dein Gehalt | 3 |
+| Hero-Ring | `donut.basis` | Rechnungen + Vermögensaufbau | 2 |
+| Hero-Ring | `donut.planned` | geplant | 1 |
+| Hero-Ring | `donut.wealthOf` | davon {betrag} | 2 |
+| Hero-Ring | `donut.aria.planned` | {summe} geplant, davon {va} Vermögensaufbau. | 5 |
+| Hero-Ring | `donut.seg.share` | {prozent} vom Gehalt | 3 |
+| Hero-Ring | `donut.seg.gap` | aus dem Polster | 3 |
+| Hero-Ring | `donut.seg.aria` | {name}, {betrag} Euro, {prozent} Prozent. Tippen zeigt Positionen. | 5 · 3 |
+| Hero-Ring | `donut.seg.back` | Tippen zeigt wieder alles. | 4 |
+| Hero-Ring | `donut.enter` | Gehalt eintragen | 2 |
+| Hero-Ring | `donut.surplus` | Überschuss | 1 |
+| Hero-Ring | `donut.chip.in` | {betrag} in den Polster | 4 |
+| Hero-Ring | `donut.chip.out` | {betrag} aus dem Polster | 4 |
+| Hero-Ring | `donut.chip.goal` | Polster festlegen | 2 |
 | Polster | `cushion.surplus.title` | {monat}-Überschuss | 1 |
 | Polster | `cushion.bar.in` | Polster | 1 |
 | Polster | `cushion.bar.free` | frei | 1 |
@@ -296,6 +311,25 @@
 | Betrag für {Monat} | `amount.save` | Speichern | 1 |
 | Betrag für {Monat} | `amount.cancel` | Abbrechen | 1 |
 | Betrag für {Monat} | `amount.edit` | {monat} ändern | 2 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.label` | Bezahlt aus | 2 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.reserve` | Rücklage | 1 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.direct` | Direkt | 1 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.effect.reserve` | Rücklage {vorher} → {nachher} | 3 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.effect.direct` | {monat} übrig {vorher} → {nachher} | 4 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.note` | Nur für diesen Monat. Standard: {standard}. | 4 · 2 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.off.direct` | ✓ direkt bezahlt · abweichend | 3 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.off.reserve` | ✓ aus der Rücklage · abweichend | 4 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.plan.direct` | Direkt geplant · abweichend | 3 |
+| Betrag für {Monat}: Bezahlt aus | `paidFrom.plan.reserve` | Aus der Rücklage geplant · abweichend | 5 |
+| Überschuss verteilen: Rücklage + | `pull.label` | Rücklage + | 1 |
+| Überschuss verteilen: Rücklage + | `pull.field` | Betrag für die Rücklage | 4 |
+| Überschuss verteilen: Rücklage + | `pull.confirm` | In die Rücklage legen | 4 |
+| Überschuss verteilen: Rücklage + | `pull.done` | Rücklage +{betrag} ✓ | 2 |
+| Überschuss verteilen: Rücklage + | `pull.toast` | In die Rücklage gelegt: {betrag} | 5 |
+| Überschuss verteilen: Rücklage + | `pull.info` | Bis {monat} fehlen {betrag}. Das legst du jetzt vor. | 4 · 5 |
+| Überschuss verteilen: Rücklage + | `pull.info.title` | Rücklage vorziehen | 2 |
+| Überschuss verteilen: Rücklage + | `pull.info.label` | Erklärung: Rücklage vorziehen | 3 |
+| Überschuss verteilen: Rücklage + | `pull.info.later` | Spätere Gehälter brauchen dann weniger. | 5 |
 | Spielgeld für {Monat} | `spielgeld.title` | Spielgeld für {monat} | 3 |
 | Dein Monat | `month.list.spielgeld` | Spielgeld für {monat} | 3 |
 | Einstellungen | `settings.cushion` | Polster | 1 |

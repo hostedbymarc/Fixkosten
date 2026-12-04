@@ -113,11 +113,11 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const noSalary = card.salary.value === null;
   const ring = useMemo(() => donut(card), [card]);
   const quote = useMemo(() => sparquote(card, settings.cushionMoves, settings.investedConfirmed, start), [card, settings.cushionMoves, settings.investedConfirmed, start]);
-  // rücklage-quelle-und-ring: the middle counts every bill and the Vermögensaufbau from the net; a later month with a
-  // planned salary shows „€ X GEPLANT · davon € Y VERMÖGENSAUFBAU“
+  // rücklage-quelle-und-ring: the middle counts every bill and the Vermögensaufbau from the net; a later month with
+  // nothing paid yet shows „€ X GEPLANT · davon € Y VERMÖGENSAUFBAU“ (its salary entered or still planned)
   const rf = useMemo(() => ringFigures(monthItems(ds, period, start)), [ds, period, start]);
   const progress = ringProgress(rf);
-  const amounts = ringAmounts(rf, period > active && card.salary.fallback);
+  const amounts = ringAmounts(rf, period > active && rf.paidCount === 0);
   // a segment tapped: the legend opens on its row
   const [selected, setSelected] = useState<SegmentKey | null>(null);
   useEffect(() => setSelected(null), [period]);
