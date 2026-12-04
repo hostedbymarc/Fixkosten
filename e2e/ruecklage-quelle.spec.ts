@@ -97,7 +97,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-hero-dezember`, card);
         const hits = donut.getByTestId('hero-donut-hit');
         const first = hits.first();
-        const key = (await first.getAttribute('data-key'))!;
+        const key = (await first.getAttribute('data-segment'))!;
         await expect(first).toHaveAttribute('aria-label', /^.+, [\d.]+(,\d{2})? Euro, [\d,]+ Prozent\. Tippen zeigt Positionen\.$/);
         const box = (await first.boundingBox())!;
         expect(Math.max(box.width, box.height)).toBeGreaterThanOrEqual(44);

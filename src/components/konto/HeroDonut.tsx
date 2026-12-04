@@ -313,7 +313,7 @@ export function HeroDonut({
                     } else if (e.key === 'Escape' && chosen) onSelect?.(null);
                   }}
                   data-testid="hero-donut-hit"
-                  data-key={a.key}
+                  data-segment={a.key}
                 />
               );
             })}
