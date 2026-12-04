@@ -1,6 +1,7 @@
 // hero-donut: what the ring of the month card shows – where the salary goes (the outer ring) and how many bills of the
 // month are paid (the middle). Only a view of monthCard() and monthFigures(): no amount is computed anew, the
 // segments are the rows of the card as shares of the net salary.
+import type { SourceItem } from './calc';
 import type { MonthCard } from './monthCard';
 
 export type SegmentKey = 'direkt' | 'ueberschuss' | 'spielgeld' | 'ruecklage' | 'vermoegen' | 'fehlbetrag';
@@ -136,4 +137,62 @@ export function insideCircle(boxes: { left: number; top: number; right: number; 
 export function splitCents(text: string): [string, string] {
   const i = text.lastIndexOf(',');
   return i < 0 ? [text, ''] : [text.slice(0, i), text.slice(i)];
+}
+
+// ---- rücklage-quelle-und-ring, Punkt 4: the middle counts every bill AND the Vermögensaufbau from the net ----
+
+/**
+ * What the middle counts: every bill of the month (from the Rücklage or direct) plus the Vermögensaufbau from the net
+ * salary („nicht vom Netto“ does not count). Paid: ticked with the actual amount; open: the plan. Cents.
+ */
+export interface RingFigures {
+  count: number;
+  paidCount: number;
+  /** cents */
+  paid: number;
+  open: number;
+  /** the Vermögensaufbau part of paid + open (cents) */
+  wealth: number;
+}
+
+export function ringFigures(items: Pick<SourceItem, 'kind' | 'fromNet' | 'paid' | 'amount'>[]): RingFigures {
+  const counted = items.filter((i) => i.kind === 'expense' || (i.kind === 'savings' && i.fromNet));
+  const paidItems = counted.filter((i) => i.paid);
+  const sum = (list: typeof counted) => list.reduce((a, i) => a + cents(i.amount), 0);
+  return {
+    count: counted.length,
+    paidCount: paidItems.length,
+    paid: sum(paidItems),
+    open: sum(counted.filter((i) => !i.paid)),
+    wealth: sum(counted.filter((i) => i.kind === 'savings')),
+  };
+}
+
+/**
+ * View A and the inner arc: the share PAID by amount (€ paid ÷ € of all), „x von n“ by number. 100 % only when every
+ * item is paid; 0 items: none.
+ */
+export function ringProgress(f: RingFigures): Progress {
+  if (f.count <= 0) return { paid: 0, count: 0, ratio: null, percent: null };
+  const total = f.paid + f.open;
+  const ratio = total > 0 ? Math.min(Math.max(f.paid / total, 0), 1) : f.paidCount / f.count;
+  const all = f.paidCount >= f.count;
+  const percent = all ? 100 : Math.min(Math.round(ratio * 100), 99);
+  return { paid: f.paidCount, count: f.count, ratio: all ? 1 : ratio, percent };
+}
+
+/** View B: paid / still open – or, for a later month with a planned salary, „€ X GEPLANT · davon € Y VERMÖGENSAUFBAU“. */
+export type RingAmounts = Amounts | { kind: 'planned'; total: number; wealth: number };
+
+export function ringAmounts(f: RingFigures, planned: boolean): RingAmounts {
+  if (f.count <= 0) return { kind: 'none', paid: 0, open: 0 };
+  if (planned) return { kind: 'planned', total: f.paid + f.open, wealth: f.wealth };
+  return { kind: f.paidCount >= f.count ? 'all' : 'open', paid: f.paid, open: f.paidCount >= f.count ? 0 : f.open };
+}
+
+// ---- rücklage-quelle-und-ring, Punkt 5: a segment chosen ----
+
+/** The middle with a segment chosen: its name, the amount („−“ for the gap) and „{x,x} % vom Gehalt“ / „aus dem Polster“. */
+export function segmentMiddle(seg: Segment): { amount: number; share: number; gap: boolean } {
+  return { amount: seg.cents, share: Math.abs(seg.share), gap: seg.key === 'fehlbetrag' };
 }

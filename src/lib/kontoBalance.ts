@@ -54,6 +54,27 @@ export function expectedBalance(ds: Dataset, s: BalanceSettings): number {
 }
 
 /**
+ * rücklage-quelle-und-ring, Punkt 3: how many bills were paid from the Rücklage since the Stand was saved (ticks and
+ * one-offs after the anchor that left the pot). Without an anchor: 0.
+ */
+export function paidSinceAnchor(ds: Dataset, s: Pick<KontoSettings, 'anchor'>): number {
+  const anchor = s.anchor;
+  if (!anchor) return 0;
+  let n = 0;
+  for (const p of ds.payments) {
+    if (p.status !== 'paid' || !after(p.paidAt, anchor.at)) continue;
+    const position = ds.positions.find((x) => x.id === p.positionId);
+    if (position && onKonto(ds, position, p.period)) n += 1;
+  }
+  for (const o of ds.oneOffs) {
+    if (!o.paidAt || !o.positionId || !after(o.paidAt, anchor.at)) continue;
+    const position = ds.positions.find((x) => x.id === o.positionId);
+    if (position && onKonto(ds, position, o.period, o)) n += 1;
+  }
+  return n;
+}
+
+/**
  * spielgeld-pille-rechenfehler: the balance the plan starts from – the same whatever is ticked. The expected
  * balance takes a bill off when it is ticked; the plan counts every bill of the active month and later in its
  * month, ticked or not, so a tick took it off twice. Here instead:

@@ -130,7 +130,7 @@ describe('Export/Import mit und ohne neue Felder', () => {
     expect(parsed.data.payments).toEqual(ds.payments);
     const broken = structuredClone(v5) as typeof v5 & { data: { payments: Record<string, unknown>[]; positions: Record<string, unknown>[] } };
     broken.data.payments.push({ id: 'x', positionId: 'h-baurecht', period: Q_ACTIVE, status: 'paid', plannedAmount: 262, actualAmount: 262, paidAt: '2026-12-01T09:00:00.000Z', paidFrom: 'bar' });
-    broken.data.positions[0]!.paidFromIn = { [Q_ACTIVE]: 'direct', nope: 'reserve', '2027-01': 'x' };
+    (broken.data.positions[0] as Record<string, unknown>).paidFromIn = { [Q_ACTIVE]: 'direct', nope: 'reserve', '2027-01': 'x' };
     const clean = parseBackup(broken);
     expect(clean.data.payments.at(-1)!.paidFrom).toBeUndefined();
     expect(clean.data.positions[0]!.paidFromIn).toEqual({ [Q_ACTIVE]: 'direct' });

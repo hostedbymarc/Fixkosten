@@ -8,7 +8,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } f
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import { formatEUR } from '../../lib/format';
-import { amountSize, AMOUNT_SIZES, innerRadius, insideCircle, middleWidth, pct1, RING_VIEW, splitCents, type Amounts, type Arc, type Donut, type Progress, type SegmentKey } from '../../lib/heroDonut';
+import { amountSize, AMOUNT_SIZES, innerRadius, insideCircle, middleWidth, pct1, RING_VIEW, segmentMiddle, splitCents, type Arc, type Donut, type Progress, type RingAmounts, type Segment, type SegmentKey } from '../../lib/heroDonut';
 import { t, type KontoTextId } from '../../lib/kontoTexts';
 
 const SIZE = RING_VIEW;
@@ -16,6 +16,15 @@ const C = SIZE / 2;
 const OUTER = { r: 86, width: 16 };
 const INNER = { r: 64, width: 6 };
 const GAP = 4;
+/** a segment's tap band on screen (px) */
+const HIT_PX = 44;
+/** a segment for the screen reader: „{Name}, {Betrag} Euro, {Prozent} Prozent. Tippen zeigt Positionen.“ */
+const segAria = (seg: Segment) =>
+  t('donut.seg.aria', {
+    name: segmentName(seg.key),
+    betrag: `${seg.cents < 0 ? 'minus ' : ''}${plain(seg.cents)}`,
+    prozent: pct1(Math.abs(seg.share)).replace(' %', ''),
+  });
 /** the card's ring at most this wide (px) */
 export const RING_MAX = 310;
 
@@ -67,7 +76,23 @@ export function FehlbetragSwatch({ testId }: { testId?: string }) {
   );
 }
 
-export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress: Progress; amounts: Amounts }) {
+/** „1.234,56“ – the amount without „€“ for the screen reader („… Euro“) */
+const plain = (cents: number) => formatEUR(Math.abs(cents) / 100, { fixed: true }).replace(/[^\d.,]/g, '');
+
+export function HeroDonut({
+  donut,
+  progress,
+  amounts,
+  selected = null,
+  onSelect,
+}: {
+  donut: Donut;
+  progress: Progress;
+  amounts: RingAmounts;
+  /** rücklage-quelle-und-ring: the chosen segment (null: none) */
+  selected?: SegmentKey | null;
+  onSelect?: (key: SegmentKey | null) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [px, setPx] = useState(SIZE);
   const [view, setView] = useRingView();
@@ -84,10 +109,26 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
     return () => ro.disconnect();
   }, []);
   const shown: RingView = view ?? 'percent';
+  const chosen = selected === null ? null : (donut.rows.find((r) => r.key === selected) ?? null);
+  // a tap on the middle: back from a chosen segment, else the other view
   const toggle = () => {
+    if (chosen) {
+      onSelect?.(null);
+      return;
+    }
     setFade(true);
     setView(shown === 'percent' ? 'amounts' : 'percent');
   };
+  // a tap outside the ring ends the choice
+  useEffect(() => {
+    if (!chosen) return;
+    const away = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) onSelect?.(null);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [chosen, onSelect]);
+  const planned = amounts.kind === 'planned';
 
   const outer = circumference(OUTER.r);
   const inner = circumference(INNER.r);
@@ -111,10 +152,14 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
         : `${t('donut.progress', { x: progress.paid, n: progress.count })}.`
       : amounts.kind === 'none'
         ? t('donut.aria.none')
-        : amounts.kind === 'all'
-          ? t('donut.aria.allPaid', { bezahlt: money(amounts.paid) })
-          : t('donut.aria.amounts', { bezahlt: money(amounts.paid), offen: money(amounts.open) });
-  const label = `${state} ${t(shown === 'percent' ? 'donut.tap.amounts' : 'donut.tap.percent')}`;
+        : amounts.kind === 'planned'
+          ? t('donut.aria.planned', { summe: money(amounts.total), va: money(amounts.wealth) })
+          : amounts.kind === 'all'
+            ? t('donut.aria.allPaid', { bezahlt: money(amounts.paid) })
+            : t('donut.aria.amounts', { bezahlt: money(amounts.paid), offen: money(amounts.open) });
+  const label = chosen
+    ? `${segAria(chosen)} ${t('donut.seg.back')}`
+    : `${state} ${t(shown === 'percent' ? 'donut.tap.amounts' : 'donut.tap.percent')}`;
   const layer = `absolute inset-0 flex items-center justify-center ${fade ? 'transition-opacity duration-150 ease-out motion-reduce:transition-none' : ''}`;
   return (
     <div
@@ -132,6 +177,24 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
           </defs>
           <circle cx={C} cy={C} r={OUTER.r} fill="none" strokeWidth={OUTER.width} style={{ stroke: 'var(--donut-track)' }} />
           <g transform={`rotate(-90 ${C} ${C})`} className="donut-ring">
+            {/* the chosen segment: a 2 px white edge all round (not by colour alone) */}
+            {arcs
+              .filter((a) => a.key === chosen?.key)
+              .map((a) => (
+                <circle
+                  key="edge"
+                  cx={C}
+                  cy={C}
+                  r={OUTER.r}
+                  fill="none"
+                  strokeWidth={OUTER.width + 4 * unit}
+                  strokeLinecap="butt"
+                  strokeDasharray={`${a.len + 4 * unit} ${outer}`}
+                  strokeDashoffset={a.offset + 2 * unit}
+                  style={{ stroke: 'var(--donut-select-edge)' }}
+                  data-testid="hero-donut-edge"
+                />
+              ))}
             {arcs.map((a) => (
               <circle
                 key={a.key}
@@ -143,8 +206,12 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
                 strokeLinecap="butt"
                 strokeDasharray={`${a.len} ${outer}`}
                 strokeDashoffset={a.offset}
-                style={{ stroke: a.key === 'fehlbetrag' ? `url(#${patternId})` : segmentColor(a.key) }}
+                style={{
+                  stroke: a.key === 'fehlbetrag' ? `url(#${patternId})` : segmentColor(a.key),
+                  opacity: chosen && chosen.key !== a.key ? 0.35 : 1,
+                }}
                 data-testid="hero-donut-segment"
+                data-selected={chosen?.key === a.key || undefined}
                 data-key={a.key}
                 data-part={a.part.toFixed(4)}
                 data-pattern={a.key === 'fehlbetrag' ? 'hatch' : undefined}
@@ -174,7 +241,7 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
               );
             })}
           <circle cx={C} cy={C} r={INNER.r} fill="none" strokeWidth={INNER.width} style={{ stroke: 'var(--donut-progress-track)' }} />
-          {progress.ratio !== null && progress.ratio > 0 && (
+          {!planned && progress.ratio !== null && progress.ratio > 0 && (
             <g data-testid="hero-donut-progress" data-ratio={progress.ratio.toFixed(4)}>
               <circle
                 cx={C}
@@ -199,13 +266,59 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
           aria-label={label}
           data-testid="hero-donut-toggle"
         >
-          <span className={layer} style={{ opacity: shown === 'percent' ? 1 : 0 }} aria-hidden="true" data-testid="hero-donut-view-percent">
+          <span className={layer} style={{ opacity: !chosen && shown === 'percent' ? 1 : 0 }} aria-hidden="true" data-testid="hero-donut-view-percent">
             <Percent progress={progress} />
           </span>
-          <span className={layer} style={{ opacity: shown === 'amounts' ? 1 : 0 }} aria-hidden="true" data-testid="hero-donut-view-amounts">
+          <span className={layer} style={{ opacity: !chosen && shown === 'amounts' ? 1 : 0 }} aria-hidden="true" data-testid="hero-donut-view-amounts">
             <Euros amounts={amounts} ring={px} box={box} />
           </span>
+          {chosen && (
+            <span className={layer} aria-hidden="true" data-testid="hero-donut-view-segment" data-key={chosen.key}>
+              <Chosen seg={chosen} ring={px} box={box} />
+            </span>
+          )}
         </button>
+        {/* rücklage-quelle-und-ring: every segment can be tapped – an invisible, wider band over it (≥ 44 px), focusable;
+            Enter / Space choose it, again (or the middle, or outside) goes back */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden={donut.net === null || undefined} data-testid="hero-donut-hits">
+          <g transform={`rotate(-90 ${C} ${C})`}>
+            {arcs.map((a) => {
+              const seg = donut.rows.find((r) => r.key === a.key)!;
+              const pick = () => onSelect?.(chosen?.key === a.key ? null : a.key);
+              return (
+                <circle
+                  key={a.key}
+                  cx={C}
+                  cy={C}
+                  r={OUTER.r}
+                  fill="none"
+                  strokeWidth={Math.max(OUTER.width + 8, HIT_PX * unit)}
+                  strokeLinecap="butt"
+                  strokeDasharray={`${Math.max(a.len, 0.75)} ${outer}`}
+                  strokeDashoffset={a.offset}
+                  className="donut-hit cursor-pointer"
+                  style={{ stroke: 'transparent', pointerEvents: 'stroke' }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={segAria(seg)}
+                  aria-pressed={chosen?.key === a.key}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    pick();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      pick();
+                    } else if (e.key === 'Escape' && chosen) onSelect?.(null);
+                  }}
+                  data-testid="hero-donut-hit"
+                  data-key={a.key}
+                />
+              );
+            })}
+          </g>
+        </svg>
       </div>
       {/* which view: two dots */}
       <div className="mt-1.5 flex justify-center gap-1.5" aria-hidden="true" data-testid="hero-donut-dots">
@@ -213,6 +326,9 @@ export function HeroDonut({ donut, progress, amounts }: { donut: Donut; progress
           <span key={v} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: shown === v ? 'var(--donut-dot-on)' : 'var(--donut-dot-off)' }} data-active={shown === v || undefined} />
         ))}
       </div>
+      <p className="mt-1.5 text-center text-[12px] leading-4 text-ink-mute" data-testid="hero-donut-basis">
+        {t('donut.basis')}
+      </p>
     </div>
   );
 }
@@ -254,7 +370,7 @@ function Percent({ progress }: { progress: Progress }) {
  * view B: „€ 3.120“ (cents small) / BEZAHLT, a short line, „€ 2.359,00“ / NOCH OFFEN. The big amount steps down
  * (24 → 20 → 18 px) until every line lies inside the inner ring and within the block's width – never wrapped.
  */
-function Euros({ amounts, ring, box }: { amounts: Amounts; ring: number; box: RefObject<HTMLDivElement> }) {
+function Euros({ amounts, ring, box }: { amounts: RingAmounts; ring: number; box: RefObject<HTMLDivElement> }) {
   const block = useRef<HTMLSpanElement>(null);
   const [size, setSize] = useState<number>(AMOUNT_SIZES[0]);
   const width = middleWidth(ring);
@@ -285,7 +401,9 @@ function Euros({ amounts, ring, box }: { amounts: Amounts; ring: number; box: Re
     setSize(s);
   };
   // measure after every change of the amounts or of the ring (and once the fonts are there)
-  useLayoutEffect(fit, [amounts.kind, amounts.paid, amounts.open, ring, width]);
+  const first = amounts.kind === 'planned' ? amounts.total : amounts.paid;
+  const second = amounts.kind === 'planned' ? amounts.wealth : amounts.open;
+  useLayoutEffect(fit, [amounts.kind, first, second, ring, width]);
   useEffect(() => {
     let live = true;
     void document.fonts?.ready.then(() => live && fit());
@@ -294,7 +412,7 @@ function Euros({ amounts, ring, box }: { amounts: Amounts; ring: number; box: Re
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [main, cents] = amounts.kind === 'none' ? ['–', ''] : splitCents(money(amounts.paid));
+  const [main, cents] = amounts.kind === 'none' ? ['–', ''] : splitCents(money(first));
   return (
     <span
       ref={block}
@@ -315,12 +433,21 @@ function Euros({ amounts, ring, box }: { amounts: Amounts; ring: number; box: Re
         )}
       </span>
       <span className="mt-[9px] block text-[9px] font-semibold uppercase leading-none tracking-[1.4px] text-ink-soft" data-testid="hero-donut-paid-label">
-        {t(amounts.kind === 'none' ? 'donut.none' : 'donut.paid')}
+        {t(amounts.kind === 'none' ? 'donut.none' : amounts.kind === 'planned' ? 'donut.planned' : 'donut.paid')}
       </span>
       {amounts.kind !== 'none' && (
         <>
           <span className="mb-[10px] mt-[11px] block h-px w-8" style={{ backgroundColor: 'var(--donut-rule)' }} data-rule="" />
-          {amounts.kind === 'open' ? (
+          {amounts.kind === 'planned' ? (
+            <>
+              <span className="block text-[12px] font-medium leading-none text-ink" data-testid="hero-donut-wealth">
+                {t('donut.wealthOf', { betrag: money(amounts.wealth) })}
+              </span>
+              <span className="mt-[7px] block text-[9px] font-semibold uppercase leading-none tracking-[1.2px] text-ink-soft" data-testid="hero-donut-wealth-label">
+                {segmentName('vermoegen')}
+              </span>
+            </>
+          ) : amounts.kind === 'open' ? (
             <>
               <span className="block text-[12px] font-medium leading-none text-ink" data-testid="hero-donut-open">
                 {money(amounts.open)}
@@ -336,6 +463,57 @@ function Euros({ amounts, ring, box }: { amounts: Amounts; ring: number; box: Re
           )}
         </>
       )}
+    </span>
+  );
+}
+
+/**
+ * rücklage-quelle-und-ring: the middle with a segment chosen – its name (9 px, capitals), the amount (24 px as in view B,
+ * stepping down to fit) and „{x,x} % vom Gehalt“; the gap: „−€ X“ and „aus dem Polster“.
+ */
+function Chosen({ seg, ring, box }: { seg: Segment; ring: number; box: RefObject<HTMLDivElement> }) {
+  const block = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState<number>(AMOUNT_SIZES[0]);
+  const width = middleWidth(ring);
+  const m = segmentMiddle(seg);
+  useLayoutEffect(() => {
+    const el = block.current;
+    const ringBox = box.current?.getBoundingClientRect();
+    if (!el || !ringBox || ringBox.width === 0) return;
+    const cx = ringBox.left + ringBox.width / 2;
+    const cy = ringBox.top + ringBox.height / 2;
+    const r = innerRadius(ringBox.width);
+    const fits = (s: number) => {
+      el.style.setProperty('--amount', `${s}px`);
+      el.style.setProperty('--cents', `${Math.round((s * 14) / 24)}px`);
+      const boxes = [...el.querySelectorAll('[data-fit]')].map((x) => x.getBoundingClientRect());
+      return insideCircle(boxes, cx, cy, r) && el.scrollWidth <= Math.ceil(width);
+    };
+    setSize(amountSize(fits));
+  }, [seg.key, seg.cents, ring, width, box]);
+  const [main, cents] = splitCents(money(Math.abs(m.amount)));
+  return (
+    <span
+      ref={block}
+      className="num flex flex-col items-center whitespace-nowrap text-center"
+      style={{ maxWidth: width, ['--amount' as string]: `${size}px`, ['--cents' as string]: `${Math.round((size * 14) / 24)}px` }}
+      data-testid="hero-donut-chosen"
+      data-size={size}
+    >
+      <span className="mb-[9px] block text-[9px] font-semibold uppercase leading-none tracking-[1.4px] text-ink-soft" data-fit="" data-testid="hero-donut-chosen-name">
+        {segmentName(seg.key)}
+      </span>
+      <span className="block leading-[1.15] text-ink" data-fit="" data-testid="hero-donut-chosen-amount">
+        <span className="font-semibold" style={{ fontSize: 'var(--amount)' }}>
+          {m.gap ? `−${main}` : main}
+        </span>
+        <span className="font-medium text-ink-soft" style={{ fontSize: 'var(--cents)' }}>
+          {cents}
+        </span>
+      </span>
+      <span className="mt-[9px] block text-[12px] font-medium leading-none text-ink-soft" data-fit="" data-testid="hero-donut-chosen-share">
+        {m.gap ? t('donut.seg.gap') : t('donut.seg.share', { prozent: pct1(m.share) })}
+      </span>
     </span>
   );
 }

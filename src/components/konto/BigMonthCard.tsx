@@ -5,6 +5,9 @@ import { t } from '../../lib/kontoTexts';
 import { monthCard, monthLevel } from '../../lib/monthCard';
 import { bigMonthFrom, type MonthPlan } from '../../lib/monthPlan';
 import { monthName } from '../../lib/period';
+import { bigMonthCover } from '../../lib/reserveSummary';
+import { salaryName } from '../../lib/salaryMonth';
+import type { KontoSettings } from '../../db/settings';
 import type { Dataset, Period } from '../../lib/types';
 import { openPlan } from '../../lib/planBus';
 import { AlertIcon, CheckIcon, ChevronRight } from '../Icons';
@@ -18,12 +21,17 @@ const money = (v: number) => formatEUR(v, { fixed: true });
  * payment of it saved up before: „✓ Schon angespart“.
  * plan-optionen: the two steps of „Dein Plan“ for its month alone (its month card): its fixed costs not covered →
  * red „Geht sich nicht aus. Dir fehlen € X.“; only its Spielgeld → muted in the warn token; else ready or saved.
+ * rücklage-quelle-und-ring, Punkt 6: red only from bigMonthCover() (Topf + planned salaries until its due month),
+ * with exactly what is missing; else „✓ Schon gedeckt“ or „✓ Kommt mit dem {Monat}-Gehalt“.
  */
-export function BigMonthCard({ ds, plan, period, start, className = '' }: { ds: Dataset; plan: MonthPlan; period: Period; start: MonthStart; className?: string }) {
+export function BigMonthCard({ ds, plan, settings, period, start, className = '' }: { ds: Dataset; plan: MonthPlan; settings: KontoSettings; period: Period; start: MonthStart; className?: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const big = bigMonthFrom(plan, period);
   const card = useMemo(() => (big ? monthCard(ds, big.period, plan, start) : null), [ds, big, plan, start]);
-  const level = card ? monthLevel({ before: card.beforeSpielgeld, left: card.left }) : null;
+  // rücklage-quelle-und-ring, Punkt 6: red only when even every planned salary until its due month is not enough
+  const cover = useMemo(() => (big ? bigMonthCover({ ds, plan, settings, start }, big.period) : null), [ds, big, plan, settings, start]);
+  const monthKind = card ? monthLevel({ before: card.beforeSpielgeld, left: card.left })?.kind : undefined;
+  const level = cover?.kind === 'short' && cover.cents > 0 ? ({ kind: 'short', amount: cover.cents / 100 } as const) : monthKind === 'spielgeld' ? ({ kind: 'spielgeld' } as const) : null;
   // plan-drei-antworten: an irregular payment is never „Polster deckt es“ – the Polster has its own screen
   if (!big) return null;
   // without a salary: as ready (nothing to compare)
@@ -39,6 +47,7 @@ export function BigMonthCard({ ds, plan, period, start, className = '' }: { ds: 
       data-ready={ready}
       data-level={kind}
       data-saved={(ready && big.saved) || undefined}
+      data-cover={cover?.kind}
       data-period={big.period}
     >
       <span className="flex w-full items-center justify-between gap-2">
@@ -62,7 +71,7 @@ export function BigMonthCard({ ds, plan, period, start, className = '' }: { ds: 
       <span className={`flex items-start gap-1.5 text-[14px] font-medium leading-snug ${ready ? 'text-paid-ink' : kind === 'short' ? 'text-over' : 'text-warn'}`} data-testid="big-month-status">
         {ready ? <CheckIcon size={16} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" /> : <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
         <span className="num">
-          {level?.kind === 'short' ? t('big.short', { betrag: money(level.amount) }) : kind === 'spielgeld' ? t('big.spielgeld') : big.saved ? t('big.saved') : t('big.ready')}
+          {level?.kind === 'short' ? t('big.short', { betrag: money(level.amount) }) : kind === 'spielgeld' ? t('big.spielgeld') : big.saved ? t('big.saved') : cover?.kind === 'covered' ? t('big.covered') : cover?.kind === 'comes' ? t('big.comes', { gehalt: salaryName(cover.period, start) }) : t('big.ready')}
         </span>
       </span>
     </button>

@@ -189,9 +189,11 @@ export interface SummaryInput {
   start: MonthStart;
   /** the salary being planned; default: the plan's next salary */
   salaryPeriod?: Period;
+  /** rücklage-quelle-und-ring, Punkt 6: H fixed to this month (the big month's due month) */
+  until?: Period;
 }
 
-export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: SummaryInput): ReserveSummary {
+export function reserveSummary({ ds, plan, settings, start, salaryPeriod, until }: SummaryInput): ReserveSummary {
   const salary = salaryPeriod ?? plan.first.period;
   const month = planMonthOf(plan, salary);
   const toSet = cents(transferOf(ds, salary, plan, start));
@@ -275,7 +277,7 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod }: Summ
   // H: the month of the next payment at least as big as ① – at least the running month and the two after it
   const atLeast = addPeriods(plan.current.period, 2);
   const big = next.find((p) => p.amount >= toSet);
-  horizon = big && big.period > atLeast ? big.period : atLeast;
+  horizon = until ?? (big && big.period > atLeast ? big.period : atLeast);
   // nötig bis H: every open payment due up to H – those due this month always
   const needed = next.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
   const short = Math.max(0, needed - available - toSet);
@@ -400,4 +402,37 @@ export function leftMonths(ds: Dataset, plan: MonthPlan, start: MonthStart, coun
     out.push({ period, salary: card.salary.value, estimated: source === 'plan' || source === 'last', left: card.left === null ? null : cents(card.left) });
   }
   return out;
+}
+
+/**
+ * rücklage-quelle-und-ring, Punkt 6: „Nächster großer Monat“ with the calculation of ② – the Topf, then ① of this
+ * salary and of every planned salary until its due month (`until`). A rate counts with at most its salary (a
+ * standing order above the salary cannot be paid); without any salary known, with all of it. Result: covered by
+ * the Topf alone, coming with a salary (the first one that fills it), or what is missing even with every planned
+ * salary until then (cents).
+ */
+export type BigCover = { kind: 'covered' } | { kind: 'comes'; period: Period } | { kind: 'short'; cents: number };
+
+export function bigMonthCover(input: Omit<SummaryInput, 'until'>, until: Period): BigCover {
+  const { ds, plan, start } = input;
+  const sum = reserveSummary({ ...input, until });
+  if (sum.available >= sum.needed) return { kind: 'covered' };
+  const periods = [sum.salaryPeriod, ...plan.months.map((m) => m.period).filter((p) => p > sum.salaryPeriod && p <= until)];
+  let rest = sum.needed - sum.available;
+  for (const period of periods) {
+    const rate = cents(transferOf(ds, period, plan, start));
+    const salary = plannedSalary(ds, period, plan.planSalary).value;
+    rest -= salary === null ? rate : Math.min(rate, Math.max(0, cents(salary)));
+    if (rest <= 0) return { kind: 'comes', period };
+  }
+  return { kind: 'short', cents: rest };
+}
+
+/**
+ * rücklage-quelle-und-ring, Punkt 2: what „Rücklage +€ X“ offers – what is missing until H (needed − available, before
+ * this salary) and the amount filled in: min(Überschuss, missing), whole cents. `missing` 0: nothing open until H.
+ */
+export function pullSuggestion(sum: Pick<ReserveSummary, 'needed' | 'available'>, leftCents: number): { missing: number; amount: number } {
+  const missing = Math.max(0, sum.needed - sum.available);
+  return { missing, amount: Math.max(0, Math.min(Math.round(leftCents), missing)) };
 }

@@ -10,7 +10,7 @@ import { t } from '../../lib/kontoTexts';
 import { dayLabel } from '../../lib/kontoWords';
 import { inclLine, monthPlan, type MonthPlan } from '../../lib/monthPlan';
 import { monthCard, type CardItem, type CardRow } from '../../lib/monthCard';
-import { monthFigures } from '../../lib/calc';
+import { monthFigures, monthItems } from '../../lib/calc';
 import { monthDone } from '../../lib/celebration';
 import { reducedMotion } from '../../lib/entrance';
 import { salaryWhen } from '../../lib/salaryMonth';
@@ -26,7 +26,7 @@ import { AmountInput } from '../form';
 import { KontoSetup, useKontoEffects } from './KontoTile';
 import { FehlbetragSwatch, HeroDonut, segmentColor, segmentName } from './HeroDonut';
 import { SurplusChip } from './Polster';
-import { billsAmounts, billsProgress, donut, pct1, type Segment } from '../../lib/heroDonut';
+import { donut, pct1, ringAmounts, ringFigures, ringProgress, type Segment, type SegmentKey } from '../../lib/heroDonut';
 import { quoteText, sparquote } from '../../lib/sparquote';
 import { InfoTip } from '../InfoTip';
 
@@ -113,7 +113,15 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const noSalary = card.salary.value === null;
   const ring = useMemo(() => donut(card), [card]);
   const quote = useMemo(() => sparquote(card, settings.cushionMoves, settings.investedConfirmed, start), [card, settings.cushionMoves, settings.investedConfirmed, start]);
-  const progress = billsProgress(figures.count, figures.count - figures.openCount);
+  // rücklage-quelle-und-ring: the middle counts every bill and the Vermögensaufbau from the net; a later month with a
+  // planned salary shows „€ X GEPLANT · davon € Y VERMÖGENSAUFBAU“
+  const rf = useMemo(() => ringFigures(monthItems(ds, period, start)), [ds, period, start]);
+  const progress = ringProgress(rf);
+  const amounts = ringAmounts(rf, period > active && card.salary.fallback);
+  // a segment tapped: the legend opens on its row
+  const [selected, setSelected] = useState<SegmentKey | null>(null);
+  useEffect(() => setSelected(null), [period]);
+  const legendOpen = splitOpen || selected !== null;
 
   return (
     <section
@@ -146,7 +154,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       {isActive && settings.planSalary === null && !settings.planSalaryHintSeen && <PlanSalaryHint />}
 
       {/* hero-donut: where the salary goes (outside) and how many bills are paid (inside) */}
-      <HeroDonut donut={ring} progress={progress} amounts={billsAmounts(figures)} />
+      <HeroDonut donut={ring} progress={progress} amounts={amounts} selected={selected} onSelect={setSelected} />
 
       {noSalary ? (
         <div className="flex flex-col items-center gap-2" data-testid="dein-monat-no-salary">
@@ -160,20 +168,23 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
           {/* „So teilt sich dein Gehalt“: the legend of the ring, folded away by default, the state kept per device */}
           <button
             type="button"
-            onClick={() => void setSplitOpen(!splitOpen)}
-            aria-expanded={splitOpen}
+            onClick={() => {
+              setSelected(null);
+              void setSplitOpen(!legendOpen);
+            }}
+            aria-expanded={legendOpen}
             aria-controls="dein-monat-split"
             className="focus-ring -mx-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-left text-[14px] font-medium text-ink-soft hover:bg-white/5"
             data-testid="dein-monat-split-toggle"
           >
             {t('month.split')}
-            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${splitOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${legendOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
-          <div id="dein-monat-split" className="fold grid" data-open={splitOpen || undefined} data-testid="dein-monat-split" aria-hidden={!splitOpen} {...(!splitOpen ? { inert: '' } : {})}>
+          <div id="dein-monat-split" className="fold grid" data-open={legendOpen || undefined} data-testid="dein-monat-split" aria-hidden={!legendOpen} {...(!legendOpen ? { inert: '' } : {})}>
             <div className="min-h-0 overflow-hidden">
               <ol className="num flex flex-col">
                 {ring.rows.map((seg) => {
-                  const common = { key: seg.key, ds, seg, net: ring.net! };
+                  const common = { key: seg.key, ds, seg, net: ring.net!, focused: selected === seg.key };
                   if (seg.key === 'ruecklage')
                     return (
                       <Row
@@ -459,10 +470,13 @@ function Row({
   note,
   testId,
   spielgeld,
+  focused = false,
 }: {
   ds: Dataset;
   seg: Segment;
   net: number;
+  /** rücklage-quelle-und-ring: its segment was tapped – the row opens and scrolls into view */
+  focused?: boolean;
   row?: CardRow;
   sub?: string;
   note?: string;
@@ -472,6 +486,15 @@ function Row({
 }) {
   const [open, setOpen] = useState(false);
   const listId = `${testId}-list`;
+  const item = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!focused) return;
+    if (row) setOpen(true);
+    // after the fold has opened; „Bewegung reduzieren“: at once, without a smooth scroll
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const id = window.setTimeout(() => item.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }), reduce ? 0 : 240);
+    return () => window.clearTimeout(id);
+  }, [focused, row]);
   const amount = seg.cents / 100;
   const width = Math.min(100, Math.abs(seg.share));
   const head = (
@@ -516,7 +539,7 @@ function Row({
     </span>
   );
   return (
-    <li data-testid={testId} data-key={seg.key} data-net={net}>
+    <li ref={item} data-testid={testId} data-key={seg.key} data-net={net} data-focused={focused || undefined}>
       {row ? (
         <button
           type="button"

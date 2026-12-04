@@ -1,11 +1,11 @@
-// rücklage-quelle-und-ring, Punkte 1 und 2: „Bezahlt aus“ je Monat und „Rücklage +€ X“ (Vorziehen), auf den
+// rücklage-quelle-und-ring, Punkte 1, 2, 3 und 6: „Bezahlt aus“ je Monat und „Rücklage +€ X“ (Vorziehen), auf den
 // nachgebauten Testdaten des Dezember-Falls (tests/fixtures/quelle.ts). Nur erfundene Zahlen.
 import { describe, expect, it } from 'vitest';
 import { quelleDataset, quelleSettings, Q_ACTIVE, Q_START } from '../../tests/fixtures/quelle';
-import { expectedBalance } from './kontoBalance';
-import { monthCard } from './monthCard';
-import { monthPlan } from './monthPlan';
-import { reserveSummary } from './reserveSummary';
+import { expectedBalance, paidSinceAnchor } from './kontoBalance';
+import { monthCard, monthLevel, transferOf } from './monthCard';
+import { bigMonthFrom, monthPlan } from './monthPlan';
+import { bigMonthCover, reserveSummary } from './reserveSummary';
 import type { KontoSettings } from '../db/settings';
 import type { Dataset, PaidFrom } from './types';
 
@@ -72,6 +72,14 @@ describe('Punkt 1: „Bezahlt aus“ (Golden: Topf € 1.001,81, Übrig Dezember
     expect(cents(r.jan.reserve.total)).toBe(cents(ticked.jan.reserve.total));
   });
 
+  it('Plan ②: mit „Direkt“ zählt Baurechtszins nicht mehr zu „nötig“; vorhanden bleibt der Topf', () => {
+    const open = { ...ds0, positions: ds0.positions.map((p) => (p.id === 'h-baurecht' ? { ...p, paidFromIn: { [Q_ACTIVE]: 'direct' as const } } : p)) };
+    const r = look(open, s);
+    expect([base.sum.needed, r.sum.needed]).toEqual([225700, 225700 - 26200]);
+    expect(r.sum.next.some((p) => p.name === 'Baurechtszins' && p.period === Q_ACTIVE)).toBe(false);
+    expect(r.sum.next.reduce((a, p) => a + p.saved, 0)).toBe(r.sum.available);
+  });
+
   it('zurück auf Standard → exakt die Ausgangswerte', () => {
     const back = { ...ds0, payments: ds0.payments.map((p) => ({ ...p })) };
     const r = look(back, s);
@@ -124,5 +132,56 @@ describe('Punkt 2: Vorziehen „Rücklage +€ X“ (Golden: Überschuss 4.248,5
     const s = quelleSettings('due');
     const ds = quelleDataset('due');
     expect(look(ds, { ...s, reservePulls: [] }).left).toBe(look(ds, s).left);
+  });
+});
+
+describe('Punkt 6: „Nächster großer Monat“ mit der Rechnung von ② (Golden: Februar € 1.946,00)', () => {
+  const cover = (ds: Dataset, s: KontoSettings) => {
+    const plan = monthPlan(ds, Q_ACTIVE, s, Q_START);
+    const big = bigMonthFrom(plan, Q_ACTIVE)!;
+    return { plan, big, cover: bigMonthCover({ ds, plan, settings: s, start: Q_START }, big.period) };
+  };
+
+  it.each(['even', 'due'] as const)('„%s“: Februar 1.946,00 kommt mit dem Februar-Gehalt, nicht rot', (mode) => {
+    const ds = quelleDataset(mode);
+    const { plan, big, cover: c } = cover(ds, quelleSettings(mode));
+    expect([big.period, Math.round(big.total * 100)]).toEqual([FEB, 194600]);
+    expect(c).toEqual({ kind: 'comes', period: FEB });
+    if (mode === 'due') {
+      // vorher: die Monatskarte allein meldete „Geht sich nicht aus“
+      const card = monthCard(ds, FEB, plan, Q_START, TODAY);
+      expect(monthLevel({ before: card.beforeSpielgeld, left: card.left })?.kind).toBe('short');
+    }
+  });
+
+  it('Topf reicht schon bis Februar → „Schon gedeckt“', () => {
+    const s = quelleSettings('even', 2257, 0);
+    expect(cover(quelleDataset('even'), s).cover).toEqual({ kind: 'covered' });
+  });
+
+  it('zu kleines Februar-Gehalt → rot, genau mit der Differenz', () => {
+    const ds = quelleDataset('due');
+    ds.monthClose.push({ period: FEB, netSalary: 600, updatedAt: '2026-11-25T08:00:00.000Z' });
+    const s = quelleSettings('due');
+    const { plan, cover: c } = cover(ds, s);
+    const sum = reserveSummary({ ds, plan, settings: s, start: Q_START, until: FEB });
+    // ① Februar 1.255,19 – das Februar-Gehalt trägt davon nur € 600
+    expect(cents(transferOf(ds, FEB, plan, Q_START))).toBe(125519);
+    expect([sum.needed, sum.available, sum.toSet]).toEqual([225700, 100181, 0]);
+    // nötig bis Februar − vorhanden − ① Jänner − Februar-Gehalt = 2.257,00 − 1.001,81 − 0 − 600,00 = 655,19
+    expect(c).toEqual({ kind: 'short', cents: 65519 });
+  });
+});
+
+describe('Punkt 3: „Aktuell · nach {n} bezahlten Rechnungen“', () => {
+  const s = quelleSettings('even');
+  it('zählt nur Rechnungen aus der Rücklage, bezahlt nach dem Stand', () => {
+    const ds0 = quelleDataset('even');
+    const n0 = paidSinceAnchor(ds0, s);
+    expect(paidSinceAnchor(tick(ds0, 'h-baurecht', 262), s)).toBe(n0 + 1);
+    expect(paidSinceAnchor(tick(ds0, 'h-baurecht', 262, 'direct'), s)).toBe(n0);
+    expect(paidSinceAnchor(tick(ds0, 'q-garage', 50), s)).toBe(n0);
+    expect(paidSinceAnchor(tick(ds0, 'q-garage', 50, 'reserve'), s)).toBe(n0 + 1);
+    expect(paidSinceAnchor(ds0, { anchor: null })).toBe(0);
   });
 });

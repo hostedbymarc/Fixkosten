@@ -572,19 +572,26 @@ export function monthPlan(ds: Dataset, active: Period, s: KontoSettings, start: 
   const due = mode === 'due' ? chosen : run('due', savings);
   const even = mode === 'even' ? chosen : run('even', savings);
   // the active period from its start (monat-ist-monat): only needed once this month's deposit is in
-  let current = chosen.months[0]!;
   // rücklage-quelle-und-ring: „Bezahlt aus“ of the active month does not change its own ① – a bill paid „Direkt“
-  // counts in ②, one paid from the Rücklage leaves ② (the Überschuss moves by it); the later salaries plan with it
+  // counts in ②, one paid from the Rücklage leaves ② (the Überschuss moves by it); the later salaries plan with it.
+  // So ① (transfer, extra, rates) comes from the month with every position's own setting, everything else (the
+  // payments due, the bills, the lines) from the month as it is paid.
   const std = withoutPaidFrom(ds, active);
-  if (std !== ds && first === active) current = core(std, state, periods, periods.map((p) => billsOf(std, p, start)), available, mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
-  if (first !== active) {
+  const currentOf = (d: Dataset): PlanMonth => {
+    if (first === active) return d === ds ? chosen.months[0]! : core(d, state, periods, periods.map((p) => billsOf(d, p, start)), available, mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
+    // the active period from its start (monat-ist-monat): only needed once this month's deposit is in
     const fromStart = Array.from({ length: PLAN_MONTHS }, (_, i) => addPeriods(active, i));
-    const allBills = fromStart.map((p) => billsOf(std, p, start));
+    const allBills = fromStart.map((p) => billsOf(d, p, start));
     const check = s.checks.find((c) => c.period === active && c.deposited);
     const deposit = cents(check?.amount ?? (check ? standingOrder(ds, active, step).amount : state.months[0]?.amount ?? state.order));
     // rücklage-quelle-und-ring: „Rücklage +€ X“ came with the deposit – the active period is planned without it
     // (its ① is the plan's plus X), every later salary with it (the pot is X higher)
-    current = core(std, state, fromStart, allBills, planBalance - deposit - pulledIn(s, active), mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
+    return core(d, state, fromStart, allBills, planBalance - deposit - pulledIn(s, active), mode, savings, step, start, spielgeldFor, s.planSalary).months[0]!;
+  };
+  let current = currentOf(ds);
+  if (std !== ds) {
+    const own = currentOf(std);
+    current = { ...current, transfer: own.transfer, extra: own.extra, rates: own.rates };
   }
   const noSalary = chosen.months.some((m) => m.salary === null);
   const lowestFree = lowest(chosen.months);

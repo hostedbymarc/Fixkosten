@@ -105,6 +105,13 @@ export function PositionRow({ item, onToggle, onOpen, onToggleOneOff, onOpenOneO
                   {payment?.note && <span className="min-w-0 basis-full truncate text-[13px] text-ink-mute">{payment.note}</span>}
                 </span>
               )}
+              {item.paidFromOff && (
+                <span className="mt-1 block text-[13px] leading-5 text-ink-mute" data-testid="paid-from-off" data-value={item.paidFromOff}>
+                  {status === 'paid'
+                    ? t(item.paidFromOff === 'direct' ? 'paidFrom.off.direct' : 'paidFrom.off.reserve')
+                    : t(item.paidFromOff === 'direct' ? 'paidFrom.plan.direct' : 'paidFrom.plan.reserve')}
+                </span>
+              )}
               {deviation && (
                 <span className="num mt-1 block text-[13px] leading-5 text-ink-mute" data-testid="month-deviation">
                   {t('month.deviation', { x: formatEUR(deviation.x), y: formatEUR(deviation.y) })}

@@ -605,6 +605,21 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
       animation: none;
     }
   }
+  /* rücklage-quelle-und-ring: a segment's tap band – visible only as the keyboard focus */
+  .donut-hit {
+    outline: none;
+  }
+  .donut-hit:focus-visible {
+    stroke: var(--donut-hit-focus) !important;
+  }
+  .donut-ring circle {
+    transition: opacity 150ms ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .donut-ring circle {
+      transition: none;
+    }
+  }
   .hero .ring-track {
     stroke: var(--hero-ring-track);
   }
