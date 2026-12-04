@@ -125,7 +125,19 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           await tap(what);
           await expect(what).toHaveAttribute('aria-expanded', 'true');
           await expect(page.getByTestId('plan-set-sum')).toBeVisible();
+          // plan-horizont: the lines (and the rounding) add up to ①
+          const lines = await page.getByTestId('plan-set-row').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cents') ?? 0)));
+          const round = page.getByTestId('plan-set-round');
+          const rounding = (await round.count()) ? cents((await round.locator('span').last().textContent())!) : 0;
+          expect(lines.reduce((a, c) => a + c, 0) + rounding).toBe(before.set);
+          await expect(what).toHaveText(new RegExp(`^Wofür\\? ${lines.length === 1 ? '1 Zahlung' : `${lines.length} Zahlungen`}$`));
         }
+        // plan-horizont: the bar in three parts, their percent add up to 100; three legend entries
+        const bar = page.getByTestId('plan-have-bar');
+        const pct = await bar.evaluate((e) => ['data-have', 'data-new', 'data-open'].map((k) => Number(e.getAttribute(k))));
+        expect(pct.reduce((a, c) => a + c, 0)).toBe(100);
+        await expect(page.getByTestId('plan-have-legend').locator('> span')).toHaveCount(3);
+        await expect(page.getByTestId('plan-have-legend')).toContainText(`noch offen ${pct[2]} %`);
         const next = page.getByTestId('plan-have-next-toggle');
         await tap(next);
         await expect(next).toHaveAttribute('aria-expanded', 'true');
@@ -142,6 +154,24 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('plan-recommended-even')).toHaveText('empfohlen');
         await expect(page.getByTestId('plan-payments-open')).toHaveText('Einzelne Zahlungen anpassen ›');
         await shot(page, `${tag}-auf`, page.getByTestId('bottom-sheet'));
+        // plan-horizont: „Gleichmäßig“ – „Wofür?“ lists every payment of the rate with its share, Σ = ①
+        await tap(page.getByTestId('plan-mode-even'));
+        await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');
+        const evenSet = await data(page.getByTestId('plan-set-amount'));
+        const whatEven = page.getByTestId('plan-set-what-toggle');
+        if ((await whatEven.getAttribute('aria-expanded')) !== 'true') await tap(whatEven);
+        const shares = await page.getByTestId('plan-set-row').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cents'))));
+        expect(shares.length).toBeGreaterThan(1);
+        expect(shares.every((c) => c > 0)).toBe(true);
+        expect(shares.reduce((a, c) => a + c, 0)).toBe(evenSet);
+        await expect(page.getByTestId('plan-set-sum')).toContainText('Gleichmäßig pro Monat');
+        await page.getByTestId('plan-card-set').evaluate((e) => e.scrollIntoView({ block: 'start' }));
+        await settled(page);
+        await page.getByTestId('bottom-sheet').screenshot({ path: `${DIR}/${tag}-gleichmaessig.jpg`, type: 'jpeg', quality: 78 });
+        await tap(page.getByTestId('plan-mode-due'));
+        await expect(page.getByTestId('plan-mode-due')).toHaveAttribute('aria-checked', 'true');
+        await expect.poll(() => values(page)).toEqual(before);
+        await how.focus();
         await page.keyboard.press(' ');
         await expect(how).toHaveAttribute('aria-expanded', 'false');
         await closeSheet(page, 'plan-sheet');
@@ -171,9 +201,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         expect(norm(await paid.getByTestId('plan-paid-extra').textContent())).toBe('+ € 20,00 teurer · aus dem Oktober-Gehalt');
         await expect(page.locator(`[data-testid=plan-next-row][data-name="${PAYMENT}"]`)).toHaveCount(0);
         expect(norm(await page.getByTestId('plan-have-since').textContent())).toBe('Seit 25.10.: 1 bezahlt · € 524,00');
-        // Hotel Lissabon is due in the running period: its transfer paid for it, „nötig“ counts the plan's payments only
+        // plan-horizont: open payments of the running month always count in „nötig“ – ticked, Hotel Lissabon leaves it
         const after = await values(page);
-        expect(after.needed).toBe(before.needed);
+        expect(after.needed).toBe(before.needed - planned);
         // ③ is the month card's Überschuss, whatever the tick did to it
         await closeSheet(page, 'plan-sheet');
         const surplusAfter = await centsOf(card.getByTestId('dein-monat-free-value'));

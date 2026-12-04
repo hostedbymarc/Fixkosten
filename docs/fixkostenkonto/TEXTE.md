@@ -317,11 +317,16 @@
 | undefined | `plan3.row.round` | Aufgerundet | 1 |
 | undefined | `plan3.row.sum` | Summe | 1 |
 | undefined | `plan3.row.evenSum` | Gleichmäßig pro Monat | 3 |
+| undefined | `plan3.row.monthly` | Monatliche Rechnungen | 2 |
 | undefined | `plan3.have` | Schon vorhanden | 2 |
 | undefined | `plan3.have.of` | von {betrag} nötig | 3 |
 | undefined | `plan3.have.legend.have` | vorhanden {prozent} % | 2 |
 | undefined | `plan3.have.legend.new` | dieses Gehalt {prozent} % | 3 |
+| undefined | `plan3.have.legend.open` | noch offen {prozent} % | 3 |
 | undefined | `plan3.have.ok` | Danach bis {monat} alles gedeckt. | 5 |
+| undefined | `plan3.have.ahead` | Bis {monat} gedeckt, {betrag} Vorsprung. | 5 |
+| undefined | `plan3.have.later` | {betrag} kommen mit dem {gehalt}. | 5 |
+| undefined | `plan3.have.laterMore` | {betrag} kommen bis zum {gehalt}. | 5 |
 | undefined | `plan3.have.miss` | − {betrag} fehlen bis {monat}. | 4 |
 | undefined | `plan3.have.since` | Seit {datum}: {n} bezahlt · {betrag} | 5 |
 | undefined | `plan3.have.next` | Als Nächstes fällig | 3 |

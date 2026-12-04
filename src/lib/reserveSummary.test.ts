@@ -6,10 +6,12 @@ import { goldenDataset, goldenSettings, P2, P3 } from '../../tests/fixtures/gold
 import { monthCard } from './monthCard';
 import { monthPlan } from './monthPlan';
 import { addPeriods } from './period';
-import { extraHint, leftMonths, reserveSummary } from './reserveSummary';
+import { extraHint, haveState, leftMonths, reserveSummary } from './reserveSummary';
+import { t } from './kontoTexts';
 import { salaryName } from './salaryMonth';
 import type { PlanMode } from '../db/settings';
 import type { Dataset, Position } from './types';
+const cents = (v: number) => Math.round(v * 100);
 
 const POT = { balance: 500, anchor: { amount: 500, at: '2026-11-20T08:00:00.000Z' } };
 const settingsOf = (mode: PlanMode) => goldenSettings({ planMode: mode, ...POT });
@@ -28,21 +30,24 @@ const savedOf = (r: ReturnType<typeof run>['sum'], name: string) => r.next.find(
 describe('Pflicht-Beispiel (Golden): Topf € 500, Kfz € 360 im Dezember, Steuerberater € 140', () => {
   const ds0 = goldenDataset();
   const before = run(ds0).sum;
-  it('vorher: vorhanden 500,00 · Kfz offen 360,00 · Steuerberater angespart 140,00 · nötig 360,00 · ① 0,00', () => {
+  it('vorher: vorhanden 500,00 · Kfz offen 360,00 · Steuerberater angespart 140,00 · bis Februar nötig 960,00 · ① 0,00 · € 460,00 mit dem Jänner-Gehalt', () => {
     expect(before.available).toBe(50000);
     expect(before.next.find((p) => p.name === 'Kfz-Versicherung' && p.period === P2)).toMatchObject({ amount: 36000, saved: 36000 });
     expect(savedOf(before, 'Steuerberater')).toBe(14000);
-    expect([before.horizon, before.needed, before.toSet, before.covered]).toEqual([P2, 36000, 0, true]);
+    // plan-horizont: H = Dezember + 2 Monate = Februar; Kfz 360 + Steuerberater 600
+    expect([before.horizon, before.needed, before.toSet, before.covered]).toEqual(['2027-02', 96000, 0, false]);
+    expect([before.short, before.later, before.missing]).toEqual([46000, { period: P3, count: 1, cents: 46000 }, 0]);
     expect(before.paid).toEqual([]);
   });
   const ticked = tick(ds0, 'g-kfz', P2, 360, 380);
   const after = run(ticked).sum;
-  it('Kfz abgehakt mit Ist 380,00: vorhanden 120,00 · Kfz mit ✓ · Steuerberater 120,00 · Mehrkosten 20,00 · nötig 0,00 · ① 0,00', () => {
+  it('Kfz abgehakt mit Ist 380,00: vorhanden 120,00 · Kfz mit ✓ · Steuerberater 120,00 · Mehrkosten 20,00 · nötig 600,00 · ① 0,00 · € 480,00 mit dem Jänner-Gehalt', () => {
     expect(after.available).toBe(12000);
     expect(after.next.some((p) => p.name === 'Kfz-Versicherung' && p.period === P2)).toBe(false);
     expect(after.paid).toEqual([{ key: `g-kfz@${P2}`, name: 'Kfz-Versicherung', period: P2, actual: 38000, planned: 36000, extra: 2000, where: { kind: 'salary', period: P3, cents: 2000 } }]);
     expect(savedOf(after, 'Steuerberater')).toBe(12000);
-    expect([after.needed, after.toSet, after.covered]).toEqual([0, 0, true]);
+    expect([after.needed, after.toSet, after.covered]).toEqual([60000, 0, false]);
+    expect(after.later).toEqual({ period: P3, count: 1, cents: 48000 });
   });
   it('Hakerl weg: exakt die Vorher-Werte', () => {
     expect(run(untick(ticked, 'g-kfz', P2)).sum).toEqual(before);
@@ -94,14 +99,16 @@ describe('Modus „Bei Fälligkeit“ vs. „Gleichmäßig“', () => {
     const jan = run(goldenDataset(), 'due', P3).sum;
     expect(jan.rows.map((r) => [r.name, r.amount, r.last])).toEqual([['Steuerberater', 46000, true]]);
     expect(jan.rows.reduce((a, r) => a + r.amount!, 0)).toBe(jan.toSet);
-    expect([jan.horizon, jan.needed]).toEqual([P3, 60000 + 36000]);
+    expect([jan.horizon, jan.needed]).toEqual(['2027-02', 60000 + 36000]);
   });
-  it('Gleichmäßig: gleicher Betrag jeden Monat, keine Beträge je Zahlung; H = wie weit Topf und dieses Gehalt reichen', () => {
+  it('Gleichmäßig: gleicher Betrag jeden Monat; H = Februar; der Rest kommt mit dem Jänner-Gehalt', () => {
     const dec = run(goldenDataset(), 'even').sum;
     expect(dec.toSet).toBe(23000);
-    expect(dec.rows.every((r) => r.amount === null)).toBe(true);
-    // € 500 + € 230: Kfz Dezember (360) ja, Steuerberater Jänner (600) nicht mehr ganz → bis Dezember gedeckt
-    expect([dec.horizon, dec.needed, dec.covered]).toEqual([P2, 36000, true]);
+    // plan-horizont: jede Zahlung mit ihrem Anteil in €, Σ Anteile = ①
+    expect(dec.rows.reduce((x, r) => x + r.amount!, 0)).toBe(dec.toSet);
+    // € 500 + € 230 von nötig € 960 (Kfz 360 + Steuerberater 600): € 230 kommen mit dem Jänner-Gehalt (① 230)
+    expect([dec.horizon, dec.needed, dec.covered, dec.short]).toEqual(['2027-02', 96000, false, 23000]);
+    expect(dec.later).toEqual({ period: P3, count: 1, cents: 23000 });
   });
 });
 
@@ -216,5 +223,108 @@ describe('Hinweis in ②: woher die Mehrkosten kommen (Kfz Ist 380, Plan 360)', 
     const s = goldenSettings({ planMode: 'due', ...POT });
     const ds = tick(goldenDataset(), 'g-kfz', P2, 360, 360);
     expect(reserveSummary({ ds, plan: monthPlan(ds, P2, s, 1), settings: s, start: 1 }).paid[0]!.where).toBeNull();
+  });
+});
+
+// plan-horizont: the December case, rebuilt with invented data („Neuer Monat beginnt am“ 25, „Gleichmäßig“).
+// Baurechtszins € 262 due in December (open), Entgelt Depot € 35 and Kontoführung € 14 quarterly from January,
+// Steuerberater € 1.260 and Öffis € 686 in February. Before the December deposit € 142 were saved; the deposit
+// was € 859,81 – vorhanden € 1.001,81.
+describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
+  const ACTIVE = '2026-12';
+  const yearly = (id: string, name: string, amount: number, frequency: 'annual' | 'quarterly', dueMonths: number[], dueDay: number): Position => ({
+    id,
+    name,
+    categoryId: 'g-ruecklage',
+    history: [{ validFrom: '2026-01', amount, frequency, dueMonths, dueDay }],
+    createdAt: '2026-01-01T08:00:00.000Z',
+    sortOrder: 80,
+    account: 'fixkostenkonto',
+  });
+  const horizontDataset = (): Dataset => {
+    const ds = goldenDataset();
+    ds.positions = ds.positions
+      .filter((p) => !['g-kfz', 'g-steuer'].includes(p.id))
+      .concat(
+        yearly('h-baurecht', 'Baurechtszins', 262, 'annual', [12], 1),
+        yearly('h-depot', 'Entgelt Depot', 35, 'quarterly', [1, 4, 7, 10], 15),
+        yearly('h-konto', 'Kontoführung', 14, 'quarterly', [1, 4, 7, 10], 20),
+        yearly('h-steuer', 'Steuerberater', 1260, 'annual', [2], 15),
+        yearly('h-oeffis', 'Öffis', 686, 'annual', [2], 1),
+      );
+    return ds;
+  };
+  const at = (before: number, deposit: number | null = 859.81) => {
+    const ds = horizontDataset();
+    const s = goldenSettings({
+      planMode: 'even',
+      balance: before,
+      anchor: { amount: before, at: '2026-11-26T08:00:00.000Z' },
+      checks: deposit === null ? [] : [{ period: ACTIVE, deposited: true, amount: deposit, answeredAt: '2026-11-26T09:00:00.000Z' }],
+    });
+    const plan = monthPlan(ds, ACTIVE, s, 25);
+    return { plan, sum: reserveSummary({ ds, plan, settings: s, start: 25 }) };
+  };
+  const text = (s: string) => s.replace(/ /g, ' ');
+
+  it('Fall 1: Baurechtszins (Dezember, offen) zählt zu „nötig“ – bis Februar € 2.257,00', () => {
+    const { sum } = at(142);
+    expect(sum.salaryPeriod).toBe('2027-01');
+    expect(salaryName(sum.salaryPeriod, 25)).toBe('Dezember-Gehalt');
+    expect(sum.next.find((p) => p.name === 'Baurechtszins' && p.period === ACTIVE)).toBeTruthy();
+    expect([sum.horizon, sum.needed]).toEqual(['2027-02', 26200 + 3500 + 1400 + 126000 + 68600]);
+  });
+
+  it('Invariante: Σ angespart über alle offenen Zahlungen = vorhanden, auf den Cent', () => {
+    const { plan, sum } = at(142);
+    expect(sum.available).toBe(100181);
+    expect(sum.next.reduce((a, p) => a + p.saved, 0)).toBe(sum.available);
+    // the 120,00: monthPlan's card of December counts Baurechtszins before the deposit (€ 142 saved), its plan
+    // from the next salary on after it (Baurechtszins paid in full from today's balance) – now one frame: € 262
+    expect(cents(plan.current.due.find((p) => p.name === 'Baurechtszins')!.saved)).toBe(14200);
+    expect(sum.next.find((p) => p.name === 'Baurechtszins' && p.period === ACTIVE)!.saved).toBe(26200);
+    for (const [before, deposit] of [[0, 859.81], [142, 859.81], [500, 859.81], [1200, 859.81], [142, null]] as const) {
+      const r = at(before, deposit).sum;
+      expect(r.next.reduce((a, p) => a + p.saved, 0), `${before} ${deposit}`).toBe(r.available);
+    }
+  });
+
+  it('H: nächste Zahlung ≥ ① (Steuerberater, Februar); € 1.629,41 da → „€ 627,59 kommen mit dem Jänner-Gehalt.“', () => {
+    const { sum } = at(142);
+    expect(sum.toSet).toBe(62760);
+    expect(sum.available + sum.toSet).toBe(162941);
+    expect([sum.short, sum.missing, sum.covered]).toEqual([62759, 0, false]);
+    expect(sum.later).toEqual({ period: '2027-02', count: 1, cents: 62759 });
+    expect(text(haveState(sum, 25).text)).toBe('€ 627,59 kommen mit dem Jänner-Gehalt.');
+  });
+
+  it('① „Wofür?“: jede Zahlung der Rate mit ihrem Anteil, Σ Anteile = ①', () => {
+    const { sum } = at(142);
+    expect(sum.rows.length).toBe(9);
+    expect(sum.rows.every((r) => r.amount !== null && r.amount > 0)).toBe(true);
+    expect(sum.rows.reduce((a, r) => a + r.amount!, 0)).toBe(sum.toSet);
+    expect(t('plan3.set.what', { n: sum.rows.length })).toBe('Wofür? 9 Zahlungen');
+    // by date
+    const dates = sum.rows.map((r) => r.date ?? `${r.period}-99`);
+    expect([...dates].sort()).toEqual(dates);
+  });
+
+  it('② Balken: vorhanden · dieses Gehalt (gekappt) · noch offen – Prozente ergeben 100', () => {
+    const { sum } = at(142);
+    expect(sum.bar).toEqual({ have: 100181, fresh: 62760, open: 62759, pct: [44, 28, 28] });
+    for (const [before, deposit] of [[0, 859.81], [142, 859.81], [1200, 859.81], [5000, 859.81], [142, null]] as const) {
+      const { bar, needed } = at(before, deposit).sum;
+      expect(bar.pct.reduce((a, p) => a + p, 0), `${before}`).toBe(100);
+      expect(bar.have + bar.fresh + bar.open, `${before}`).toBe(needed);
+      expect(bar.fresh, `${before}`).toBeLessThanOrEqual(needed - bar.have);
+    }
+  });
+
+  it('vorhanden ≥ nötig: „Bis Februar gedeckt, € X Vorsprung.“', () => {
+    const { sum } = at(5000);
+    expect(sum.lead).toBe(sum.available - sum.needed);
+    expect(sum.bar.pct).toEqual([100, 0, 0]);
+    expect(sum.lead).toBe(360281);
+    expect(text(haveState(sum, 25).text)).toBe('Bis Februar gedeckt, € 3.602,81 Vorsprung.');
   });
 });

@@ -180,6 +180,9 @@
   --reserve-vorhanden: var(--c-accent);
   --reserve-neu-schraffur: var(--c-accent);
   --reserve-neu-grund: var(--c-accent-soft);
+  /* plan-horizont: the part of „nötig“ neither there nor from this salary – the empty track, with a visible edge */
+  --reserve-offen: var(--c-control-track);
+  --reserve-offen-rand: var(--c-ink-mute);
   /* the soft sheen on the card: mint top right, amber bottom left (≤ 18 %) */
   --hero-sheen-mint: rgb(144 227 207 / 0.18);
   --hero-sheen-amber: rgb(255 228 150 / 0.14);
