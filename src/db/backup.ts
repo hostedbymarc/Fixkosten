@@ -4,6 +4,7 @@ import type {
   ChangeLog,
   MonthClose,
   OneOff,
+  PaidFrom,
   Payment,
   Position,
   Reminder,
@@ -99,6 +100,8 @@ async function importTransaction(db: FixkostenDB, timeoutMs: number, body: () =>
   }
 }
 
+const PAID_FROM: readonly PaidFrom[] = ['reserve', 'direct'];
+
 const TABLES = ['categories', 'positions', 'payments', 'oneOffs', 'monthClose', 'changeLog', 'reminders'] as const;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -137,6 +140,16 @@ export function parseBackup(raw: unknown): BackupFile {
   if (version < 5) {
     const kinds = new Map((data.categories as Category[]).map((c) => [c.id, c.kind]));
     data.positions = (data.positions as Record<string, unknown>[]).map((p) => upgradePositionV5({ ...p }, (id) => kinds.get(id)));
+  }
+  // v6 (rücklage-quelle-und-ring): „Bezahlt aus“ is optional; an unknown value is dropped (→ the position's setting)
+  for (const row of [...(data.payments as Record<string, unknown>[]), ...(data.oneOffs as Record<string, unknown>[])]) {
+    if (row.paidFrom !== undefined && !PAID_FROM.includes(row.paidFrom as PaidFrom)) delete row.paidFrom;
+  }
+  for (const p of data.positions as Record<string, unknown>[]) {
+    if (p.paidFromIn === undefined) continue;
+    const months = isObject(p.paidFromIn) ? Object.entries(p.paidFromIn).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && PAID_FROM.includes(v as PaidFrom)) : [];
+    if (months.length > 0) p.paidFromIn = Object.fromEntries(months);
+    else delete p.paidFromIn;
   }
   raw.schemaVersion = SCHEMA_VERSION;
   // settings are optional; an unknown value is dropped (→ default on import)

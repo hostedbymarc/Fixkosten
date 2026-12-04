@@ -17,6 +17,19 @@ export interface KontoAnchor {
   at: string;
 }
 
+/**
+ * rücklage-quelle-und-ring: „Rücklage +€ X“ in „Überschuss verteilen“ – an extra transfer to the Rücklage, confirmed,
+ * on top of the month's deposit (① of the month +X, the Überschuss −X, the pot +X). Optional and additive.
+ */
+export interface ReservePull {
+  id: string;
+  period: Period;
+  /** cents, > 0 */
+  amount: number;
+  /** ISO timestamp: like a check, it counts only after the anchor */
+  at: string;
+}
+
 /** Monthly check „Hast du € X zur Seite gelegt?“ – one per month. */
 export interface KontoCheck {
   period: Period;
@@ -131,6 +144,8 @@ export interface KontoSettings {
   spielgeldOverrides: Partial<Record<Period, number>>;
   /** sparquote: per month, the amount of its Überschuss confirmed as „investiert“ (cents, > 0) */
   investedConfirmed: Partial<Record<Period, number>>;
+  /** rücklage-quelle-und-ring: „Rücklage +€ X“ (Überschuss verteilen), in order */
+  reservePulls: ReservePull[];
 }
 
 export type CushionMoveSource = 'split' | 'gap' | 'manual' | 'start' | 'fix';
@@ -215,6 +230,7 @@ export const DEFAULT_KONTO: KontoSettings = {
   cushionSurplus: {},
   spielgeldOverrides: {},
   investedConfirmed: {},
+  reservePulls: [],
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -244,6 +260,7 @@ export function toKontoSettings(value: unknown): KontoSettings {
       cushionSurplus: {},
       spielgeldOverrides: {},
       investedConfirmed: {},
+      reservePulls: [],
     };
   const v = value;
   const balance = money(v.balance) ?? 0;
@@ -319,6 +336,12 @@ export function toKontoSettings(value: unknown): KontoSettings {
     cushionSurplus: centMap(v.cushionSurplus, true),
     spielgeldOverrides: centMap(v.spielgeldOverrides),
     investedConfirmed: Object.fromEntries(Object.entries(centMap(v.investedConfirmed)).filter(([, x]) => x! > 0)) as Partial<Record<Period, number>>,
+    reservePulls: (Array.isArray(v.reservePulls) ? v.reservePulls : [])
+      .filter(
+        (r): r is Record<string, unknown> =>
+          isObj(r) && typeof r.id === 'string' && typeof r.period === 'string' && isPeriod(r.period) && cent(r.amount) !== null && cent(r.amount)! > 0 && isTimestamp(r.at),
+      )
+      .map((r) => ({ id: r.id as string, period: r.period as Period, amount: cent(r.amount)!, at: r.at as string })),
   };
 }
 
@@ -414,6 +437,7 @@ export function kontoUntouched(stored: KontoSettings | null): boolean {
     cushionMoves: [],
     cushionSurplus: {},
     investedConfirmed: {},
+    reservePulls: [],
   };
   return (
     JSON.stringify(storedKonto({ ...stored, celebratedMonths: [], planSalary: null, planSalaryHintSeen: false, ...cushionless })) ===
@@ -473,6 +497,7 @@ export function storedKonto(s: KontoSettings): StoredKontoSettings {
   if (Object.keys(s.cushionSurplus).length) out.cushionSurplus = s.cushionSurplus;
   if (Object.keys(s.spielgeldOverrides).length) out.spielgeldOverrides = s.spielgeldOverrides;
   if (Object.keys(s.investedConfirmed).length) out.investedConfirmed = s.investedConfirmed;
+  if (s.reservePulls.length) out.reservePulls = s.reservePulls;
   // `rounding` is always stored, so a missing `roundingOn` reads as on
   if (!s.roundingOn) out.roundingOn = false;
   if (s.buffer !== DEFAULT_BUFFER) out.buffer = s.buffer;

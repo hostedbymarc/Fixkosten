@@ -2,7 +2,8 @@ import Dexie from 'dexie';
 import { format } from 'date-fns';
 import { localToday } from '../lib/activeMonth';
 import { noteTick } from '../lib/tickSignal';
-import { archivedPeriod, compareEntries, currentPlan, entryKey, planForPeriod, planHistory } from '../lib/calc';
+import { archivedPeriod, compareEntries, currentPlan, entryKey, planForPeriod, planHistory, standardPaidFrom } from '../lib/calc';
+import { defaultAccount } from './migrations';
 import { addPeriods, periodLabel } from '../lib/period';
 import type {
   Account,
@@ -12,6 +13,7 @@ import type {
   Kind,
   MonthClose,
   OneOff,
+  PaidFrom,
   Payment,
   Period,
   PlanEntry,
@@ -76,6 +78,8 @@ export async function markPaid(
     await db.payments.put(paid);
     return paid;
   }
+  // rücklage-quelle-und-ring: „Bezahlt aus“ chosen before the tick goes onto the payment
+  const chosen = (await db.positions.get(positionId))?.paidFromIn?.[period];
   return addPayment(db, {
     id: newId(),
     positionId,
@@ -84,6 +88,40 @@ export async function markPaid(
     plannedAmount,
     actualAmount: plannedAmount,
     paidAt: new Date().toISOString(),
+    ...(chosen ? { paidFrom: chosen } : {}),
+  });
+}
+
+/**
+ * rücklage-quelle-und-ring: „Bezahlt aus“ for ONE month of a position. `null` (or the position's own setting)
+ * goes back to the standard: the field is removed, so the numbers are exactly the ones before. Stored on the
+ * month's payment and – for a month not ticked yet – on the position (the tick copies it).
+ */
+export async function setPaidFrom(db: FixkostenDB, positionId: string, period: Period, paidFrom: PaidFrom | null): Promise<void> {
+  await db.transaction('rw', db.positions, db.payments, db.categories, async () => {
+    const position = await db.positions.get(positionId);
+    if (!position) throw new RepoError('Diese Position gibt es nicht mehr.');
+    const kind = (await db.categories.get(position.categoryId))?.kind ?? 'expense';
+    const value = paidFrom && paidFrom !== standardPaidFrom(position.account ?? defaultAccount(kind)) ? paidFrom : null;
+    const months = { ...(position.paidFromIn ?? {}) };
+    if (value) months[period] = value;
+    else delete months[period];
+    await db.positions.where('id').equals(positionId).modify((p) => {
+      if (Object.keys(months).length > 0) p.paidFromIn = months;
+      else delete p.paidFromIn;
+    });
+    await db.payments.where({ positionId, period }).modify((p) => {
+      if (value) p.paidFrom = value;
+      else delete p.paidFrom;
+    });
+  });
+}
+
+/** rücklage-quelle-und-ring: „Bezahlt aus“ of a one-off; `null` = as the month of its position. */
+export async function setOneOffPaidFrom(db: FixkostenDB, id: string, paidFrom: PaidFrom | null): Promise<void> {
+  await db.oneOffs.where('id').equals(id).modify((o) => {
+    if (paidFrom) o.paidFrom = paidFrom;
+    else delete o.paidFrom;
   });
 }
 
@@ -686,6 +724,7 @@ export async function saveOneOff(db: FixkostenDB, draft: OneOffDraft, id?: strin
     label: draft.label.trim(),
   };
   if (existing?.paidAt) oneOff.paidAt = existing.paidAt;
+  if (existing?.paidFrom) oneOff.paidFrom = existing.paidFrom;
   await db.oneOffs.put(oneOff);
   return oneOff.id;
 }

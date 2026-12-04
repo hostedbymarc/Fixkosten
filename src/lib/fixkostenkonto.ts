@@ -5,10 +5,10 @@
 // `monthlyEquivalent`, what is due in a month from `dueItems` (versioned plans, planned changes,
 // ticks, skips). calc.ts itself is not changed. Money is carried in integer cents.
 
-import { countsFromNet, dueItems, isActiveInPeriod, monthlyEquivalent, planForPeriod } from './calc';
+import { accountIn, countsFromNet, dueItems, isActiveInPeriod, monthlyEquivalent, planForPeriod } from './calc';
 import { defaultAccount } from '../db/migrations';
 import { addPeriods } from './period';
-import type { Account, Dataset, Kind, Period, Position } from './types';
+import type { Account, Dataset, Kind, OneOff, Period, Position } from './types';
 
 export type Rounding = 1 | 5 | 10;
 export const ROUNDING_CHOICES: Rounding[] = [1, 5, 10];
@@ -41,11 +41,12 @@ export function accountOf(ds: Dataset, position: Position): Account {
 /**
  * Does the position's money go through the Fixkostenkonto in `period`? Its account is the
  * Fixkostenkonto and it comes from the net salary (a one-time Vermögensaufbau payment with
- * „Von ‚Frei verfügbar‘ abziehen“ off never does).
+ * „Von ‚Frei verfügbar‘ abziehen“ off never does). rücklage-quelle-und-ring: „Bezahlt aus“ of the month (or of
+ * the one-off `oneOff`) changes the account for that month only.
  */
-export function onKonto(ds: Dataset, position: Position, period: Period): boolean {
+export function onKonto(ds: Dataset, position: Position, period: Period, oneOff?: OneOff): boolean {
   const kind = kindOfCategory(ds, position.categoryId);
-  if (!kind || accountOf(ds, position) !== 'fixkostenkonto') return false;
+  if (!kind || accountIn(ds, position, kind, period, oneOff) !== 'fixkostenkonto') return false;
   return countsFromNet(kind, position, planForPeriod(position, period));
 }
 
@@ -115,7 +116,7 @@ export function standingOrder(ds: Dataset, active: Period, rounding: RoundStep =
     for (const o of ds.oneOffs) {
       if (o.period !== period || !o.positionId) continue;
       const position = ds.positions.find((p) => p.id === o.positionId);
-      if (!position || !onKonto(ds, position, period)) continue;
+      if (!position || !onKonto(ds, position, period, o)) continue;
       addTo(position.id, toCents(o.amount));
       const key = `${position.id}#oneoff`;
       const prev = onceOf.get(key);
@@ -269,7 +270,7 @@ function monthDebits(ds: Dataset, period: Period): MonthDebits {
   for (const o of ds.oneOffs) {
     if (o.period !== period || !o.positionId) continue;
     const position = ds.positions.find((p) => p.id === o.positionId);
-    if (!position || !onKonto(ds, position, period)) continue;
+    if (!position || !onKonto(ds, position, period, o)) continue;
     add({ name: `${position.name}: ${o.label}`, amount: o.amount }, !o.paidAt);
   }
   const byAmount = (a: KontoDebit, b: KontoDebit) => b.amount - a.amount;

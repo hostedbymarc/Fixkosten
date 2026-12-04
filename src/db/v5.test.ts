@@ -55,7 +55,7 @@ describe('Migration v4 → v5', () => {
     v4.close();
 
     const db = openDb();
-    expect(db.verno).toBe(5);
+    expect(db.verno).toBe(6);
     const after = await loadDataset(db);
     // every table identical, positions apart from the new field
     expect(after.categories).toEqual(before.categories);
@@ -72,7 +72,7 @@ describe('Migration v4 → v5', () => {
     // meta kept; only schemaVersion moved on; the Fixkostenkonto is untouched (→ invitation card)
     const metaAfter = await db.meta.toArray();
     expect(metaAfter.filter((m) => m.key !== 'schemaVersion')).toEqual(metaBefore.filter((m) => m.key !== 'schemaVersion'));
-    expect((await db.meta.get('schemaVersion'))?.value).toBe(5);
+    expect((await db.meta.get('schemaVersion'))?.value).toBe(6);
     expect(await readKontoRaw(db)).toBeNull();
   });
 
@@ -97,7 +97,7 @@ describe('Migration v4 → v5', () => {
 describe('Import', () => {
   it('alte fixkosten-*.json (v2, ohne neue Felder): account vorbelegt, keine Einstellungen → Einladung', async () => {
     const file = parseBackup(raw('tests/fixtures/seed.json'));
-    expect(file.schemaVersion).toBe(5);
+    expect(file.schemaVersion).toBe(6);
     const savings = savingsIds(file.data);
     for (const p of file.data.positions) expect(p.account).toBe(savings.has(p.categoryId) ? 'girokonto' : 'fixkostenkonto');
     const db = openDb();
@@ -124,7 +124,7 @@ describe('Import', () => {
     await writeKonto(source, { enabled: true, balance: 1234.56, receivedFor: '2026-10', rounding: 10 });
     await writeCountry(source, 'CH');
     const exported = JSON.parse(JSON.stringify(await exportBackup(source)));
-    expect(exported.schemaVersion).toBe(5);
+    expect(exported.schemaVersion).toBe(6);
     // a new setup rounds only on request: „Monatsbetrag runden“ off is stored explicitly
     expect(exported.settings.fixkostenkonto).toEqual({ enabled: true, inviteDismissed: false, balance: 1234.56, receivedFor: '2026-10', rounding: 10, roundingOn: false });
     expect(exported.settings.country).toBe('CH');

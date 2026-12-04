@@ -6,11 +6,15 @@
 import { useEffect, useId, useState } from 'react';
 import { db } from '../../db/db';
 import { setSpielgeldFor } from '../../db/kontoActions';
-import { changePlan, RepoError, saveOneOff, setMonthAmount } from '../../db/repo';
+import { changePlan, RepoError, saveOneOff, setMonthAmount, setOneOffPaidFrom, setPaidFrom } from '../../db/repo';
 import { useKonto } from '../../db/useKonto';
 import { onOpenAmount, type AmountTarget, type OpenAmount } from '../../lib/amountBus';
 import { currentPlan, planForPeriod } from '../../lib/calc';
-import { amountToInput, currencySymbol, parseAmount } from '../../lib/format';
+import { amountToInput, currencySymbol, formatEUR, parseAmount } from '../../lib/format';
+import { paidFromEffect, paidFromInfo, type PaidFromTarget } from '../../lib/paidFromEffect';
+import { useMonthStart } from '../../lib/useToday';
+import { localToday } from '../../lib/activeMonth';
+import type { PaidFrom } from '../../lib/types';
 import { t } from '../../lib/kontoTexts';
 import { monthName } from '../../lib/period';
 import type { Dataset, Period } from '../../lib/types';
@@ -107,6 +111,10 @@ export function MonthAmountSheet({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const fieldId = useId();
+  const start = useMonthStart();
+  // rücklage-quelle-und-ring: „Bezahlt aus“ – only with the Fixkostenkonto set up, not for Vermögensaufbau
+  const [source] = useState(() => (target.kind !== 'spielgeld' && settings.setupDone ? paidFromInfo(ds, target) : null));
+  const [paidFrom, setPaidFromChoice] = useState<PaidFrom | null>(source?.current ?? null);
   if (!edit) return null;
   const value = parseAmount(text);
   const spielgeld = target.kind === 'spielgeld';
@@ -117,7 +125,12 @@ export function MonthAmountSheet({
     if (!valid || saving) return;
     setSaving(true);
     try {
-      await edit.save(value!, scope, edit.date === undefined ? undefined : date);
+      const sameAmount = Math.round(value! * 100) === Math.round(edit.amount * 100) && (edit.date === undefined || date === edit.date);
+      if (!(sameAmount && source && paidFrom !== source.current && scope === 'only')) await edit.save(value!, scope, edit.date === undefined ? undefined : date);
+      if (source && paidFrom && paidFrom !== source.current) {
+        if (target.kind === 'oneOff') await setOneOffPaidFrom(db, target.oneOffId, paidFrom === source.standard ? null : paidFrom);
+        else if (target.kind === 'position') await setPaidFrom(db, target.positionId, target.period, paidFrom);
+      }
       onClose();
     } catch (e) {
       setError(e instanceof RepoError ? e.message : String(e));
@@ -169,6 +182,18 @@ export function MonthAmountSheet({
             ))}
           </div>
         )}
+        {source && paidFrom && (
+          <PaidFromField
+            ds={ds}
+            active={active}
+            start={start}
+            target={target as PaidFromTarget}
+            standard={source.standard}
+            value={paidFrom}
+            amount={valid ? value! : edit.amount}
+            onChange={setPaidFromChoice}
+          />
+        )}
         {edit.date !== undefined && <DateField label={t('amount.date')} value={date} onChange={setDate} testId="amount-date" />}
         {error && (
           <p className="text-[14px] text-over" role="alert">
@@ -185,5 +210,75 @@ export function MonthAmountSheet({
         </div>
       </form>
     </BottomSheet>
+  );
+}
+
+/**
+ * rücklage-quelle-und-ring: „Bezahlt aus: Rücklage | Direkt“ (role radiogroup, 44 px), the live line of what it does
+ * and „Nur für diesen Monat. Standard: …“.
+ */
+function PaidFromField({
+  ds,
+  active,
+  start,
+  target,
+  standard,
+  value,
+  amount,
+  onChange,
+}: {
+  ds: Dataset;
+  active: Period;
+  start: ReturnType<typeof useMonthStart>;
+  target: PaidFromTarget;
+  standard: PaidFrom;
+  value: PaidFrom;
+  amount: number;
+  onChange: (v: PaidFrom) => void;
+}) {
+  const { settings } = useKonto();
+  const labelId = useId();
+  const effect = paidFromEffect(ds, settings, active, start, target, value, amount, localToday());
+  const money = (v: number) => formatEUR(v, { fixed: true });
+  const name = (v: PaidFrom) => t(v === 'reserve' ? 'paidFrom.reserve' : 'paidFrom.direct');
+  return (
+    <div className="flex flex-col gap-2" data-testid="paid-from" data-value={value} data-standard={standard}>
+      <span id={labelId} className="text-[14px] font-semibold text-ink-soft">
+        {t('paidFrom.label')}
+      </span>
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-control p-1" role="radiogroup" aria-labelledby={labelId}>
+        {(['reserve', 'direct'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                const next = v === 'reserve' ? 'direct' : 'reserve';
+                onChange(next);
+                (e.currentTarget.parentElement?.querySelector(`[data-v="${next}"]`) as HTMLElement | null)?.focus();
+              }
+            }}
+            tabIndex={value === v ? 0 : -1}
+            data-v={v}
+            className={`focus-ring min-h-11 rounded-xl px-3 text-[15px] font-semibold ${value === v ? 'bg-raised text-ink shadow-card' : 'text-ink-soft'}`}
+            data-testid={`paid-from-${v}`}
+          >
+            {name(v)}
+          </button>
+        ))}
+      </div>
+      <p className="num text-[14px] font-medium text-ink" aria-live="polite" data-testid="paid-from-effect" data-kind={effect.kind}>
+        {effect.kind === 'reserve'
+          ? t('paidFrom.effect.reserve', { vorher: money(effect.before), nachher: money(effect.after) })
+          : t('paidFrom.effect.direct', { monat: monthName(target.period), vorher: money(effect.before), nachher: money(effect.after) })}
+      </p>
+      <p className="text-[12px] text-ink-mute" data-testid="paid-from-note">
+        {t('paidFrom.note', { standard: name(standard) })}
+      </p>
+    </div>
   );
 }

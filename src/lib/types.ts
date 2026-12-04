@@ -16,6 +16,12 @@ export type Kind = 'expense' | 'savings';
 export type Account = 'fixkostenkonto' | 'girokonto' | 'spielgeld';
 export const ACCOUNTS: readonly Account[] = ['fixkostenkonto', 'girokonto', 'spielgeld'];
 
+/**
+ * rücklage-quelle-und-ring (schema v6, optional): what ONE month of a position was paid from – „Rücklage“
+ * (the Fixkostenkonto) or „Direkt“ (the salary). Missing = the position's own setting (Account).
+ */
+export type PaidFrom = 'reserve' | 'direct';
+
 export interface Category {
   id: string;
   name: string;
@@ -71,6 +77,11 @@ export interface Position {
   account?: Account;
   /** monat-verdichtet, optional (no index, no schema step): how a big payment is paid in „Eigener Plan“; missing = when due */
   saving?: SavingSetting;
+  /**
+   * schema v6, optional: „Bezahlt aus“ of single months, also before the month is ticked (the tick copies it onto
+   * the Payment). Missing month = the position's own setting.
+   */
+  paidFromIn?: Partial<Record<Period, PaidFrom>>;
 }
 
 /**
@@ -105,6 +116,8 @@ export interface Payment {
   actualAmount: number;
   paidAt: string;
   note?: string;
+  /** schema v6, optional: „Bezahlt aus“ of this month; missing = the position's own setting */
+  paidFrom?: PaidFrom;
 }
 
 export interface OneOff {
@@ -115,6 +128,8 @@ export interface OneOff {
   label: string;
   /** set when ticked off */
   paidAt?: string;
+  /** schema v6, optional: „Bezahlt aus“; missing = as the month of its position */
+  paidFrom?: PaidFrom;
 }
 
 /** Per-month close: salary varies, so it is captured per period. */

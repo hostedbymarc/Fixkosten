@@ -175,6 +175,9 @@
   --donut-dot-on: rgb(255, 255, 255);
   --donut-dot-off: rgba(255, 255, 255, 0.35);
   --donut-rule: rgba(255, 255, 255, 0.2);
+  /* rücklage-quelle-und-ring: the chosen segment's 2 px edge and the focus band of a segment (the card stays green) */
+  --donut-select-edge: rgb(255, 255, 255);
+  --donut-hit-focus: rgba(255, 255, 255, 0.4);
   /* plan-drei-antworten, ② „Schon vorhanden“: the Rücklage there (filled) and this salary (hatched) – from the accent,
      so light and dark follow it */
   --reserve-vorhanden: var(--c-accent);

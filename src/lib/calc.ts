@@ -19,6 +19,7 @@ import type {
   Kind,
   MonthClose,
   OneOff,
+  PaidFrom,
   Payment,
   Period,
   PlanEntry,
@@ -229,6 +230,51 @@ export function paymentFor(ds: Dataset, positionId: string, period: Period): Pay
   return ds.payments.find((p) => p.positionId === positionId && p.period === period);
 }
 
+// ---------------------------------------------------------------------------
+// rücklage-quelle-und-ring: „Bezahlt aus“ of one month
+// ---------------------------------------------------------------------------
+
+/** „Bezahlt aus“ stored on payments, per `positionId@period` – built once per payments array (hot path). */
+const paidFromCache = new WeakMap<Payment[], Map<string, PaidFrom>>();
+function paymentPaidFrom(ds: Dataset): Map<string, PaidFrom> {
+  let map = paidFromCache.get(ds.payments);
+  if (!map) {
+    map = new Map();
+    for (const p of ds.payments) if (p.paidFrom) map.set(`${p.positionId}@${p.period}`, p.paidFrom);
+    paidFromCache.set(ds.payments, map);
+  }
+  return map;
+}
+
+/**
+ * „Bezahlt aus“ chosen for one month of a position (or for a one-off): the payment's, else the month's on the
+ * position; a one-off its own, else its position's month. undefined: nothing chosen – the position's setting.
+ */
+export function paidFromOf(ds: Dataset, position: Position, period: Period, oneOff?: OneOff): PaidFrom | undefined {
+  if (oneOff?.paidFrom) return oneOff.paidFrom;
+  return paymentPaidFrom(ds).get(`${position.id}@${period}`) ?? position.paidFromIn?.[period];
+}
+
+/** The position's own setting as „Bezahlt aus“: the Fixkostenkonto is „Rücklage“, everything else „Direkt“. */
+export function standardPaidFrom(account: Account): PaidFrom {
+  return account === 'fixkostenkonto' ? 'reserve' : 'direct';
+}
+
+/**
+ * The account a month is paid from: the position's account, changed by „Bezahlt aus“. Vermögensaufbau never
+ * changes. „Direkt“ of a Rücklage position is the Girokonto; of a position „nicht eingeplant“ it stays that.
+ */
+export function accountWith(base: Account, kind: Kind, paidFrom: PaidFrom | undefined): Account {
+  if (!paidFrom || kind === 'savings') return base;
+  if (paidFrom === 'reserve') return 'fixkostenkonto';
+  return base === 'fixkostenkonto' ? 'girokonto' : base;
+}
+
+/** The account of one month of a position (or of a one-off of it). */
+export function accountIn(ds: Dataset, position: Position, kind: Kind, period: Period, oneOff?: OneOff): Account {
+  return accountWith(position.account ?? defaultAccount(kind), kind, paidFromOf(ds, position, period, oneOff));
+}
+
 /**
  * Does this position's money come out of the net salary? Always, except a one-time
  * payment in a Vermögensaufbau category whose switch „Von ‚Frei verfügbar‘ abziehen“ is off.
@@ -283,6 +329,8 @@ export interface DueItem {
   fromNet: boolean;
   /** „nicht eingeplant“ (isPlanned false): shown and tickable, never counted */
   unplanned: boolean;
+  /** rücklage-quelle-und-ring: „Bezahlt aus“ when it differs from the position's own setting, else undefined */
+  paidFromOff?: PaidFrom;
 }
 
 /**
@@ -322,10 +370,18 @@ export function dueItems(ds: Dataset, period: Period, start: MonthStart = 1): Du
       oneOffs,
       fromNet: countsFromNet(category.kind, position, plan),
       unplanned: !isPlanned(position),
+      ...offStandard(ds, position, category.kind, period),
     });
   }
   const order = new Map(sortedCategories(ds).map((c, i) => [c.id, i]));
   return items.sort((a, b) => (order.get(a.category.id) ?? 0) - (order.get(b.category.id) ?? 0));
+}
+
+/** „Bezahlt aus“ of a month only when it differs from the position's setting (Vermögensaufbau never). */
+function offStandard(ds: Dataset, position: Position, kind: Kind, period: Period): { paidFromOff?: PaidFrom } {
+  const chosen = paidFromOf(ds, position, period);
+  if (!chosen || kind === 'savings') return {};
+  return chosen === standardPaidFrom(position.account ?? defaultAccount(kind)) ? {} : { paidFromOff: chosen };
 }
 
 /**
@@ -431,7 +487,7 @@ function monthEntries(ds: Dataset, period: Period, start: MonthStart = 1): Month
     cents: toCents(i.status === 'paid' ? i.payment!.actualAmount : i.planned),
     paid: i.status === 'paid',
     fromNet: i.fromNet,
-    account: i.position.account ?? defaultAccount(i.kind),
+    account: accountIn(ds, i.position, i.kind, period),
     name: i.position.name,
     key: `${i.position.id}@${period}`,
     date: dueDateIn(i.plan, period),
@@ -449,7 +505,7 @@ function monthEntries(ds: Dataset, period: Period, start: MonthStart = 1): Month
       cents: toCents(o.amount),
       paid: !!o.paidAt,
       fromNet: true,
-      account: position ? (position.account ?? defaultAccount(kind)) : 'girokonto',
+      account: position ? accountIn(ds, position, kind, period, o) : 'girokonto',
       name: position ? `${position.name}: ${o.label}` : o.label,
       key: `${o.id}@${period}`,
       date: null,

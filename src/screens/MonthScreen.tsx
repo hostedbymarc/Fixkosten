@@ -681,7 +681,7 @@ function BigMonthSlot({ ds, active, period, className }: { ds: Dataset; active: 
   const plan = useMonthPlan(ds, active);
   const start = useMonthStart();
   if (!settings.setupDone) return null;
-  return <BigMonthCard ds={ds} plan={plan} period={period} start={start} className={className} />;
+  return <BigMonthCard ds={ds} plan={plan} settings={settings} period={period} start={start} className={className} />;
 }
 
 /** The hero of a month without „Fixkosten einplanen“ (with it, every month shows „Dein Monat“). */
