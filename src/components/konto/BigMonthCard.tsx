@@ -27,9 +27,10 @@ const money = (v: number) => formatEUR(v, { fixed: true });
 export function BigMonthCard({ ds, plan, settings, period, start, className = '' }: { ds: Dataset; plan: MonthPlan; settings: KontoSettings; period: Period; start: MonthStart; className?: string }) {
   const button = useRef<HTMLButtonElement>(null);
   const big = bigMonthFrom(plan, period);
-  const card = useMemo(() => (big ? monthCard(ds, big.period, plan, start) : null), [ds, big, plan, start]);
+  const bigPeriod = big?.period ?? null;
+  const card = useMemo(() => (bigPeriod ? monthCard(ds, bigPeriod, plan, start) : null), [ds, bigPeriod, plan, start]);
   // rücklage-quelle-und-ring, Punkt 6: red only when even every planned salary until its due month is not enough
-  const cover = useMemo(() => (big ? bigMonthCover({ ds, plan, settings, start }, big.period) : null), [ds, big, plan, settings, start]);
+  const cover = useMemo(() => (bigPeriod ? bigMonthCover({ ds, plan, settings, start }, bigPeriod) : null), [ds, bigPeriod, plan, settings, start]);
   const monthKind = card ? monthLevel({ before: card.beforeSpielgeld, left: card.left })?.kind : undefined;
   const level = cover?.kind === 'short' && cover.cents > 0 ? ({ kind: 'short', amount: cover.cents / 100 } as const) : monthKind === 'spielgeld' ? ({ kind: 'spielgeld' } as const) : null;
   // plan-drei-antworten: an irregular payment is never „Polster deckt es“ – the Polster has its own screen
