@@ -1,6 +1,7 @@
 # Sprint aufraeumen-1
 
-Weniger Text, keine Wiederholungen. Keine Zahl ändert sich, kein neues Schema.
+Weniger Text, keine Wiederholungen. Kein neues Schema.
+Einzige Rechenänderung: bestätigte Überweisung = ① (Entscheidung zu F).
 Nur erfundene Testdaten: `tests/fixtures/quelle.ts`, `tests/fixtures/golden-month.ts`.
 
 ## Golden-Test
@@ -29,8 +30,27 @@ Lesbar in Cent, dazu ein Hash jedes vollständigen Ergebnisses.
 
 Vor dem Wechsel bekommt jeder frühere Monat ohne eigene Wahl die alte Quelle als eigenen Wert.
 Dann wechselt das Konto der Position. Ab dem Monat gibt es keine eigenen Werte mehr.
-Buchungen, Konten, ②, ③ und ④ früherer Monate bleiben gleich (`src/db/aufraeumen-f.test.ts`).
-① eines früheren, nicht bestätigten Monats ist ein Plan nach vorn. Er folgt wie bei „Ab“ für Beträge.
+Buchungen, Konten, ①, ②, ③ und ④ früherer Monate bleiben gleich (`src/db/aufraeumen-f.test.ts`).
+
+## F: bestätigter Monat
+
+Regel wie überall: abgehakt = Ist, offen = Plan.
+Bestätigte Rücklage-Überweisung = ① des Monats, auch im aktiven Monat.
+Sie wird nie neu gerechnet. Ort: `transferOf()` in `monthCard.ts`.
+Spätere Gehälter planen ab dem Topf mit dieser Überweisung (unverändert).
+Ein offener aktiver Monat rechnet sich weiter neu, auch durch „Ab {später}“.
+monthPlan bleibt unverändert.
+
+Golden-Änderungen (nur Dezember-Fall, Bestätigung 859,81 ≠ Plan):
+
+| Fall | Monat | Wert | alt | neu | Grund |
+|---|---|---|---|---|---|
+| quelle-even | 2026-12 | ① | 200,34 | 859,81 | ① ist jetzt die bestätigte Überweisung. |
+| quelle-even | 2026-12 | Überschuss | 4.248,51 | 3.589,04 | ① ist um 659,47 höher. |
+| quelle-due | 2026-12 | ① | 120,00 | 859,81 | ① ist jetzt die bestätigte Überweisung. |
+| quelle-due | 2026-12 | Überschuss | 4.248,51 | 3.508,70 | ① ist um 739,81 höher. |
+
+Golden-due und Golden-even haben keine Bestätigung. Sie bleiben identisch.
 
 ## Tests
 

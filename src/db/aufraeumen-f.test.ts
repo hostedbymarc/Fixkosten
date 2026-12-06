@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { quelleDataset, quelleSettings, Q_ACTIVE, Q_START } from '../../tests/fixtures/quelle';
 import { accountIn, monthItems, paidFromOf } from '../lib/calc';
 import { expectedBalance } from '../lib/kontoBalance';
-import { monthCard } from '../lib/monthCard';
+import { monthCard, transferOf } from '../lib/monthCard';
+import { reserveSummary } from '../lib/reserveSummary';
 import { monthPlan } from '../lib/monthPlan';
 import { addPeriods } from '../lib/period';
-import type { Dataset, Period } from '../lib/types';
+import type { KontoSettings } from './settings';
+import type { Dataset, PaidFrom, Period } from '../lib/types';
 import { FixkostenDB } from './db';
 import { loadDataset, markPaid, setPaidFrom, setPaidFromFrom } from './repo';
 
@@ -38,15 +40,16 @@ const PAST: Period[] = Array.from({ length: 11 }, (_, i) => addPeriods('2026-01'
 const kindOf = (ds: Dataset, id: string) => ds.categories.find((c) => c.id === ds.positions.find((p) => p.id === id)!.categoryId)!.kind;
 const acc = (ds: Dataset, id: string, p: Period) => accountIn(ds, ds.positions.find((x) => x.id === id)!, kindOf(ds, id), p);
 /**
- * what a past month booked: every item with its amount, account and tick, and the month card's ② Direkt, ③ and ④.
- * Not ①: for a month whose deposit is not confirmed it is a plan that looks ahead (like after an „Ab“ amount change).
+ * what a past month shows in the app (plan of the active month December): every item with its amount, account and
+ * tick, and the month card's ① (aufraeumen-1 F: frozen), ② Direkt, ③ and ④.
  */
-const past = (ds: Dataset) =>
-  PAST.map((p) => {
-    const plan = monthPlan(ds, p, quelleSettings('even'), Q_START);
+const past = (ds: Dataset) => {
+  const plan = monthPlan(ds, Q_ACTIVE, quelleSettings('even'), Q_START);
+  return PAST.map((p) => {
     const card = monthCard(ds, p, plan, Q_START, new Date(2026, 11, 4));
-    return { p, items: monthItems(ds, p, Q_START), direct: card.direct, wealth: card.wealth, unplanned: card.unplanned };
+    return { p, items: monthItems(ds, p, Q_START), reserve: card.reserve.total, direct: card.direct, wealth: card.wealth, unplanned: card.unplanned };
   });
+};
 
 describe('F: „Ab {Monat}“ gilt für Betrag und „Bezahlt aus“', () => {
   it('Garage (Direkt) ab Dezember aus der Rücklage: Standard neu, Jänner folgt, November und davor unverändert', async () => {
@@ -101,5 +104,77 @@ describe('F: „Ab {Monat}“ gilt für Betrag und „Bezahlt aus“', () => {
     await setPaidFromFrom(db, 'g-etf', Q_ACTIVE, 'reserve');
     const ds = await loadDataset(db);
     expect(ds.positions.find((p) => p.id === 'g-etf')!.account).toBe(quelleDataset('even').positions.find((p) => p.id === 'g-etf')!.account);
+  });
+});
+
+// aufraeumen-1 F (Entscheidung): bestätigte Überweisung = ① des Monats (Ist), nie neu gerechnet; offen = Plan.
+describe('F: bestätigter Monat behält sein ① auf den Cent', () => {
+  const DEC = Q_ACTIVE;
+  const JAN = '2027-01';
+  const c = (v: number | null) => Math.round((v ?? NaN) * 100);
+  const view = (ds: Dataset, s: KontoSettings, active: Period, today: Date) => {
+    const plan = monthPlan(ds, active, s, Q_START);
+    return { plan, dec: transferOf(ds, DEC, plan, Q_START), jan: transferOf(ds, JAN, plan, Q_START), card: monthCard(ds, DEC, plan, Q_START, today) };
+  };
+  const change = async (id: string, from: Period, to: PaidFrom) => {
+    const a = await loadDataset(db);
+    await setPaidFromFrom(db, id, from, to);
+    return [a, await loadDataset(db)] as const;
+  };
+  const TODAY = new Date(2026, 11, 4);
+
+  it('Fall 2: Dezember bestätigt 859,81 – Baurechtszins ab Jänner direkt: Dezember-Karte identisch', async () => {
+    const s = quelleSettings('even');
+    const [a, b] = await change('h-baurecht', JAN, 'direct');
+    const [x, y] = [view(a, s, DEC, TODAY), view(b, s, DEC, TODAY)];
+    expect([c(x.dec), c(y.dec)]).toEqual([85981, 85981]);
+    expect(y.card).toEqual(x.card);
+  });
+
+  it('Fall 2: Steuerberater ab Jänner direkt: Dezember-Karte identisch, Jänner ① sinkt 627,60 → 95,34', async () => {
+    const s = quelleSettings('even');
+    const [a, b] = await change('h-steuer', JAN, 'direct');
+    const [x, y] = [view(a, s, DEC, TODAY), view(b, s, DEC, TODAY)];
+    expect([c(x.dec), c(y.dec)]).toEqual([85981, 85981]);
+    expect(y.card).toEqual(x.card);
+    expect([c(x.jan), c(y.jan)]).toEqual([62760, 9534]);
+  });
+
+  it('Fall 2: Baurechtszins ab Dezember direkt: ① bleibt 859,81; die 262,00 wandern nach ② (F gilt ab Dezember)', async () => {
+    const s = quelleSettings('even');
+    const [a, b] = await change('h-baurecht', DEC, 'direct');
+    const [x, y] = [view(a, s, DEC, TODAY), view(b, s, DEC, TODAY)];
+    expect([c(x.dec), c(y.dec), c(y.card.reserve.total)]).toEqual([85981, 85981, 85981]);
+    expect(c(y.card.direct.total) - c(x.card.direct.total)).toBe(26200);
+    expect([c(x.card.left), c(y.card.left)]).toEqual([358904, 332704]);
+    expect([c(x.jan), c(y.jan)]).toEqual([62760, 49660]);
+  });
+
+  it('Fall 1: aktiv Jänner, Dezember bestätigt 290,49 – Baurechtszins ab Jänner direkt: Dezember bleibt 290,49', async () => {
+    vi.setSystemTime(new Date('2027-01-04T10:00:00'));
+    const today = new Date(2027, 0, 4);
+    const s = quelleSettings('even', 142, 290.49);
+    const [a, b] = await change('h-baurecht', JAN, 'direct');
+    const [x, y] = [view(a, s, JAN, today), view(b, s, JAN, today)];
+    expect([c(x.dec), c(y.dec)]).toEqual([29049, 29049]);
+    expect(y.card).toEqual(x.card);
+    const sum = (ds: Dataset, plan: typeof x.plan) => reserveSummary({ ds, plan, settings: s, start: Q_START, salaryPeriod: DEC }).toSet;
+    expect([sum(a, x.plan), sum(b, y.plan)]).toEqual([29049, 29049]);
+  });
+
+  it('aktiver Monat NICHT bestätigt: Steuerberater ab Jänner direkt → ① Dezember sinkt 705,00 → 664,32', async () => {
+    const s = quelleSettings('even', 142, null);
+    const [a, b] = await change('h-steuer', JAN, 'direct');
+    expect([c(view(a, s, DEC, TODAY).dec), c(view(b, s, DEC, TODAY).dec)]).toEqual([70500, 66432]);
+  });
+
+  it('Bestätigung zurückgenommen → ① wieder der Planwert', async () => {
+    const ds = await loadDataset(db);
+    const confirmed = quelleSettings('even');
+    const back: KontoSettings = { ...confirmed, checks: confirmed.checks.map((x) => ({ ...x, deposited: false })) };
+    const plan = monthPlan(ds, DEC, back, Q_START);
+    expect(c(view(ds, confirmed, DEC, TODAY).dec)).toBe(85981);
+    expect(c(view(ds, back, DEC, TODAY).dec)).toBe(c(plan.current.transfer));
+    expect(c(view(ds, back, DEC, TODAY).dec)).toBe(70500);
   });
 });

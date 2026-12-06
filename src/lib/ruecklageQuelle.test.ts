@@ -40,23 +40,25 @@ const tick = (ds: Dataset, id: string, amount: number, paidFrom?: PaidFrom): Dat
   ],
 });
 
-describe('Punkt 1: „Bezahlt aus“ (Golden: Topf € 1.001,81, Übrig Dezember € 4.248,51, Baurechtszins € 262)', () => {
+describe('Punkt 1: „Bezahlt aus“ (Golden: Topf € 1.001,81, Übrig Dezember € 3.589,04, Baurechtszins € 262)', () => {
   const s = quelleSettings('even');
   const ds0 = quelleDataset('even');
   const base = look(ds0, s);
 
-  it('Ausgangslage: Topf 1.001,81 · Übrig Dezember 4.248,51', () => {
-    expect([base.topf, base.left]).toEqual([100181, 424851]);
+  it('Ausgangslage: Topf 1.001,81 · Übrig Dezember 3.589,04', () => {
+    // aufraeumen-1 F: ① Dezember ist die bestätigte Überweisung 859,81 (Ist), nicht mehr der Plan 200,34
+    expect(cents(transferOf(ds0, Q_ACTIVE, base.plan, Q_START))).toBe(85981);
+    expect([base.topf, base.left]).toEqual([100181, 358904]);
   });
 
-  it('abgehakt, Quelle Rücklage → Topf 739,81, Übrig 4.248,51', () => {
+  it('abgehakt, Quelle Rücklage → Topf 739,81, Übrig 3.589,04', () => {
     const r = look(tick(ds0, 'h-baurecht', 262), s);
-    expect([r.topf, r.left, r.direct, r.reserve]).toEqual([73981, 424851, base.direct, base.reserve]);
+    expect([r.topf, r.left, r.direct, r.reserve]).toEqual([73981, 358904, base.direct, base.reserve]);
   });
 
-  it('abgehakt, Quelle Direkt → Topf 1.001,81, Übrig 3.986,51, ② Direkt +262,00', () => {
+  it('abgehakt, Quelle Direkt → Topf 1.001,81, Übrig 3.327,04, ② Direkt +262,00', () => {
     const r = look(tick(ds0, 'h-baurecht', 262, 'direct'), s);
-    expect([r.topf, r.left, r.direct - base.direct, r.reserve]).toEqual([100181, 398651, 26200, base.reserve]);
+    expect([r.topf, r.left, r.direct - base.direct, r.reserve]).toEqual([100181, 332704, 26200, base.reserve]);
     // monthPlan plans the later salaries with the higher pot
     expect(cents(r.jan.reserve.total)).toBeLessThan(cents(base.jan.reserve.total));
   });
@@ -70,7 +72,7 @@ describe('Punkt 1: „Bezahlt aus“ (Golden: Topf € 1.001,81, Übrig Dezember
     const open = { ...ds0, positions: ds0.positions.map((p) => (p.id === 'h-baurecht' ? { ...p, paidFromIn: { [Q_ACTIVE]: 'direct' as const } } : p)) };
     const r = look(open, s);
     const ticked = look(tick(ds0, 'h-baurecht', 262, 'direct'), s);
-    expect([r.topf, r.left, r.direct]).toEqual([100181, 398651, ticked.direct]);
+    expect([r.topf, r.left, r.direct]).toEqual([100181, 332704, ticked.direct]);
     expect(cents(r.jan.reserve.total)).toBe(cents(ticked.jan.reserve.total));
   });
 
@@ -91,19 +93,19 @@ describe('Punkt 1: „Bezahlt aus“ (Golden: Topf € 1.001,81, Übrig Dezember
   });
 });
 
-describe('Punkt 2: Vorziehen „Rücklage +€ X“ (Golden: Überschuss 4.248,51, Topf 1.001,81, nötig bis Februar 2.257,00)', () => {
+describe('Punkt 2: Vorziehen „Rücklage +€ X“ (Golden: Überschuss 3.589,04 bzw. 3.508,70, Topf 1.001,81, nötig bis Februar 2.257,00)', () => {
   const pull = (s: KontoSettings, amount: number): KontoSettings => ({ ...s, reservePulls: [{ id: 'v1', period: Q_ACTIVE, amount, at: '2026-12-04T09:00:00.000Z' }] });
 
-  it('„Im Monat zahlen“: vorbelegt 1.255,19 → Topf 2.257,00, Übrig Dezember 2.993,32, ① beider Gehälter 0,00, Jänner Übrig −1.136,67', () => {
+  it('„Im Monat zahlen“: vorbelegt 1.255,19 → Topf 2.257,00, Übrig Dezember 2.253,51, ① beider Gehälter 0,00, Jänner Übrig −1.136,67', () => {
     const s = quelleSettings('due');
     const ds = quelleDataset('due');
     const before = look(ds, s);
-    expect([before.topf, before.left, before.sum.needed, before.sum.horizon]).toEqual([100181, 424851, 225700, FEB]);
+    expect([before.topf, before.left, before.sum.needed, before.sum.horizon]).toEqual([100181, 350870, 225700, FEB]);
     // vorbelegt: min(Überschuss, fehlt bis H)
     const missing = before.sum.needed - before.sum.available;
     expect(Math.min(before.left, missing)).toBe(125519);
     const after = look(ds, pull(s, 125519));
-    expect([after.topf, after.left]).toEqual([225700, 299332]);
+    expect([after.topf, after.left]).toEqual([225700, 225351]);
     expect(after.reserve - before.reserve).toBe(125519);
     expect([cents(after.jan.reserve.total), cents(after.feb.reserve.total)]).toEqual([0, 0]);
     expect(cents(after.jan.left)).toBe(-113667);
@@ -116,7 +118,7 @@ describe('Punkt 2: Vorziehen „Rücklage +€ X“ (Golden: Überschuss 4.248,5
     const before = look(ds, s);
     expect([cents(before.jan.reserve.total), cents(before.feb.reserve.total)]).toEqual([62760, 62760]);
     const after = look(ds, pull(s, 125519));
-    expect([after.topf, after.left]).toEqual([225700, 299332]);
+    expect([after.topf, after.left]).toEqual([225700, 233385]);
     expect(after.sum.covered).toBe(true);
     expect(cents(after.jan.reserve.total)).toBeLessThan(62760);
   });
