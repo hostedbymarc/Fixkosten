@@ -81,7 +81,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           return v;
         };
         const start = { ...(await legend()), ...(await planValues()) };
-        expect(start.left).toBe(424851);
+        // aufraeumen-1 F: ① Dezember = bestätigte 859,81 (Ist) → Übrig 3.508,70
+        expect(start.left).toBe(350870);
         expect(start.needed).toBe(225700);
 
         // ── Punkt 6: „Nächster großer Monat“ Februar € 1.946,00 – with the planned salaries, not red
@@ -139,7 +140,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-bearbeiten-vorher`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('paid-from-direct'));
         await expect(page.getByTestId('paid-from-direct')).toHaveAttribute('aria-checked', 'true');
-        await expect(page.getByTestId('paid-from-effect')).toHaveText(/^Dezember übrig €\s4\.248,51 → €\s3\.986,51$/);
+        await expect(page.getByTestId('paid-from-effect')).toHaveText(/^Dezember übrig €\s3\.508,70 → €\s3\.246,70$/);
         await shot(page, `${tag}-bearbeiten`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('amount-save'));
         await expect(page.getByTestId('amount-sheet')).toHaveCount(0);
@@ -178,7 +179,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'polster-sheet');
         const pulled = { ...(await legend()), ...(await planValues()) };
         expect(pulled.set).toBe(0);
-        expect(pulled.left).toBe(299332);
+        expect(pulled.left).toBe(225351);
         expect(pulled.have).toBe(225700);
         await tap(card.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'polster-sheet');
