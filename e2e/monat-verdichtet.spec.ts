@@ -200,9 +200,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         test.skip(scheme === 'dark' && vp !== 'iphone-15' && vp !== 'desktop-1440', 'Logik, Screenshot in dunkel nur iPhone 15 und Desktop');
         await start(page);
         await setUpKonto(page);
-        // the bills at the bottom of the green card (monat-feinschliff-2): 15 of 16 paid (the Depotentgelt is open)
+        // the bills at the bottom of the green card (monat-feinschliff-2): the Depotentgelt is open
+        // (aufraeumen-1, I: the line counts bills and Vermögensaufbau, as the ring's middle: 17 of 18)
         const bills = page.getByTestId('dein-monat');
-        await expect(page.getByTestId('dein-monat-bills-open')).toHaveText('15 von 16 Rechnungen bezahlt');
+        await expect(page.getByTestId('dein-monat-bills-open')).toHaveText('17 von 18 bezahlt');
         const depot = page.locator('[data-position="pos-depotentgelt"]').getByTestId('toggle-paid').first();
         if (!(await depot.isVisible())) await tap(page.getByRole('button', { name: 'Alle ausklappen' }));
         await depot.scrollIntoViewIfNeeded();
