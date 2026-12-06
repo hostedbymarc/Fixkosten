@@ -21,6 +21,7 @@
 import type { MonthStart } from './activeMonth';
 import { localToday } from './activeMonth';
 import { dueDateIn, dueItems, monthItems, planForPeriod, type DueItem, type SourceItem } from './calc';
+import { onKonto } from './fixkostenkonto';
 import type { MonthPlan, PlanMonth } from './monthPlan';
 import { addPeriods } from './period';
 import { salaryName, salaryView, salaryWhen, type SalaryView } from './salaryMonth';
@@ -106,13 +107,15 @@ const accountBills = (ds: Dataset, period: Period, start: MonthStart) => monthIt
  */
 export function transferOf(ds: Dataset, period: Period, plan: MonthPlan, start: MonthStart = 1): number {
   const active = plan.current.period;
-  if (period === active) return plan.current.transfer;
+  // rücklage-quelle-und-ring: „Rücklage +€ X“ of the month is part of its ①
+  const pulled = cents(plan.pulled?.(period) ?? 0);
+  if (period === active) return euros(cents(plan.current.transfer) + pulled);
   if (period > active) {
     const month = plan.months.find((m) => m.period === period);
     if (month) return month.transfer;
   } else {
     const check = plan.checks.find((c) => c.period === period && c.deposited);
-    if (check?.amount !== undefined) return check.amount;
+    if (check?.amount !== undefined) return euros(cents(check.amount) + pulled);
   }
   return euros(accountBills(ds, period, start).reduce((a, i) => a + cents(i.amount), 0));
 }
@@ -149,7 +152,8 @@ function unplannedItems(ds: Dataset, period: Period, start: MonthStart): CardIte
   for (const i of dueItems(ds, period, start)) {
     if (!i.unplanned) continue;
     const other = i.position.fromNet === false;
-    if (i.due && i.status !== 'skipped') {
+    // rücklage-quelle-und-ring: „Bezahlt aus: Rücklage“ takes it off ④ (the Rücklage pays it)
+    if (i.due && i.status !== 'skipped' && !onKonto(ds, i.position, period)) {
       out.push({
         key: `${i.position.id}@${period}`,
         name: i.position.name,
@@ -160,6 +164,7 @@ function unplannedItems(ds: Dataset, period: Period, start: MonthStart): CardIte
       });
     }
     for (const o of i.oneOffs) {
+      if (onKonto(ds, i.position, period, o)) continue;
       out.push({ key: `${o.id}@${period}`, name: `${i.position.name}: ${o.label}`, amount: o.amount, date: null, muted: other, ...(other ? { note: 'other' as const } : {}) });
     }
   }

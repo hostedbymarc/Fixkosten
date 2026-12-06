@@ -447,3 +447,26 @@ export async function setSpielgeldFor(db: FixkostenDB, period: Period, cents: nu
   }
   await writeKonto(db, { spielgeldOverrides: cents === null ? rest : { ...rest, [period]: Math.max(0, Math.round(cents)) } });
 }
+
+/**
+ * rücklage-quelle-und-ring, Punkt 2: „Rücklage +€ X“ – an extra confirmed transfer to the Rücklage in `period` (① +X,
+ * Überschuss −X, pot +X). 0 books nothing. Returns the id for „Rückgängig“.
+ */
+export async function addReservePull(db: FixkostenDB, period: Period, cents: number, now: Date = localToday()): Promise<string | null> {
+  const amount = Math.round(cents);
+  if (!(amount > 0)) return null;
+  return db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    const id = `r-${period}-${now.getTime()}`;
+    await writeKonto(db, { reservePulls: [...s.reservePulls, { id, period, amount, at: now.toISOString() }] });
+    return id;
+  });
+}
+
+/** „Rückgängig“ of „Rücklage +€ X“. */
+export async function removeReservePull(db: FixkostenDB, id: string): Promise<void> {
+  return db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    await writeKonto(db, { reservePulls: s.reservePulls.filter((r) => r.id !== id) });
+  });
+}

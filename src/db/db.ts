@@ -15,7 +15,7 @@ import type {
 } from '../lib/types';
 
 /** Bump together with a new db.version(n) block (and a backup migration). */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Schema v1 as shipped in phase 1. Never change it: devices already run it. */
 const SCHEMA_V1 = {
@@ -44,6 +44,9 @@ const SCHEMA_V4_CHANGES = {};
 
 /** v5: no index changes – the optional `account` lives on the position record. */
 const SCHEMA_V5_CHANGES = {};
+
+/** v6: no index changes – the optional `paidFrom` (payments, one-offs) and `paidFromIn` (positions) are new fields. */
+const SCHEMA_V6_CHANGES = {};
 
 export const IMMOS_CATEGORY: Category = {
   id: 'cat-immos',
@@ -175,6 +178,14 @@ export async function migrateToV5(tx: Transaction): Promise<void> {
   await tx.table<MetaEntry, string>('meta').put({ key: 'schemaVersion', value: 5 });
 }
 
+/**
+ * v5 → v6 (rücklage-quelle-und-ring): nothing is rewritten. „Bezahlt aus“ is optional; without it every month is
+ * paid as its position says, exactly as before.
+ */
+export async function migrateToV6(tx: Transaction): Promise<void> {
+  await tx.table<MetaEntry, string>('meta').put({ key: 'schemaVersion', value: 6 });
+}
+
 export class FixkostenDB extends Dexie {
   categories!: EntityTable<Category, 'id'>;
   positions!: EntityTable<Position, 'id'>;
@@ -195,6 +206,7 @@ export class FixkostenDB extends Dexie {
     if (maxVersion >= 3) this.version(3).stores(SCHEMA_V3_CHANGES).upgrade(migrateToV3);
     if (maxVersion >= 4) this.version(4).stores(SCHEMA_V4_CHANGES).upgrade(migrateToV4);
     if (maxVersion >= 5) this.version(5).stores(SCHEMA_V5_CHANGES).upgrade(migrateToV5);
+    if (maxVersion >= 6) this.version(6).stores(SCHEMA_V6_CHANGES).upgrade(migrateToV6);
   }
 }
 

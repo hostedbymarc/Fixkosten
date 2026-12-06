@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { paidSinceAnchor } from '../lib/kontoBalance';
 import { Screen } from '../components/Screen';
 import { FEATURE_REMINDERS } from '../lib/features';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -369,7 +370,7 @@ function KontoSection({ ds }: { ds: Dataset }) {
   const active = useActiveMonth();
   const state = useKontoState(ds, active);
   const [setup, setSetup] = useState(false);
-  const asOf = settings.anchor ? formatDate(settings.anchor.at.slice(0, 10)) : null;
+  const paidSince = useMemo(() => paidSinceAnchor(ds, settings), [ds, settings]);
   return (
     <section aria-labelledby="konto-title">
       <h2 id="konto-title" className="section-title mb-2 px-1">
@@ -400,11 +401,15 @@ function KontoSection({ ds }: { ds: Dataset }) {
                 />
                 <div>
                   <BalanceField balance={state.balance} testId="konto-balance" />
-                  {asOf && (
-                    <p className="mt-1 px-1 text-[13px] text-ink-mute" data-testid="konto-summary-asof">
-                      {t('settings.asOf', { datum: asOf })}
+                  {/* rücklage-quelle-und-ring: the field shows today's pot – how many bills it paid since the Stand */}
+                  <div className="relative mt-1 flex min-h-11 items-center pr-11">
+                    <p className="px-1 text-[13px] text-ink-mute" data-testid="konto-summary-asof" data-paid={paidSince}>
+                      {paidSince === 0 ? t('settings.current') : paidSince === 1 ? t('settings.current.one') : t('settings.current.more', { n: paidSince })}
                     </p>
-                  )}
+                    <InfoTip label={t('settings.current.info.label')} title={t('settings.balance')} className="absolute right-0 top-0" testId="konto-summary-info">
+                      {t('settings.current.info')}
+                    </InfoTip>
+                  </div>
                 </div>
                 <SpielgeldField spielgeld={settings.spielgeld} />
                 <BufferField settings={settings} />

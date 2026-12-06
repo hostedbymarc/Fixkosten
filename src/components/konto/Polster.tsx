@@ -5,7 +5,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { db } from '../../db/db';
 import {
   addCushionMove,
+  addReservePull,
   confirmCushion,
+  removeReservePull,
   removeCushionMove,
   setCushionBalance,
   setCushionGoal,
@@ -52,6 +54,8 @@ import { fromSalaryOf } from '../../lib/sparquote';
 import { CheckIcon, ChevronRight } from '../Icons';
 import { useToast } from '../Toast';
 import { useMonthPlan } from './DeinMonatCard';
+import { pullSuggestion, reserveSummary } from '../../lib/reserveSummary';
+import { InfoTip } from '../InfoTip';
 
 /** cents → „€ 14.000“ (cents only when there are any) */
 const eur = (cents: number) => formatEUR(cents / 100);
@@ -682,7 +686,67 @@ function MonthSplit({ ds, period, active, plan }: { ds: Dataset; period: Period;
   const start = useMonthStart();
   const left = useMemo(() => monthCard(ds, period, plan, start).left, [ds, period, plan, start]);
   if (left === null) return null;
-  return <CushionSplit ds={ds} period={period} active={active} left={left} />;
+  // rücklage-quelle-und-ring: „Rücklage +€ X“ on top; once booked, the month card's Überschuss is lower already
+  return (
+    <>
+      {period === active && <ReservePull ds={ds} active={active} plan={plan} left={left} />}
+      <CushionSplit ds={ds} period={period} active={active} left={left} />
+    </>
+  );
+}
+
+/**
+ * rücklage-quelle-und-ring, Punkt 2: „Rücklage +€ ___“ on top of „Überschuss verteilen“ – filled in with
+ * min(Überschuss, what is missing until H), any amount in cents, 0 allowed. Hidden when nothing is open until H.
+ * Booked: „Rücklage +€ X ✓“ with „Rückgängig“.
+ */
+function ReservePull({ ds, active, plan, left }: { ds: Dataset; active: Period; plan: MonthPlan; left: number }) {
+  const { settings } = useKonto();
+  const start = useMonthStart();
+  const toast = useToast();
+  const sum = useMemo(() => reserveSummary({ ds, plan, settings, start }), [ds, plan, settings, start]);
+  const offer = pullSuggestion(sum, toCents(left));
+  const [text, setText] = useState(() => amountToInput(offer.amount / 100));
+  const booked = settings.reservePulls.filter((r) => r.period === active);
+  const parsed = parseAmount(text);
+  const draft = parsed === null || parsed < 0 ? 0 : Math.min(toCents(parsed), Math.max(0, toCents(left)));
+  const show = settings.enabled && settings.setupDone && booked.length === 0 && offer.missing > 0 && left > 0;
+  const undo = (id: string) => void removeReservePull(db, id);
+  if (booked.length > 0) {
+    const total = booked.reduce((a, r) => a + r.amount, 0);
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-edge bg-raised px-4 py-1.5" data-testid="reserve-pull" data-kind="done">
+        <p className="num flex min-h-11 items-center text-[14px] font-semibold text-ink" data-testid="reserve-pull-done">
+          {t('pull.done', { betrag: eur(total) })}
+        </p>
+        <button type="button" className={`${BUTTON} -mr-2 text-accent-ink`} onClick={() => booked.forEach((r) => undo(r.id))} data-testid="reserve-pull-undo">
+          {t('cushion.undo')}
+        </button>
+      </div>
+    );
+  }
+  if (!show) return null;
+  const confirm = async () => {
+    const id = await addReservePull(db, active, draft);
+    if (!id) return;
+    toast({ message: t('pull.toast', { betrag: eur(draft) }), actionLabel: t('cushion.undo'), onAction: () => undo(id), durationMs: 5000 });
+  };
+  return (
+    <section className={'relative flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4'} data-testid="reserve-pull" data-kind="offer" data-missing={offer.missing} data-offer={offer.amount} aria-label={t('pull.info.title')}>
+      <div className="flex items-center gap-2 pr-9">
+        <span className="shrink-0 text-[15px] font-semibold text-ink">{t('pull.label')}</span>
+        <span className="min-w-0 flex-1">
+          <TextCents value={text} onChange={setText} onEnter={() => void confirm()} testId="reserve-pull-input" label={t('pull.field')} />
+        </span>
+      </div>
+      <InfoTip label={t('pull.info.label')} title={t('pull.info.title')} className="absolute right-1 top-1.5" testId="reserve-pull-info">
+        {t('pull.info', { monat: monthName(sum.horizon), betrag: eur(offer.missing) })} {t('pull.info.later')}
+      </InfoTip>
+      <button type="button" className={`${ACTION} w-full`} onClick={() => void confirm()} disabled={draft === 0} data-testid="reserve-pull-confirm">
+        {t('pull.confirm')}
+      </button>
+    </section>
+  );
 }
 
 /** The one place „Dein Polster“ lives: opened via openPolster() (the card, „Dein Plan“, the settings). */
