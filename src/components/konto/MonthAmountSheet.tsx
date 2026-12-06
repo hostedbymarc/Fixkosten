@@ -6,7 +6,7 @@
 import { useEffect, useId, useState } from 'react';
 import { db } from '../../db/db';
 import { setSpielgeldFor } from '../../db/kontoActions';
-import { changePlan, RepoError, saveOneOff, setMonthAmount, setOneOffPaidFrom, setPaidFrom } from '../../db/repo';
+import { changePlan, RepoError, saveOneOff, setMonthAmount, setOneOffPaidFrom, setPaidFrom, setPaidFromFrom } from '../../db/repo';
 import { useKonto } from '../../db/useKonto';
 import { onOpenAmount, type AmountTarget, type OpenAmount } from '../../lib/amountBus';
 import { currentPlan, planForPeriod } from '../../lib/calc';
@@ -126,8 +126,12 @@ export function MonthAmountSheet({
     setSaving(true);
     try {
       const sameAmount = Math.round(value! * 100) === Math.round(edit.amount * 100) && (edit.date === undefined || date === edit.date);
-      if (!(sameAmount && source && paidFrom !== source.current && scope === 'only')) await edit.save(value!, scope, edit.date === undefined ? undefined : date);
-      if (source && paidFrom && paidFrom !== source.current) {
+      // aufraeumen-1, F: „Ab {Monat}“ holds for the amount and for „Bezahlt aus“ (the position's standard from then on)
+      const fromStandard = scope === 'from' && target.kind === 'position' && !!source && !!paidFrom && (paidFrom !== source.standard || paidFrom !== source.current);
+      const sourceChange = !!source && !!paidFrom && (paidFrom !== source.current || fromStandard);
+      if (!(sameAmount && sourceChange)) await edit.save(value!, scope, edit.date === undefined ? undefined : date);
+      if (fromStandard && target.kind === 'position') await setPaidFromFrom(db, target.positionId, target.period, paidFrom!);
+      else if (source && paidFrom && paidFrom !== source.current) {
         if (target.kind === 'oneOff') await setOneOffPaidFrom(db, target.oneOffId, paidFrom === source.standard ? null : paidFrom);
         else if (target.kind === 'position') await setPaidFrom(db, target.positionId, target.period, paidFrom);
       }
@@ -190,6 +194,7 @@ export function MonthAmountSheet({
             target={target as PaidFromTarget}
             standard={source.standard}
             value={paidFrom}
+            initial={source.current}
             amount={valid ? value! : edit.amount}
             onChange={setPaidFromChoice}
           />
@@ -214,8 +219,8 @@ export function MonthAmountSheet({
 }
 
 /**
- * rücklage-quelle-und-ring: „Bezahlt aus: Rücklage | Direkt“ (role radiogroup, 44 px), the live line of what it does
- * and „Nur für diesen Monat. Standard: …“.
+ * rücklage-quelle-und-ring: „Bezahlt aus: Rücklage | Direkt“ (role radiogroup, 44 px). aufraeumen-1, G: the line of
+ * what it does only once the choice differs from the one at opening; no note line.
  */
 function PaidFromField({
   ds,
@@ -224,6 +229,7 @@ function PaidFromField({
   target,
   standard,
   value,
+  initial,
   amount,
   onChange,
 }: {
@@ -233,6 +239,8 @@ function PaidFromField({
   target: PaidFromTarget;
   standard: PaidFrom;
   value: PaidFrom;
+  /** what it was when the sheet opened: the effect line shows only once the choice differs */
+  initial: PaidFrom;
   amount: number;
   onChange: (v: PaidFrom) => void;
 }) {
@@ -271,14 +279,15 @@ function PaidFromField({
           </button>
         ))}
       </div>
-      <p className="num text-[14px] font-medium text-ink" aria-live="polite" data-testid="paid-from-effect" data-kind={effect.kind}>
-        {effect.kind === 'reserve'
-          ? t('paidFrom.effect.reserve', { vorher: money(effect.before), nachher: money(effect.after) })
-          : t('paidFrom.effect.direct', { monat: monthName(target.period), vorher: money(effect.before), nachher: money(effect.after) })}
-      </p>
-      <p className="text-[12px] text-ink-mute" data-testid="paid-from-note">
-        {t('paidFrom.note', { standard: name(standard) })}
-      </p>
+      <div aria-live="polite">
+        {value !== initial && (
+          <p className="num text-[14px] font-medium text-ink" data-testid="paid-from-effect" data-kind={effect.kind}>
+            {effect.kind === 'reserve'
+              ? t('paidFrom.effect.reserve', { vorher: money(effect.before), nachher: money(effect.after) })
+              : t('paidFrom.effect.direct', { monat: monthName(target.period), vorher: money(effect.before), nachher: money(effect.after) })}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

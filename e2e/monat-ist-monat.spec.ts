@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expandAll, expect, settled, setUpKonto, test } from './fixtures';
+import { appSettled, closePlan, expandAll, expect, settled, setUpKonto, test, setSpielgeldSetting } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // monat-ist-monat (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -83,17 +83,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('next-salary')).toContainText('Plan ansehen');
 
         // a Spielgeld of € 300 through „Plan ansehen“ (spielgeld-pille-rechenfehler: no pill)
-        await tap(page.getByTestId('next-salary'));
-        await sheetIn(page);
-        await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        const input = page.getByTestId('plan-spielgeld-input');
-        await expect(input).toBeFocused();
-        await page.keyboard.press('ControlOrMeta+a');
-        await page.keyboard.type('300');
-        await page.keyboard.press('Enter');
-        await expect(input).toHaveCount(0);
-        await closePlan(page);
+        await setSpielgeldSetting(page, '300');
         await expect(page.getByTestId('dein-monat')).toHaveAttribute('data-state', 'ok');
         await expect(page.getByTestId('dein-monat-pill')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-over')).toHaveCount(0);

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, checkRadio, closePlan, expect, setUpKonto, test } from './fixtures';
+import { animationsDone, appSettled, checkRadio, closePlan, expect, setUpKonto, test, setSpielgeldSetting } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // gehalt-zum-planen (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active,
@@ -181,16 +181,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // too little planned: the largest amount missing, no button; „Nächster großer Monat“ alike
         await setPlanSalary(page, '1000');
+        // a Spielgeld (€ 100; aufraeumen-1: in the settings): only with one „Dein Plan“ answers
+        await setSpielgeldSetting(page, '100');
         await openPlan(page, tap);
-        // a Spielgeld (€ 100): only with one „Dein Plan“ answers
-        await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        const sg = page.getByTestId('plan-spielgeld-input');
-        await expect(sg).toBeFocused();
-        await page.keyboard.press('ControlOrMeta+a');
-        await page.keyboard.type('100');
-        await page.keyboard.press('Enter');
-        await expect(sg).toHaveCount(0);
         // plan-drei-antworten: ③ „Nächste Monate“ – the planned months below zero, „aus dem Polster“ under them
         // (③'s amount is this month's, with its salary entered)
         const left = page.getByTestId('plan-card-left');

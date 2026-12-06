@@ -93,7 +93,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(big.getByTestId('big-month-status')).toHaveText('Kommt mit dem Jänner-Gehalt');
 
         // ── Punkt 4/5: the ring of December: bills + Vermögensaufbau; a segment by tap
-        await expect(donut.getByTestId('hero-donut-basis')).toHaveText('Rechnungen + Vermögensaufbau');
+        await expect(donut.getByTestId('hero-donut-basis')).toHaveCount(0);
         await shot(page, `${tag}-hero-dezember`, card);
         const hits = donut.getByTestId('hero-donut-hit');
         const first = hits.first();
@@ -133,7 +133,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(field.getByRole('radiogroup')).toBeVisible();
         await expect(page.getByTestId('paid-from-reserve')).toHaveAttribute('aria-checked', 'true');
         for (const id of ['paid-from-reserve', 'paid-from-direct']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-        await expect(page.getByTestId('paid-from-note')).toHaveText('Nur für diesen Monat. Standard: Rücklage.');
+        // aufraeumen-1, G: no note; the effect line only once the choice differs
+        await expect(page.getByTestId('paid-from-note')).toHaveCount(0);
+        await expect(page.getByTestId('paid-from-effect')).toHaveCount(0);
         await shot(page, `${tag}-bearbeiten-vorher`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('paid-from-direct'));
         await expect(page.getByTestId('paid-from-direct')).toHaveAttribute('aria-checked', 'true');

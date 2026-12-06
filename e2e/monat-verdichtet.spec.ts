@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, FIXTURE, goTo, openInfo, openPlanHow, NOV_5, settled, setUpKonto, test, TODAY } from './fixtures';
+import { appSettled, closePlan, expect, FIXTURE, goTo, openInfo, openPlanHow, NOV_5, settled, setUpKonto, test, TODAY, setSpielgeldSetting } from './fixtures';
 
 // monat-verdichtet (seed data, today 5 October 2026 → October active, a rebuilt salary € 8.302):
 // - „Dein Monat“ (only the active month, only with „Fixkosten einplanen“), for the next salary: Netto,
@@ -60,16 +60,10 @@ async function start(page: Page) {
 
 /** The Spielgeld through „Plan ansehen“ (spielgeld-pille-rechenfehler: the pill is gone). */
 async function spielgeldViaPlan(page: Page, tap: (l: Locator) => Promise<void>, amount: string) {
+  // aufraeumen-1: the Spielgeld lives in the settings only – set there, then „Dein Plan“ again
+  await setSpielgeldSetting(page, amount);
   await tap(page.getByTestId('next-salary'));
   await sheetIn(page);
-  await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-  await tap(page.getByTestId('plan-spielgeld-amount'));
-  const input = page.getByTestId('plan-spielgeld-input');
-  await expect(input).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type(amount);
-  await page.keyboard.press('Enter');
-  await expect(input).toHaveCount(0);
 }
 
 for (const [vp, use] of Object.entries(VIEWPORTS)) {
@@ -121,17 +115,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
         await expect(card).toHaveAttribute('data-state', 'none');
 
-        // „Plan ansehen“: „Dein Plan“ with the Spielgeld editable (the thousands dot while typing)
-        await tap(page.getByTestId('next-salary'));
-        await sheetIn(page);
-        await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        const input = page.getByTestId('plan-spielgeld-input');
-        await expect(input).toBeFocused();
-        await page.keyboard.type('1200');
-        await expect(input).toHaveValue('1.200');
-        await page.keyboard.press('Enter');
-        await expect(page.getByTestId('plan-spielgeld-amount')).toHaveText(/^€\s1\.200,00$/);
+        // „Plan ansehen“ with a Spielgeld of € 1.200 (aufraeumen-1: set in the settings; no field in „Dein Plan“)
+        await spielgeldViaPlan(page, tap, '1.200');
+        await expect(page.getByTestId('plan-spielgeld')).toHaveCount(0);
         // plan-drei-antworten: ③ „Übrig nach allem“ not below zero – no warning in the plan
         const leftCents = () => page.getByTestId('plan-left-amount').getAttribute('data-cents').then(Number);
         expect(await leftCents()).toBeGreaterThanOrEqual(0);
@@ -153,7 +139,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await openPlanHow(page, { editor: true });
         await tap(page.getByTestId('plan-mode-due'));
         await expect(page.getByTestId('plan-mode-due')).toHaveAttribute('aria-checked', 'true');
-        await expect(page.getByTestId('plan-how-toggle')).toHaveText(/Wie wird angespart\? Bei Fälligkeit/);
+        await expect(page.getByTestId('plan-how-toggle')).toHaveText(/^Ansparen\s*Bei Fälligkeit ›$/);
         await shot(page, `${tag}-12-plan-ansparen`);
 
         // one payment changed on its own: „vorher ansparen“ from a chosen month, then back to „im … zahlen“
@@ -172,7 +158,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // „Eigene“ only now: the third segment and the badge
         await expect(page.getByTestId('plan-custom')).toHaveText('Eigener Plan');
         await expect(page.getByTestId('plan-mode-custom')).toHaveAttribute('aria-checked', 'true');
-        await expect(page.getByTestId('plan-how-toggle')).toHaveText(/Wie wird angespart\? Eigene/);
+        await expect(page.getByTestId('plan-how-toggle')).toHaveText(/^Ansparen\s*Eigene ›$/);
         await tap(changed.getByTestId('plan-payment-edit'));
         await tap(changed.getByTestId('plan-payment-due'));
         await tap(changed.getByTestId('plan-payment-apply'));
@@ -180,12 +166,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(changed.getByTestId('plan-payment-state')).toHaveText(/^im [A-ZÄÖÜ][a-zäöü]+ zahlen$/);
 
         // € 6.000: more than the salary keeps – ③ below zero, „aus dem Polster“ under the months below zero
-        await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        await expect(page.getByTestId('plan-spielgeld-input')).toBeFocused();
-        await page.keyboard.press('ControlOrMeta+a');
-        await page.keyboard.type('6000');
-        await page.keyboard.press('Enter');
+        await spielgeldViaPlan(page, tap, '6000');
         await expect.poll(leftCents).toBeLessThan(0);
         await expect(page.getByTestId('plan-left-amount')).toHaveText(/^−/);
         await expect(page.getByTestId('plan-left-row-cushion').first()).toHaveText('aus dem Polster');
@@ -199,7 +180,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-03-monat-fehlt`);
         // back to € 1.200 and „Gleichmäßig“
         await spielgeldViaPlan(page, tap, '1200');
-        await expect.poll(() => valueOf(page.getByTestId('plan-spielgeld-amount'))).toBe(1200);
         await openPlanHow(page);
         await tap(page.getByTestId('plan-mode-even'));
         await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');

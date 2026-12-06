@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, closePlan, expect, setUpKonto, settled, test } from './fixtures';
+import { animationsDone, closePlan, expect, setUpKonto, settled, test, setSpielgeldSetting } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-ziel (Design-Canvas „Erbse – Polster-Ziel Mockups“, Screens 1–5; data like yours, rebuilt; „Neuer Monat
@@ -153,11 +153,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'polster-sheet');
 
         // Screen 3: a weak month – the Spielgeld above the Überschuss
-        await tap(page.getByTestId('next-salary'));
-        await sheetOpen(page, 'plan-sheet');
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        await enter(page.getByTestId('plan-spielgeld-input'), String(Math.ceil(surplus / 100) + 500));
-        await closePlan(page);
+        await setSpielgeldSetting(page, String(Math.ceil(surplus / 100) + 500));
         // the card follows at once: wait for the negative Überschuss (no fixed time)
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBeLessThan(0);
         const gap = -(await centsOf(page.getByTestId('dein-monat-free-value')));
@@ -176,11 +172,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'polster-sheet');
 
         // goal reached: „Polster voll · Überschuss frei zum Investieren“ (Spielgeld back off)
-        await tap(page.getByTestId('next-salary'));
-        await sheetOpen(page, 'plan-sheet');
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        await enter(page.getByTestId('plan-spielgeld-input'), '');
-        await closePlan(page);
+        await setSpielgeldSetting(page, '');
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await enter(page.getByTestId('polster-balance-input'), '20000');

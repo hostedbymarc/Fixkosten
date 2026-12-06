@@ -135,20 +135,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await toMonth(page, 'November');
         await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302,50/);
 
-        // „Dein Plan“: the Spielgeld editable, the question above the switch
+        // „Dein Plan“ (aufraeumen-1): no Spielgeld field; „Ansparen“ folds the choice open without a second heading
         await tap(page.getByTestId('next-salary'));
         await expect(page.getByTestId('plan-sheet')).toBeVisible();
         await expect(page.getByTestId('bottom-sheet').last()).not.toHaveAttribute('data-animating', '');
-        // the Spielgeld editable: Esc leaves the field, the sheet stays
-        await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        await expect(page.getByTestId('plan-spielgeld-input')).toBeFocused();
-        await page.keyboard.press('Escape');
-        await expect(page.getByTestId('plan-spielgeld-input')).toHaveCount(0);
-        // plan-drei-antworten: three answers; the question above the switch behind „Wie wird angespart?“
+        await expect(page.getByTestId('plan-spielgeld')).toHaveCount(0);
         await expect(page.getByTestId('plan-card-set')).toContainText('Zur Seite legen');
         await openPlanHow(page);
-        await expect(page.getByTestId('plan-mode-title')).toHaveText('Wie zahlst du große Zahlungen?');
+        await expect(page.getByTestId('plan-mode-title')).toHaveCount(0);
+        await expect(page.getByTestId('plan-mode-even')).toBeVisible();
         await shot(page, `${tag}-dein-plan`);
         await closePlan(page);
 
