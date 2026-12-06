@@ -2,9 +2,11 @@
 // nachgebauten Testdaten des Dezember-Falls (tests/fixtures/quelle.ts). Nur erfundene Zahlen.
 import { describe, expect, it } from 'vitest';
 import { quelleDataset, quelleSettings, Q_ACTIVE, Q_START } from '../../tests/fixtures/quelle';
+import { monthItems, paidFromOf } from './calc';
 import { expectedBalance, paidSinceAnchor } from './kontoBalance';
 import { monthCard, monthLevel, transferOf } from './monthCard';
 import { bigMonthFrom, monthPlan } from './monthPlan';
+import { addPeriods } from './period';
 import { bigMonthCover, reserveSummary } from './reserveSummary';
 import type { KontoSettings } from '../db/settings';
 import type { Dataset, PaidFrom } from './types';
@@ -183,5 +185,58 @@ describe('Punkt 3: „Aktuell · nach {n} bezahlten Rechnungen“', () => {
     expect(paidSinceAnchor(tick(ds0, 'q-garage', 50), s)).toBe(n0);
     expect(paidSinceAnchor(tick(ds0, 'q-garage', 50, 'reserve'), s)).toBe(n0 + 1);
     expect(paidSinceAnchor(ds0, { anchor: null })).toBe(0);
+  });
+});
+
+describe('Eine Quelle je Position und Monat (paidFrom an drei Orten, keine doppelte Wirkung)', () => {
+  const MONTHS = Array.from({ length: 14 }, (_, i) => addPeriods('2026-11', i));
+  const base = quelleDataset('even');
+  /** alle drei Orte gleichzeitig und widersprüchlich gesetzt */
+  const mixed = (): Dataset => {
+    const ds = tick(
+      { ...base, positions: base.positions.map((p) => (p.id === 'h-baurecht' ? { ...p, paidFromIn: { [Q_ACTIVE]: 'direct' as const } } : p.id === 'q-garage' ? { ...p, paidFromIn: { [Q_ACTIVE]: 'reserve' as const, [JAN]: 'reserve' as const } } : p)) },
+      'h-baurecht',
+      262,
+      'reserve',
+    );
+    return { ...ds, oneOffs: [{ id: 'o1', positionId: 'h-baurecht', period: Q_ACTIVE, amount: 12, label: 'Nachzahlung', paidFrom: 'direct' }] };
+  };
+  const withOneOff = (ds: Dataset): Dataset => ({ ...ds, oneOffs: [{ id: 'o1', positionId: 'h-baurecht', period: Q_ACTIVE, amount: 12, label: 'Nachzahlung' }] });
+
+  it('jeder Schlüssel (Position@Monat, Einmalzahlung@Monat) kommt je Monat genau einmal vor', () => {
+    const ds = mixed();
+    for (const m of MONTHS) {
+      const keys = monthItems(ds, m, Q_START).map((i) => i.key);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+  });
+
+  it('Vorrang: Einmalzahlung > Haken > Monat der Position > Standard – je genau ein Konto', () => {
+    const ds = mixed();
+    const pos = (id: string) => ds.positions.find((p) => p.id === id)!;
+    expect(paidFromOf(ds, pos('h-baurecht'), Q_ACTIVE)).toBe('reserve');
+    expect(paidFromOf(ds, pos('h-baurecht'), Q_ACTIVE, ds.oneOffs[0])).toBe('direct');
+    expect(paidFromOf(ds, pos('q-garage'), Q_ACTIVE)).toBe('reserve');
+    expect(paidFromOf(ds, pos('q-garage'), '2027-03')).toBeUndefined();
+    const dec = monthItems(ds, Q_ACTIVE, Q_START);
+    expect(dec.find((i) => i.key === `h-baurecht@${Q_ACTIVE}`)!.account).toBe('fixkostenkonto');
+    expect(dec.find((i) => i.key === `o1@${Q_ACTIVE}`)!.account).toBe('girokonto');
+    expect(dec.find((i) => i.key === `q-garage@${Q_ACTIVE}`)!.account).toBe('fixkostenkonto');
+  });
+
+  it('die Quelle verschiebt nur: Summe aller Posten je Monat und ② + Rücklage-Posten gleich wie ohne „Bezahlt aus“', () => {
+    const ds = mixed();
+    const ref = withOneOff(tick(base, 'h-baurecht', 262));
+    const total = (d: Dataset, m: string) => monthItems(d, m, Q_START).reduce((a, i) => a + Math.round(i.amount * 100), 0);
+    const s = quelleSettings('even');
+    for (const m of MONTHS) {
+      expect(total(ds, m)).toBe(total(ref, m));
+      const card = (d: Dataset) => monthCard(d, m, monthPlan(d, m, s, Q_START), Q_START, TODAY);
+      const sum = (d: Dataset) => {
+        const k = card(d);
+        return cents(k.direct.total) + monthItems(d, m, Q_START).filter((i) => i.account === 'fixkostenkonto' && i.kind === 'expense').reduce((a, i) => a + Math.round(i.amount * 100), 0);
+      };
+      expect(sum(ds)).toBe(sum(ref));
+    }
   });
 });
