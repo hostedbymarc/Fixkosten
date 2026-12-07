@@ -642,7 +642,7 @@ function InvestedSwitch({ period, free }: { period: Period; free: number }) {
         data-testid="invested-switch"
       >
         <span aria-hidden="true" className={`relative block h-6 w-10 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-check-open'}`}>
-          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+          <span className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
         </span>
       </button>
     </span>

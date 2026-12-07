@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, expect, setUpKonto, settled, test } from './fixtures';
+import { animationsDone, appSettled, expect, setUpKonto, settled, test, openPolsterFold, zeroReserve } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-stand-feld (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -98,8 +98,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const surplus = await centsOf(page.getByTestId('dein-monat-free-value'));
         const after = 1400000 + Math.min(surplus, 600000);
         // hero-donut: the month's Überschuss is distributed in „Dein Polster“
-        await tap(page.getByTestId('cushion-split-confirm'));
-        await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
+        // aufraeumen-2, K: „Verteilen“ with the Rücklage at 0 – only the Polster is booked
+        await zeroReserve(page);
+        await tap(page.getByTestId('verteilen-confirm'));
+        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'done');
         await closeSheet(page, 'polster-sheet');
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
         const before = await stored(page);
@@ -108,6 +110,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // „Aktueller Stand“ shows the Stand (start + the month), not the start value
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
+        await openPolsterFold(page);
         const goalField = page.getByTestId('polster-goal-input');
         const balanceField = page.getByTestId('polster-balance-input');
         await expect.poll(async () => cents(await balanceField.inputValue())).toBe(after);
@@ -134,6 +137,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat-chip')).toHaveCount(0);
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
+        await openPolsterFold(page);
         await expect(rows).toHaveCount(count);
         await expect(rows.first()).toContainText('Polster aufgefüllt');
 
