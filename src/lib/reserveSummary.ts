@@ -305,18 +305,19 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod, until 
   // nötig bis H: every open payment due up to H – those due this month always
   const needed = next.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
   const short = Math.max(0, needed - available - toSet);
-  // the salaries after this one, up to H: how many of them it takes to bring the rest
+  // the salaries after this one, up to H: how many of them it takes to bring the rest. What they bring is their ①
+  // straight from monthPlan (rounded up there, so it can be a cent above the rest), never a rest computed here.
   let later: ReserveSummary['later'] = null;
   let missing = short;
+  let got = 0;
   if (short > 0) {
-    let got = 0;
     let count = 0;
     for (const m of plan.months) {
       if (m.period <= salary || m.period > horizon) continue;
       got += cents(transferOf(ds, m.period, plan, start));
       count++;
       if (got >= short) {
-        later = { period: m.period, count, cents: short };
+        later = { period: m.period, count, cents: got };
         missing = 0;
         break;
       }
@@ -325,7 +326,8 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod, until 
   }
   const have = Math.min(available, needed);
   const fresh = Math.min(toSet, needed - have);
-  const rest = needed - have - fresh;
+  // the open part: the later salaries' ① up to the one that covers it (monthPlan's rates); without one, the rest
+  const rest = later ? got : needed - have - fresh;
   return {
     salaryPeriod: salary,
     toSet,
