@@ -1,14 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db } from '../../db/db';
-import { setPlanMode, setSaving, setSpielgeld } from '../../db/kontoActions';
+import { setPlanMode, setSaving } from '../../db/kontoActions';
 import { useKonto } from '../../db/useKonto';
-import { periodStartDate } from '../../lib/kontoBalance';
 import { amountToInput, currencySymbol, formatEUR, parseAmount } from '../../lib/format';
 import { t } from '../../lib/kontoTexts';
 import { planRows, type PlanRow } from '../../lib/monthCard';
 import { monthPlan, storedSavings, type BigPayment, type MonthPlan } from '../../lib/monthPlan';
 import { addPeriods, monthName, monthOf, periodLabel, shortMonthName, yearOf } from '../../lib/period';
-import { extraHint, haveState, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
+import { afterHorizon, extraHint, haveSplit, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
 import { salaryMonth, salaryName } from '../../lib/salaryMonth';
 import type { MonthStart } from '../../lib/activeMonth';
 import { useMonthStart } from '../../lib/useToday';
@@ -30,8 +29,6 @@ const shortDate = (d: string | null) => (d ? `${Number(d.slice(8, 10))}.${Number
 interface Props {
   ds: Dataset;
   active: Period;
-  /** opened from the pill: the Spielgeld is editable at once */
-  editSpielgeld?: boolean;
   /** right after the setup: the recommended plan becomes the plan (when none was chosen) */
   fromSetup?: boolean;
   /** kept for the callers; the rows of ③ do not jump (plan-drei-antworten) */
@@ -43,17 +40,18 @@ interface Props {
 /**
  * „Dein Plan“ (plan-drei-antworten): three answers only – ① how much to set aside from this salary for the irregular
  * payments, ② how much of the Rücklage is there and what it must still pay, ③ what is left after everything. Below:
- * „Wie wird angespart?“ (the mode and the editor of single payments). The Polster has its own screen and is not here.
+ * „Ansparen“ (the mode and the editor of single payments). The Polster has its own screen and is not here.
  * Every number: reserveSummary() over monthPlan() and the month cards; a tick in the month tab shows at once (the
  * data set is live).
  */
-export function DeinPlanSheet({ ds, active, editSpielgeld, fromSetup, onClose, returnFocusTo }: Props) {
+export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }: Props) {
   const { settings } = useKonto();
   const start = useMonthStart();
   const plan = useMonthPlan(ds, active);
   const rows = useMemo(() => planRows(ds, plan, start), [ds, plan, start]);
   const sum = useMemo(() => reserveSummary({ ds, plan, settings, start }), [ds, plan, settings, start]);
   const left = useMemo(() => leftMonths(ds, plan, start), [ds, plan, start]);
+  const after = useMemo(() => afterHorizon(ds, plan, sum, start), [ds, plan, sum, start]);
   // right after the setup: the recommendation is the plan (an existing choice stays)
   const adopted = useRef(false);
   useEffect(() => {
@@ -67,9 +65,9 @@ export function DeinPlanSheet({ ds, active, editSpielgeld, fromSetup, onClose, r
   return (
     <BottomSheet title={t('plan2.title')} subtitle={<span data-testid="plan-sub">{t('plan3.sub', { gehalt: salaryName(sum.salaryPeriod, start) })}</span>} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-4 pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
-        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} />
-        <HaveCard sum={sum} plan={plan} start={start} />
-        <LeftCard months={left} warn={warnLeft} spielgeld={plan.spielgeld} editSpielgeld={!!editSpielgeld} />
+        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} after={after} />
+        <HaveCard sum={sum} start={start} />
+        <LeftCard months={left} warn={warnLeft} />
         <HowSection ds={ds} active={active} plan={plan} rows={rows} />
       </div>
     </BottomSheet>
@@ -96,7 +94,7 @@ function Amount({ cents, sign = false, className = '', testId }: { cents: number
 }
 
 /** a fold opened by a 44 px row (tap, Enter, Space); `open` by default when asked */
-function Fold({ label, testId, defaultOpen = false, children }: { label: ReactNode; testId: string; defaultOpen?: boolean; children: ReactNode }) {
+function Fold({ label, testId, defaultOpen = false, chevron = true, children }: { label: ReactNode; testId: string; defaultOpen?: boolean; chevron?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
@@ -109,8 +107,8 @@ function Fold({ label, testId, defaultOpen = false, children }: { label: ReactNo
         className="focus-ring -mx-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-left text-[14px] font-medium text-accent-ink hover:bg-accent-soft"
         data-testid={`${testId}-toggle`}
       >
-        <span>{label}</span>
-        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        {chevron ? <span>{label}</span> : label}
+        {chevron && <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
       </button>
       {open && (
         <div id={id} data-testid={`${testId}-body`}>
@@ -122,7 +120,7 @@ function Fold({ label, testId, defaultOpen = false, children }: { label: ReactNo
 }
 
 /** ① ZUR SEITE LEGEN */
-function SetCard({ sum, start, warn, even }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean }) {
+function SetCard({ sum, start, warn, even, after }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; after: number | null }) {
   const monat = monthName(sum.horizon);
   const listed = sum.rows.reduce((a, r) => a + (r.amount ?? 0), 0);
   return (
@@ -152,12 +150,16 @@ function SetCard({ sum, start, warn, even }: { sum: ReserveSummary; start: Month
         <p className="num text-[14px] leading-snug text-ink-soft" data-testid="plan-set-state" data-covered="">
           {t('plan3.set.covered', { monat })}
         </p>
-      ) : (
-        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined}>
+      ) : sum.toSet > 0 ? (
+        // aufraeumen-1, A: why ① is this high and – when it differs – roughly what the salary after H needs
+        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-after={after ?? undefined}>
           {warn && <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
-          {t('plan3.set.missing', { monat, betrag: eur(sum.short) })}
+          <span>
+            {t('plan3.set.because', { monat })}
+            {after !== null && ` ${t('plan3.set.after', { betrag: formatEUR(after / 100) })}`}
+          </span>
         </p>
-      )}
+      ) : null}
       {sum.rows.length > 0 && (
         <Fold label={sum.rows.length === 1 ? t('plan3.set.what.one') : t('plan3.set.what', { n: sum.rows.length })} testId="plan-set-what">
           <ul className="num flex flex-col divide-y divide-line text-[14px]">
@@ -226,13 +228,10 @@ function HaveBar({ pct }: { pct: [number, number, number] }) {
 }
 
 /** ② SCHON VORHANDEN */
-function HaveCard({ sum, plan, start }: { sum: ReserveSummary; plan: MonthPlan; start: MonthStart }) {
+function HaveCard({ sum, start }: { sum: ReserveSummary; start: MonthStart }) {
   const [all, setAll] = useState(false);
-  const [have, fresh, open] = sum.bar.pct;
-  const state = haveState(sum, start).kind;
   const shown = all ? sum.next : sum.next.slice(0, 5);
-  const since = periodStartDate(plan.current.period, start);
-  const paidTotal = sum.paid.reduce((a, p) => a + p.actual, 0);
+  const split = haveSplit(sum, start);
   return (
     <section className={CARD} data-testid="plan-card-have" aria-labelledby="plan-card-have-label">
       <h3 id="plan-card-have-label" className={LABEL}>
@@ -244,36 +243,26 @@ function HaveCard({ sum, plan, start }: { sum: ReserveSummary; plan: MonthPlan; 
           {t('plan3.have.of', { betrag: eur(sum.needed) })}
         </span>
       </p>
-      {sum.needed > 0 && (
+      {split.kind === 'all' ? (
+        <p className="num flex items-start gap-1.5 text-[14px] leading-snug text-paid-ink" data-testid="plan-have-state" data-covered="" data-state="all">
+          <CheckIcon size={16} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {t('plan3.have.allThere', { monat: monthName(split.horizon) })}
+        </p>
+      ) : (
         <>
           <HaveBar pct={sum.bar.pct} />
-          <p className="num flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-soft" data-testid="plan-have-legend">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: 'rgb(var(--reserve-vorhanden))' }} aria-hidden="true" />
-              {t('plan3.have.legend.have', { prozent: have })}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <svg width="10" height="10" viewBox="0 0 10 10" className="rounded-[2px]" aria-hidden="true">
-                <rect width="10" height="10" style={{ fill: 'rgb(var(--reserve-neu-grund))' }} />
-                <path d="M-2 4 L4 -2 M0 10 L10 0 M6 12 L12 6" style={{ stroke: 'rgb(var(--reserve-neu-schraffur))', strokeWidth: 1.6 }} />
-              </svg>
-              {t('plan3.have.legend.new', { prozent: fresh })}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] border border-dashed" style={{ backgroundColor: 'rgb(var(--reserve-offen))', borderColor: 'rgb(var(--reserve-offen-rand))' }} aria-hidden="true" />
-              {t('plan3.have.legend.open', { prozent: open })}
-            </span>
+          {/* aufraeumen-1, B: one line instead of the legend and the sentence */}
+          <p className="num text-[13px] text-ink-soft" data-testid="plan-have-split" data-pct={split.parts.map((x) => x.pct).join(' ')}>
+            {split.parts
+              .map((x) => (x.label === null ? t('plan3.have.da', { prozent: x.pct }) : t('plan3.have.part', { prozent: x.pct, monat: x.label === 'later' ? t('plan3.have.laterWord') : x.label })))
+              .join(' · ')}
           </p>
+          {sum.missing > 0 && (
+            <p className="num flex items-start gap-1.5 text-[14px] leading-snug text-ink" data-testid="plan-have-state" data-state="miss">
+              {t('plan3.have.miss', { betrag: eur(sum.missing), monat: monthName(sum.horizon) })}
+            </p>
+          )}
         </>
-      )}
-      <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${sum.covered ? 'text-paid-ink' : 'text-ink'}`} data-testid="plan-have-state" data-covered={sum.covered || undefined} data-state={state}>
-        {sum.covered ? <CheckIcon size={16} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" /> : null}
-        {haveState(sum, start).text}
-      </p>
-      {sum.paid.length > 0 && (
-        <p className="num anim-row-in text-[13px] text-ink-soft" data-testid="plan-have-since" key={`since-${sum.paid.length}-${paidTotal}`}>
-          {t('plan3.have.since', { datum: `${since.getDate()}.${since.getMonth() + 1}.`, n: sum.paid.length, betrag: eur(paidTotal) })}
-        </p>
       )}
       {(sum.next.length > 0 || sum.paid.length > 0) && (
         <Fold label={t('plan3.have.next')} testId="plan-have-next">
@@ -319,7 +308,7 @@ function HaveCard({ sum, plan, start }: { sum: ReserveSummary; plan: MonthPlan; 
 }
 
 /** ③ ÜBRIG NACH ALLEM: the Überschuss of the month cards (this month and the two after it) */
-function LeftCard({ months, warn, spielgeld, editSpielgeld }: { months: LeftMonth[]; warn: boolean; spielgeld: number | null; editSpielgeld: boolean }) {
+function LeftCard({ months, warn }: { months: LeftMonth[]; warn: boolean }) {
   const now = months[0];
   return (
     <section className={CARD} data-testid="plan-card-left" aria-labelledby="plan-card-left-label">
@@ -354,84 +343,14 @@ function LeftCard({ months, warn, spielgeld, editSpielgeld }: { months: LeftMont
           ))}
         </ul>
       </Fold>
-      <SpielgeldEdit spielgeld={spielgeld} startEditing={editSpielgeld} />
     </section>
   );
 }
 
-/** „Dein Spielgeld“: tap the amount to edit (cents allowed); Enter or a tap outside saves, Esc cancels. */
-function SpielgeldEdit({ spielgeld, startEditing }: { spielgeld: number | null; startEditing: boolean }) {
-  const [editing, setEditing] = useState(startEditing);
-  const [text, setText] = useState(spielgeld === null ? '' : amountToInput(spielgeld));
-  const field = useRef<HTMLInputElement>(null);
-  // the sheet focuses its panel when it opens: the field takes the focus right after
-  useEffect(() => {
-    if (!editing) return;
-    const id = window.setTimeout(() => {
-      field.current?.focus();
-      field.current?.select();
-    }, 60);
-    return () => window.clearTimeout(id);
-  }, [editing]);
-  function commit() {
-    if (!editing) return;
-    setEditing(false);
-    const value = text.trim() === '' ? null : parseAmount(text);
-    if (text.trim() !== '' && (value === null || value < 0)) return;
-    void setSpielgeld(db, value);
-  }
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-edge bg-field px-4 py-2" data-testid="plan-spielgeld">
-      <span className="text-[15px] font-medium text-ink-soft">{t('plan2.spielgeld')}</span>
-      {editing ? (
-        <span className="flex items-center">
-          <span className="mr-1.5 text-[17px] text-ink-mute">{currencySymbol()}</span>
-          <AmountInput
-            ref={field}
-            value={text}
-            onChange={setText}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                commit();
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                e.stopPropagation();
-                setEditing(false);
-                setText(spielgeld === null ? '' : amountToInput(spielgeld));
-              }
-            }}
-            onBlur={commit}
-            enterKeyHint="done"
-            aria-label={t('plan2.spielgeld')}
-            placeholder="0"
-            size={Math.max(4, text.length + 1)}
-            className="num w-auto max-w-[10ch] bg-transparent text-right text-[19px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-ink-faint"
-            data-testid="plan-spielgeld-input"
-          />
-        </span>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setText(spielgeld === null ? '' : amountToInput(spielgeld));
-            setEditing(true);
-          }}
-          aria-label={`${t('plan2.spielgeld.edit')}: ${spielgeld === null ? '–' : money(spielgeld)}`}
-          className="focus-ring num -mr-2 h-11 rounded-xl px-2 text-[19px] font-semibold text-ink hover:bg-control"
-          data-testid="plan-spielgeld-amount"
-        >
-          {spielgeld === null ? '–' : money(spielgeld)}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /**
- * „Wie wird angespart? {Gleichmäßig|Bei Fälligkeit|Eigene}“, folded: two segments „Gleichmäßig · empfohlen“ / „Bei
- * Fälligkeit“ („Eigene“ only when payments were changed on their own), the explanation as ⓘ, and „Einzelne Zahlungen
- * anpassen ›“ – the editor of the single payments as before.
+ * aufraeumen-1, E: one row „Ansparen“ · „{Gleichmäßig|Bei Fälligkeit|Eigene} ›“. A tap folds the choice open below
+ * (no second heading): „Gleichmäßig · empfohlen“ / „Bei Fälligkeit“ („Eigene“ only when payments were changed on their
+ * own), the explanation as ⓘ, and „Einzelne Zahlungen anpassen ›“ – the editor of the single payments as before.
  */
 function HowSection({ ds, active, plan, rows }: { ds: Dataset; active: Period; plan: MonthPlan; rows: PlanRow[] }) {
   const [edit, setEdit] = useState(false);
@@ -441,40 +360,45 @@ function HowSection({ ds, active, plan, rows }: { ds: Dataset; active: Period; p
     { value: 'due' as const, label: t('plan2.mode.due'), note: null },
     ...(plan.mode === 'custom' ? [{ value: 'custom' as const, label: t('plan3.how.custom'), note: null }] : []),
   ];
+  const label = (
+    <>
+      <span className="text-ink">{t('plan3.how')}</span>
+      <span className="shrink-0" data-testid="plan-how-mode">
+        {current} ›
+      </span>
+    </>
+  );
   return (
     <section className="flex flex-col" data-testid="plan-mode">
-      <Fold label={t('plan3.how', { modus: current })} testId="plan-how">
+      <Fold label={label} chevron={false} testId="plan-how">
         <div className="flex flex-col gap-2 pt-1">
           <div className="flex items-center gap-1">
-            <p className="text-[15px] font-semibold text-ink" data-testid="plan-mode-title">
-              {t('plan2.mode')}
-            </p>
-            <InfoTip label={`Erklärung: ${t('plan2.mode')}`} title={t('plan2.mode')} className="-my-3 shrink-0" testId="plan-mode-info">
+            <div className={`grid flex-1 gap-1 rounded-2xl bg-control-track p-1 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label={t('plan3.how')}>
+              {options.map((o) => {
+                const on = plan.mode === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => o.value !== 'custom' && void setPlanMode(db, o.value)}
+                    className={`focus-ring flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-[15px] font-semibold ${on ? 'bg-control text-ink shadow-card' : 'text-ink-soft'}`}
+                    data-testid={`plan-mode-${o.value}`}
+                  >
+                    {o.label}
+                    {o.note && (
+                      <span className="text-[12px] font-semibold leading-4 text-accent-ink" data-testid={`plan-recommended-${o.value}`}>
+                        {o.note}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <InfoTip label={`Erklärung: ${t('plan3.how')}`} title={t('plan3.how')} className="shrink-0" testId="plan-mode-info">
               <p>{t(plan.mode === 'due' ? 'plan2.mode.due.info' : plan.mode === 'even' ? 'plan2.mode.even.info' : 'plan2.mode.custom.info')}</p>
             </InfoTip>
-          </div>
-          <div className={`grid gap-1 rounded-2xl bg-control-track p-1 ${options.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`} role="radiogroup" aria-label={t('plan2.mode')}>
-            {options.map((o) => {
-              const on = plan.mode === o.value;
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => o.value !== 'custom' && void setPlanMode(db, o.value)}
-                  className={`focus-ring flex min-h-12 flex-col items-center justify-center rounded-xl px-2 py-1.5 text-[15px] font-semibold ${on ? 'bg-control text-ink shadow-card' : 'text-ink-soft'}`}
-                  data-testid={`plan-mode-${o.value}`}
-                >
-                  {o.label}
-                  {o.note && (
-                    <span className="text-[12px] font-semibold leading-4 text-accent-ink" data-testid={`plan-recommended-${o.value}`}>
-                      {o.note}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
           </div>
           {plan.mode === 'custom' && (
             <span className="self-start rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent-ink" data-testid="plan-custom">

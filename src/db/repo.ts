@@ -117,6 +117,46 @@ export async function setPaidFrom(db: FixkostenDB, positionId: string, period: P
   });
 }
 
+/**
+ * aufraeumen-1, F: „Bezahlt aus“ with „Ab {Monat}“ – the position's standard source from `period` on. Earlier months
+ * never change: each of them without its own choice first gets the old standard as its own value (paidFromIn), then the
+ * position's account switches (Rücklage → Fixkostenkonto, Direkt → Girokonto). From `period` on there are no own
+ * values any more (position and ticks). A Vermögensaufbau position or one „nicht eingeplant“ keeps its account: then
+ * the choice holds for this month only, as with „Nur {Monat}“.
+ */
+export async function setPaidFromFrom(db: FixkostenDB, positionId: string, period: Period, paidFrom: PaidFrom): Promise<void> {
+  const position = await db.positions.get(positionId);
+  if (!position) throw new RepoError('Diese Position gibt es nicht mehr.');
+  const kind = (await db.categories.get(position.categoryId))?.kind ?? 'expense';
+  const base = position.account ?? defaultAccount(kind);
+  if (kind === 'savings' || base === 'spielgeld') return setPaidFrom(db, positionId, period, paidFrom);
+  await db.transaction('rw', db.positions, db.payments, db.changeLog, async () => {
+    const before = standardPaidFrom(base);
+    const months: Partial<Record<Period, PaidFrom>> = {};
+    for (const [p, v] of Object.entries(position.paidFromIn ?? {})) if (p < period && v) months[p] = v;
+    const payments = await db.payments.where('positionId').equals(positionId).toArray();
+    if (paidFrom !== before) {
+      const own = new Set(payments.filter((x) => x.paidFrom).map((x) => x.period));
+      const first = [position.history[0]?.validFrom, ...payments.map((x) => x.period), position.createdAt.slice(0, 7)].filter((p): p is Period => !!p).sort()[0] ?? period;
+      for (let p = first, n = 0; p < period && n < 600; p = addPeriods(p, 1), n++) if (months[p] === undefined && !own.has(p)) months[p] = before;
+    }
+    const account: Account = paidFrom === 'reserve' ? 'fixkostenkonto' : 'girokonto';
+    await db.positions.where('id').equals(positionId).modify((x) => {
+      if (Object.keys(months).length > 0) x.paidFromIn = months;
+      else delete x.paidFromIn;
+      x.account = account;
+    });
+    if (account !== base) await db.changeLog.add(log({ positionId, type: 'edited', from: { account: base }, to: { account } }));
+    await db.payments
+      .where('positionId')
+      .equals(positionId)
+      .filter((x) => x.period >= period && !!x.paidFrom)
+      .modify((x) => {
+        delete x.paidFrom;
+      });
+  });
+}
+
 /** rücklage-quelle-und-ring: „Bezahlt aus“ of a one-off; `null` = as the month of its position. */
 export async function setOneOffPaidFrom(db: FixkostenDB, id: string, paidFrom: PaidFrom | null): Promise<void> {
   await db.oneOffs.where('id').equals(id).modify((o) => {

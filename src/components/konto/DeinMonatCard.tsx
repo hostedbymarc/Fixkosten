@@ -26,7 +26,7 @@ import { AmountInput } from '../form';
 import { KontoSetup, useKontoEffects } from './KontoTile';
 import { FehlbetragSwatch, HeroDonut, segmentColor, segmentName } from './HeroDonut';
 import { SurplusChip } from './Polster';
-import { donut, pct1, ringAmounts, ringFigures, ringProgress, type Segment, type SegmentKey } from '../../lib/heroDonut';
+import { donut, pct1, ringAmounts, ringFigures, ringProgress, type RingFigures, type Segment, type SegmentKey } from '../../lib/heroDonut';
 import { quoteText, sparquote } from '../../lib/sparquote';
 import { InfoTip } from '../InfoTip';
 
@@ -238,7 +238,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       )}
 
       {/* monat-feinschliff-2: the bills of the month (a tap scrolls to the categories) */}
-      <BillsLine ds={ds} period={period} />
+      <BillsLine figures={rf} period={period} />
 
       {/* the one action of the month: the transfer (replaces the monthly check) */}
       {canConfirm && current.transfer > 0 && (
@@ -640,14 +640,14 @@ function ItemLine({ item, testId, target }: { item: CardItem; testId: string; ta
 }
 
 /**
- * „{x} von {n} Rechnungen bezahlt“ (a tap scrolls to the categories) or, when every bill is paid, a check,
- * „{Monat} erledigt“ and „Alle {n} Rechnungen bezahlt“ – after a line, under the Überschuss.
+ * „{x} von {n} bezahlt“ (a tap scrolls to the categories) or, when everything is paid, a check, „{Monat} erledigt“ and
+ * „Alle {n} bezahlt“ – after a line, under the Überschuss. aufraeumen-1, I: it counts what the ring's middle counts
+ * (bills + Vermögensaufbau from the net salary).
  */
-function BillsLine({ ds, period }: { ds: Dataset; period: Period }) {
-  const start = useMonthStart();
-  const figures = useMemo(() => monthFigures(ds, period, start), [ds, period, start]);
-  const allPaid = monthDone(figures);
-  const paid = figures.count - figures.openCount;
+function BillsLine({ figures: rf, period }: { figures: RingFigures; period: Period }) {
+  const figures = { count: rf.count };
+  const paid = rf.paidCount;
+  const allPaid = rf.count > 0 && rf.paidCount >= rf.count;
   return (
     <div className="mt-4 border-t border-edge pt-3" data-testid="dein-monat-bills" data-done={allPaid || undefined}>
       {allPaid ? (
@@ -671,7 +671,7 @@ function BillsLine({ ds, period }: { ds: Dataset; period: Period }) {
           className="focus-ring -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-xl px-2 text-left text-[15px] text-ink hover:bg-white/5"
           data-testid="dein-monat-bills-open"
         >
-          <span className="num">{figures.count === 0 ? t('bills.none') : t('bills.count.card', { x: paid, n: figures.count })}</span>
+          <span className="num">{figures.count === 0 ? t('bills.none') : t('bills.count', { x: paid, n: figures.count })}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
         </button>
       )}

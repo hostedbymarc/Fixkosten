@@ -18,7 +18,7 @@ import { monthPlan, type BigPayment, type MonthPlan } from './monthPlan';
 import { addPeriods, monthName } from './period';
 import { formatEUR } from './format';
 import { t } from './kontoTexts';
-import { plannedSalary, salaryName } from './salaryMonth';
+import { plannedSalary, salaryMonth, salaryName } from './salaryMonth';
 import type { KontoSettings } from '../db/settings';
 import type { Dataset, Period } from './types';
 
@@ -173,13 +173,37 @@ export function extraHint(p: PaidPayment, start: MonthStart): string {
 }
 
 /** ② the state line: „Bis {H} gedeckt, € X Vorsprung.“ · „Danach bis {H} alles gedeckt.“ · „€ X kommen mit dem {Monat}-Gehalt.“ · „− € X fehlen bis {H}.“ */
-export function haveState(sum: ReserveSummary, start: MonthStart): { kind: 'ahead' | 'ok' | 'later' | 'miss'; text: string } {
-  const monat = monthName(sum.horizon);
-  const eur = (c: number) => formatEUR(c / 100, { fixed: true });
-  if (sum.lead !== null) return { kind: 'ahead', text: t('plan3.have.ahead', { monat, betrag: eur(sum.lead) }) };
-  if (sum.covered) return { kind: 'ok', text: t('plan3.have.ok', { monat }) };
-  if (sum.later) return { kind: 'later', text: t(sum.later.count === 1 ? 'plan3.have.later' : 'plan3.have.laterMore', { betrag: eur(sum.later.cents), gehalt: salaryName(sum.later.period, start) }) };
-  return { kind: 'miss', text: t('plan3.have.miss', { betrag: eur(sum.missing), monat }) };
+/**
+ * aufraeumen-1, A: „Wegen {H}. Danach ca. € Y.“ – Y = ① of the first salary after H (monthPlan), in whole euros (cents
+ * of it, rounded). null: no salary after H, or Y is today's ① (in whole euros).
+ */
+export function afterHorizon(ds: Dataset, plan: MonthPlan, sum: ReserveSummary, start: MonthStart): number | null {
+  const next = plan.months.find((m) => m.period > sum.horizon);
+  if (!next) return null;
+  const y = Math.round(cents(transferOf(ds, next.period, plan, start)) / 100);
+  return y === Math.round(sum.toSet / 100) ? null : y * 100;
+}
+
+/** One part of the line of ②: whole percent and its label (null: „da“). */
+export interface SplitPart {
+  key: 'have' | 'fresh' | 'open';
+  pct: number;
+  /** the month of the salary; 'later' when the rest needs more than the next salary */
+  label: string | 'later' | null;
+}
+
+/**
+ * aufraeumen-1, B: the one line of ② – „{a} % da · {b} % {Monat dieses Gehalts} · {c} % {Monat nächstes Gehalt|später}“
+ * (the bar's percent: largest remainder, Σ 100; parts of 0 % left out, „da“ always shown). vorhanden ≥ nötig: 'all'.
+ */
+export function haveSplit(sum: ReserveSummary, start: MonthStart): { kind: 'all'; horizon: Period } | { kind: 'split'; parts: SplitPart[] } {
+  if (sum.lead !== null) return { kind: 'all', horizon: sum.horizon };
+  const [a, b, c] = sum.bar.pct;
+  const month = (p: Period) => monthName(salaryMonth(p, start));
+  const parts: SplitPart[] = [{ key: 'have', pct: a, label: null }];
+  if (b > 0) parts.push({ key: 'fresh', pct: b, label: month(sum.salaryPeriod) });
+  if (c > 0) parts.push({ key: 'open', pct: c, label: sum.later && sum.later.count === 1 ? month(sum.later.period) : 'later' });
+  return { kind: 'split', parts };
 }
 
 export interface SummaryInput {

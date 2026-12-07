@@ -6,7 +6,7 @@ import { goldenDataset, goldenSettings, P2, P3 } from '../../tests/fixtures/gold
 import { monthCard } from './monthCard';
 import { monthPlan } from './monthPlan';
 import { addPeriods } from './period';
-import { extraHint, haveState, leftMonths, reserveSummary } from './reserveSummary';
+import { extraHint, haveSplit, leftMonths, reserveSummary } from './reserveSummary';
 import { t } from './kontoTexts';
 import { salaryName } from './salaryMonth';
 import type { PlanMode } from '../db/settings';
@@ -265,7 +265,6 @@ describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
     const plan = monthPlan(ds, ACTIVE, s, 25);
     return { plan, sum: reserveSummary({ ds, plan, settings: s, start: 25 }) };
   };
-  const text = (s: string) => s.replace(/ /g, ' ');
 
   it('Fall 1: Baurechtszins (Dezember, offen) zählt zu „nötig“ – bis Februar € 2.257,00', () => {
     const { sum } = at(142);
@@ -289,13 +288,20 @@ describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
     }
   });
 
-  it('H: nächste Zahlung ≥ ① (Steuerberater, Februar); € 1.629,41 da → „€ 627,59 kommen mit dem Jänner-Gehalt.“', () => {
+  it('H: nächste Zahlung ≥ ① (Steuerberater, Februar); € 1.629,41 da → „44 % da · 28 % Dezember · 28 % Jänner“', () => {
     const { sum } = at(142);
     expect(sum.toSet).toBe(62760);
     expect(sum.available + sum.toSet).toBe(162941);
     expect([sum.short, sum.missing, sum.covered]).toEqual([62759, 0, false]);
     expect(sum.later).toEqual({ period: '2027-02', count: 1, cents: 62759 });
-    expect(text(haveState(sum, 25).text)).toBe('€ 627,59 kommen mit dem Jänner-Gehalt.');
+    expect(haveSplit(sum, 25)).toEqual({
+      kind: 'split',
+      parts: [
+        { key: 'have', pct: 44, label: null },
+        { key: 'fresh', pct: 28, label: 'Dezember' },
+        { key: 'open', pct: 28, label: 'Jänner' },
+      ],
+    });
   });
 
   it('① „Wofür?“: jede Zahlung der Rate mit ihrem Anteil, Σ Anteile = ①', () => {
@@ -320,11 +326,12 @@ describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
     }
   });
 
-  it('vorhanden ≥ nötig: „Bis Februar gedeckt, € X Vorsprung.“', () => {
+  it('vorhanden ≥ nötig: nur „✓ Bis Februar alles da“', () => {
     const { sum } = at(5000);
     expect(sum.lead).toBe(sum.available - sum.needed);
     expect(sum.bar.pct).toEqual([100, 0, 0]);
     expect(sum.lead).toBe(360281);
-    expect(text(haveState(sum, 25).text)).toBe('Bis Februar gedeckt, € 3.602,81 Vorsprung.');
+    expect(haveSplit(sum, 25)).toEqual({ kind: 'all', horizon: '2027-02' });
+    expect(t('plan3.have.allThere', { monat: 'Februar' })).toBe('Bis Februar alles da');
   });
 });

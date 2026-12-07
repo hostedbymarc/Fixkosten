@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, settled, setUpKonto, test } from './fixtures';
+import { appSettled, expect, settled, setUpKonto, test, setSpielgeldSetting } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // alle-monate-gleich (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -204,16 +204,7 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     await tap(page.getByTestId('dein-monat-split-toggle'));
     const unplanned = page.getByTestId('dein-monat-unplanned-value');
     const spent = (await unplanned.count()) > 0 ? await centsOf(unplanned) : 0;
-    await tap(page.getByTestId('next-salary'));
-    await expect(page.getByTestId('bottom-sheet')).not.toHaveAttribute('data-animating', '');
-    await tap(page.getByTestId('plan-spielgeld-amount'));
-    const input = page.getByTestId('plan-spielgeld-input');
-    await expect(input).toBeFocused();
-    await page.keyboard.press('ControlOrMeta+a');
-    await page.keyboard.type('300');
-    await page.keyboard.press('Enter');
-    await expect(input).toHaveCount(0);
-    await closePlan(page);
+    await setSpielgeldSetting(page, '300');
     const booked = Math.max(30000, spent);
     await expect.poll(() => centsOf(page.getByTestId('dein-monat-unplanned-value'))).toBe(booked);
     expect(await centsOf(page.getByTestId('dein-monat-free-value'))).toBe(without - (booked - spent));

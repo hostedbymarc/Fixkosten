@@ -169,6 +169,7 @@ export function HeroDonut({
       data-segments={donut.arcs.map((a) => a.key).join(' ')}
       data-view={shown}
       data-size={Math.round(px)}
+      data-count={progress.count}
     >
       <div ref={box} className="relative aspect-square w-full">
         <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={ariaLabel(donut)} data-testid="hero-donut-svg">
@@ -326,9 +327,6 @@ export function HeroDonut({
           <span key={v} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: shown === v ? 'var(--donut-dot-on)' : 'var(--donut-dot-off)' }} data-active={shown === v || undefined} />
         ))}
       </div>
-      <p className="mt-1.5 text-center text-[12px] leading-4 text-ink-mute" data-testid="hero-donut-basis">
-        {t('donut.basis')}
-      </p>
     </div>
   );
 }

@@ -23,7 +23,6 @@ export function PlanHost({ ds, active, onJump }: { ds: Dataset; active: Period; 
     <DeinPlanSheet
       ds={ds}
       active={active}
-      editSpielgeld={open.editSpielgeld}
       fromSetup={open.fromSetup}
       returnFocusTo={open.returnFocusTo}
       onJump={(p) => {

@@ -480,3 +480,23 @@ export async function setUpKonto(page: Page, balance = '10000') {
   }).toPass({ intervals: [200, 500], timeout: 10000 });
   await expect(page.getByTestId('dein-monat')).not.toHaveAttribute('data-state', 'setup');
 }
+
+/**
+ * aufraeumen-1, D: the Spielgeld lives in the settings only („Spielgeld pro Monat“) – „Dein Plan“ has no field for it
+ * any more. Closes „Dein Plan“ if open, sets the amount there ('' = off) and comes back to the screen it came from.
+ */
+export async function setSpielgeldSetting(page: Page, amount: string) {
+  if ((await page.getByTestId('plan-sheet').count()) > 0) await closePlan(page);
+  const back = await page.evaluate(() => location.hash || '#/');
+  await page.evaluate(() => {
+    location.hash = '#/einstellungen';
+  });
+  const field = page.getByTestId('konto-spielgeld');
+  await field.scrollIntoViewIfNeeded();
+  await field.fill(amount);
+  await settled(page);
+  await page.evaluate((hash) => {
+    location.hash = hash;
+  }, back);
+  await appSettled(page);
+}

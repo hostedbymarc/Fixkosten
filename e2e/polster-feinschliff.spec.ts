@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, FIXTURE, setUpKonto, settled, test, TODAY, animationsDone } from './fixtures';
+import { appSettled, closePlan, expect, FIXTURE, setUpKonto, settled, test, TODAY, animationsDone, setSpielgeldSetting } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-feinschliff (data like yours, rebuilt, plus an invented „Xmas“ of € 400 every December from the salary;
@@ -347,11 +347,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // 6 „Spielgeld für Dezember“ only: January keeps its Spielgeld (the Spielgeld is set in „Dein Plan“ of November)
         await tap(page.getByRole('button', { name: 'Vorheriger Monat' }));
         await expect(month).toHaveAttribute('data-when', 'active');
-        await tap(page.getByTestId('next-salary'));
-        await sheetOpen(page, 'plan-sheet');
-        await tap(page.getByTestId('plan-spielgeld-amount'));
-        await enter(page.getByTestId('plan-spielgeld-input'), '300');
-        await closePlan(page);
+        await setSpielgeldSetting(page, '300');
         await tap(page.getByRole('button', { name: 'Nächster Monat' }));
         await expect(month).toHaveAttribute('data-period', '2026-12');
         await expect(page.getByTestId('dein-monat-unplanned-value')).toContainText('€ 300');

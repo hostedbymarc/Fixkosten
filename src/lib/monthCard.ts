@@ -109,13 +109,14 @@ export function transferOf(ds: Dataset, period: Period, plan: MonthPlan, start: 
   const active = plan.current.period;
   // rücklage-quelle-und-ring: „Rücklage +€ X“ of the month is part of its ①
   const pulled = cents(plan.pulled?.(period) ?? 0);
+  // aufraeumen-1 F: a confirmed transfer is ① of its month (Ist), the active one too; never planned again.
+  // Open months stay the plan; the later salaries already plan from the pot with this transfer.
+  const check = period <= active ? plan.checks.find((c) => c.period === period && c.deposited) : undefined;
+  if (check?.amount !== undefined) return euros(cents(check.amount) + pulled);
   if (period === active) return euros(cents(plan.current.transfer) + pulled);
   if (period > active) {
     const month = plan.months.find((m) => m.period === period);
     if (month) return month.transfer;
-  } else {
-    const check = plan.checks.find((c) => c.period === period && c.deposited);
-    if (check?.amount !== undefined) return euros(cents(check.amount) + pulled);
   }
   return euros(accountBills(ds, period, start).reduce((a, i) => a + cents(i.amount), 0));
 }

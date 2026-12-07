@@ -150,10 +150,10 @@
 | Dein Monat | `month.next` | {gehalt} · {wann} | 2 |
 | Dein Monat | `month.next.plan` | Plan ansehen | 2 |
 | Dein Monat | `month.deviation` | in diesem Monat {x} statt {y} | 6 |
-| undefined | `source.label` | Bezahlt aus | 2 |
-| undefined | `source.salary` | Gehalt | 1 |
-| undefined | `source.other` | Andere Quelle | 2 |
-| undefined | `source.info` | Andere Quelle zählt nicht gegen dein Spielgeld. | 7 |
+| Bearbeiten-Dialog: Quelle | `source.label` | Bezahlt aus | 2 |
+| Bearbeiten-Dialog: Quelle | `source.salary` | Gehalt | 1 |
+| Bearbeiten-Dialog: Quelle | `source.other` | Andere Quelle | 2 |
+| Bearbeiten-Dialog: Quelle | `source.info` | Andere Quelle zählt nicht gegen dein Spielgeld. | 7 |
 | Dein Monat | `month.confirm.account` | {betrag} aufs Fixkostenkonto überwiesen | 4 |
 | Dein Monat | `month.confirm.aside` | {betrag} zur Seite gelegt | 4 |
 | Dein Monat | `month.done.account` | Überwiesen. Erledigt am {datum}. | 1 · 3 |
@@ -163,9 +163,8 @@
 | Dein Monat | `month.plan` | Dein Plan öffnen | 3 |
 | Rechnungen-Zeile | `bills.title` | Rechnungen {monat} | 2 |
 | Rechnungen-Zeile | `bills.count` | {x} von {n} bezahlt | 4 |
-| Rechnungen-Zeile | `bills.count.card` | {x} von {n} Rechnungen bezahlt | 5 |
-| Rechnungen-Zeile | `bills.done.sub` | Alle {n} Rechnungen bezahlt | 4 |
-| Rechnungen-Zeile | `bills.done.sub.one` | Die Rechnung ist bezahlt | 4 |
+| Rechnungen-Zeile | `bills.done.sub` | Alle {n} bezahlt | 3 |
+| Rechnungen-Zeile | `bills.done.sub.one` | Alles bezahlt | 2 |
 | Rechnungen-Zeile | `bills.done` | {monat} erledigt | 2 |
 | Rechnungen-Zeile | `bills.none` | Nichts fällig | 2 |
 | Nächster großer Monat | `big.title` | Nächster großer Monat | 3 |
@@ -261,7 +260,6 @@
 | Hero-Ring | `donut.tap.amounts` | Tippen zeigt die Beträge. | 4 |
 | Hero-Ring | `donut.tap.percent` | Tippen zeigt den Anteil. | 4 |
 | Hero-Ring | `donut.sum` | Summe = dein Gehalt | 3 |
-| Hero-Ring | `donut.basis` | Rechnungen + Vermögensaufbau | 2 |
 | Hero-Ring | `donut.planned` | geplant | 1 |
 | Hero-Ring | `donut.wealthOf` | davon {betrag} | 2 |
 | Hero-Ring | `donut.aria.planned` | {summe} geplant, davon {va} Vermögensaufbau. | 5 |
@@ -281,13 +279,13 @@
 | Polster | `cushion.after.full` | Danach ist dein Polster voll: 100 %. | 6 |
 | Polster | `cushion.split.paid` | {betrag} eingezahlt | 2 |
 | Polster | `cushion.split.otherAmount` | Anderen Betrag | 2 |
-| undefined | `sparquote.line` | Sparquote {monat} {q1} % | 3 |
-| undefined | `sparquote.more` | mit Polster und Investiert {q2} % | 5 |
-| undefined | `sparquote.info.title` | Sparquote | 1 |
-| undefined | `sparquote.info` | Vermögensaufbau plus, was du aus dem Gehalt in den Polster legst und investierst. | 13 |
-| undefined | `invested.confirm` | {betrag} investiert | 2 |
-| undefined | `invested.other` | Anderer Betrag | 2 |
-| undefined | `invested.toast` | Investiert: {betrag} | 2 |
+| Sparquote | `sparquote.line` | Sparquote {monat} {q1} % | 3 |
+| Sparquote | `sparquote.more` | mit Polster und Investiert {q2} % | 5 |
+| Sparquote | `sparquote.info.title` | Sparquote | 1 |
+| Sparquote | `sparquote.info` | Vermögensaufbau plus, was du aus dem Gehalt in den Polster legst und investierst. | 13 |
+| Investiert | `invested.confirm` | {betrag} investiert | 2 |
+| Investiert | `invested.other` | Anderer Betrag | 2 |
+| Investiert | `invested.toast` | Investiert: {betrag} | 2 |
 | Polster | `cushion.move.fromSalary` | Vom Gehalt | 2 |
 | Polster | `cushion.move.fromSalary.info` | Aus, wenn das Geld nicht vom Gehalt kommt. | 8 |
 | Polster | `cushion.history.notFromSalary` | nicht vom Gehalt | 3 |
@@ -316,7 +314,6 @@
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.direct` | Direkt | 1 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.effect.reserve` | Rücklage {vorher} → {nachher} | 3 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.effect.direct` | {monat} übrig {vorher} → {nachher} | 4 |
-| Betrag für {Monat}: Bezahlt aus | `paidFrom.note` | Nur für diesen Monat. Standard: {standard}. | 4 · 2 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.off.direct` | ✓ direkt bezahlt · abweichend | 3 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.off.reserve` | ✓ aus der Rücklage · abweichend | 4 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.plan.direct` | Direkt geplant · abweichend | 3 |
@@ -334,54 +331,51 @@
 | Dein Monat | `month.list.spielgeld` | Spielgeld für {monat} | 3 |
 | Einstellungen | `settings.cushion` | Polster | 1 |
 | Sheet „Dein Plan“ | `plan2.title` | Dein Plan | 2 |
-| undefined | `plan3.sub` | Für unregelmäßige Zahlungen. Ab {gehalt}. | 3 · 2 |
-| undefined | `plan3.set` | Zur Seite legen | 3 |
-| undefined | `plan3.set.from` | vom {gehalt} | 2 |
-| undefined | `plan3.set.covered` | Damit sind alle Zahlungen bis {monat} gedeckt. | 7 |
-| undefined | `plan3.set.missing` | Bis {monat} fehlen noch {betrag}. | 5 |
-| undefined | `plan3.set.zero` | Diesen Monat nichts zur Seite legen | 6 |
-| undefined | `plan3.set.what` | Wofür? {n} Zahlungen | 1 · 2 |
-| undefined | `plan3.set.what.one` | Wofür? 1 Zahlung | 1 · 2 |
-| undefined | `plan3.row.due` | fällig {datum} | 2 |
-| undefined | `plan3.row.dueMonth` | fällig im {monat} | 3 |
-| undefined | `plan3.row.rate` | Rate {k} von {m} | 4 |
-| undefined | `plan3.row.last` | letzte Rate | 2 |
-| undefined | `plan3.row.even` | gleichmäßig angespart | 2 |
-| undefined | `plan3.row.extra` | {betrag} mehr, wegen {zahlung} | 4 |
-| undefined | `plan3.row.round` | Aufgerundet | 1 |
-| undefined | `plan3.row.sum` | Summe | 1 |
-| undefined | `plan3.row.evenSum` | Gleichmäßig pro Monat | 3 |
-| undefined | `plan3.row.monthly` | Monatliche Rechnungen | 2 |
-| undefined | `plan3.have` | Schon vorhanden | 2 |
-| undefined | `plan3.have.of` | von {betrag} nötig | 3 |
-| undefined | `plan3.have.legend.have` | vorhanden {prozent} % | 2 |
-| undefined | `plan3.have.legend.new` | dieses Gehalt {prozent} % | 3 |
-| undefined | `plan3.have.legend.open` | noch offen {prozent} % | 3 |
-| undefined | `plan3.have.ok` | Danach bis {monat} alles gedeckt. | 5 |
-| undefined | `plan3.have.ahead` | Bis {monat} gedeckt, {betrag} Vorsprung. | 5 |
-| undefined | `plan3.have.later` | {betrag} kommen mit dem {gehalt}. | 5 |
-| undefined | `plan3.have.laterMore` | {betrag} kommen bis zum {gehalt}. | 5 |
-| undefined | `plan3.have.miss` | − {betrag} fehlen bis {monat}. | 4 |
-| undefined | `plan3.have.since` | Seit {datum}: {n} bezahlt · {betrag} | 5 |
-| undefined | `plan3.have.next` | Als Nächstes fällig | 3 |
-| undefined | `plan3.have.all` | Alle anzeigen › | 2 |
-| undefined | `plan3.have.less` | Weniger anzeigen | 2 |
-| undefined | `plan3.have.saved` | {betrag} angespart | 2 |
-| undefined | `plan3.have.paid` | bezahlt | 1 |
-| undefined | `plan3.have.extra.salary` | + {betrag} teurer · aus dem {gehalt} | 5 |
-| undefined | `plan3.have.extra.spread` | + {betrag} teurer · verteilt auf {n} Gehälter | 6 |
-| undefined | `plan3.have.extra.pot` | + {betrag} teurer · aus der Rücklage bezahlt | 6 |
-| undefined | `plan3.left` | Übrig nach allem | 3 |
-| undefined | `plan3.left.text` | Nach Fixkosten, Rücklage, Vermögensaufbau und Spielgeld. | 6 |
-| undefined | `plan3.left.months` | Nächste Monate | 2 |
-| undefined | `plan3.left.salary` | Gehalt {betrag} · {art} | 3 |
-| undefined | `plan3.left.entered` | eingetragen | 1 |
-| undefined | `plan3.left.planned` | geplant | 1 |
-| undefined | `plan3.left.cushion` | aus dem Polster | 3 |
-| undefined | `plan3.how` | Wie wird angespart? {modus} | 3 · 1 |
-| undefined | `plan3.how.recommended` | empfohlen | 1 |
-| undefined | `plan3.how.custom` | Eigene | 1 |
-| undefined | `plan3.how.edit` | Einzelne Zahlungen anpassen › | 3 |
+| Sheet „Dein Plan“ | `plan3.sub` | Für unregelmäßige Zahlungen. Ab {gehalt}. | 3 · 2 |
+| Sheet „Dein Plan“ | `plan3.set` | Zur Seite legen | 3 |
+| Sheet „Dein Plan“ | `plan3.set.from` | vom {gehalt} | 2 |
+| Sheet „Dein Plan“ | `plan3.set.covered` | Damit sind alle Zahlungen bis {monat} gedeckt. | 7 |
+| Sheet „Dein Plan“ | `plan3.set.because` | Wegen {monat}. | 2 |
+| Sheet „Dein Plan“ | `plan3.set.after` | Danach ca. {betrag}. | 2 · 1 |
+| Sheet „Dein Plan“ | `plan3.set.zero` | Diesen Monat nichts zur Seite legen | 6 |
+| Sheet „Dein Plan“ | `plan3.set.what` | Wofür? {n} Zahlungen | 1 · 2 |
+| Sheet „Dein Plan“ | `plan3.set.what.one` | Wofür? 1 Zahlung | 1 · 2 |
+| Sheet „Dein Plan“ | `plan3.row.due` | fällig {datum} | 2 |
+| Sheet „Dein Plan“ | `plan3.row.dueMonth` | fällig im {monat} | 3 |
+| Sheet „Dein Plan“ | `plan3.row.rate` | Rate {k} von {m} | 4 |
+| Sheet „Dein Plan“ | `plan3.row.last` | letzte Rate | 2 |
+| Sheet „Dein Plan“ | `plan3.row.even` | gleichmäßig angespart | 2 |
+| Sheet „Dein Plan“ | `plan3.row.extra` | {betrag} mehr, wegen {zahlung} | 4 |
+| Sheet „Dein Plan“ | `plan3.row.round` | Aufgerundet | 1 |
+| Sheet „Dein Plan“ | `plan3.row.sum` | Summe | 1 |
+| Sheet „Dein Plan“ | `plan3.row.evenSum` | Gleichmäßig pro Monat | 3 |
+| Sheet „Dein Plan“ | `plan3.row.monthly` | Monatliche Rechnungen | 2 |
+| Sheet „Dein Plan“ | `plan3.have` | Schon vorhanden | 2 |
+| Sheet „Dein Plan“ | `plan3.have.of` | von {betrag} nötig | 3 |
+| Sheet „Dein Plan“ | `plan3.have.da` | {prozent} % da | 2 |
+| Sheet „Dein Plan“ | `plan3.have.part` | {prozent} % {monat} | 2 |
+| Sheet „Dein Plan“ | `plan3.have.laterWord` | später | 1 |
+| Sheet „Dein Plan“ | `plan3.have.allThere` | Bis {monat} alles da | 4 |
+| Sheet „Dein Plan“ | `plan3.have.miss` | − {betrag} fehlen bis {monat}. | 4 |
+| Sheet „Dein Plan“ | `plan3.have.next` | Als Nächstes fällig | 3 |
+| Sheet „Dein Plan“ | `plan3.have.all` | Alle anzeigen › | 2 |
+| Sheet „Dein Plan“ | `plan3.have.less` | Weniger anzeigen | 2 |
+| Sheet „Dein Plan“ | `plan3.have.saved` | {betrag} angespart | 2 |
+| Sheet „Dein Plan“ | `plan3.have.paid` | bezahlt | 1 |
+| Sheet „Dein Plan“ | `plan3.have.extra.salary` | + {betrag} teurer · aus dem {gehalt} | 5 |
+| Sheet „Dein Plan“ | `plan3.have.extra.spread` | + {betrag} teurer · verteilt auf {n} Gehälter | 6 |
+| Sheet „Dein Plan“ | `plan3.have.extra.pot` | + {betrag} teurer · aus der Rücklage bezahlt | 6 |
+| Sheet „Dein Plan“ | `plan3.left` | Übrig nach allem | 3 |
+| Sheet „Dein Plan“ | `plan3.left.text` | Nach Fixkosten, Rücklage, Vermögensaufbau und Spielgeld. | 6 |
+| Sheet „Dein Plan“ | `plan3.left.months` | Nächste Monate | 2 |
+| Sheet „Dein Plan“ | `plan3.left.salary` | Gehalt {betrag} · {art} | 3 |
+| Sheet „Dein Plan“ | `plan3.left.entered` | eingetragen | 1 |
+| Sheet „Dein Plan“ | `plan3.left.planned` | geplant | 1 |
+| Sheet „Dein Plan“ | `plan3.left.cushion` | aus dem Polster | 3 |
+| Sheet „Dein Plan“ | `plan3.how` | Ansparen | 1 |
+| Sheet „Dein Plan“ | `plan3.how.recommended` | empfohlen | 1 |
+| Sheet „Dein Plan“ | `plan3.how.custom` | Eigene | 1 |
+| Sheet „Dein Plan“ | `plan3.how.edit` | Einzelne Zahlungen anpassen › | 3 |
 | Sheet „Dein Plan“ | `plan2.ok` | Passt so. Dein Spielgeld bleibt jeden Monat übrig. | 2 · 6 |
 | Sheet „Dein Plan“ | `plan2.save` | Passt, wenn du ansparst. | 4 |
 | Sheet „Dein Plan“ | `plan2.proposal` | Spar ab {monat} {betrag} im Monat für {zahlung} an. | 9 |
@@ -403,9 +397,6 @@
 | Sheet „Dein Plan“ | `plan2.cushion.box.text` | wenn dein {gehalt} mindestens {betrag} ist. | 6 |
 | Sheet „Dein Plan“ | `plan2.none` | Leg dein Spielgeld fest. Dann prüft Erbse deinen Plan. | 4 · 5 |
 | Sheet „Dein Plan“ | `plan2.noSalary` | Trag dein Gehalt ein. Dann rechnet Erbse deinen Plan. | 4 · 5 |
-| Sheet „Dein Plan“ | `plan2.spielgeld` | Dein Spielgeld | 2 |
-| Sheet „Dein Plan“ | `plan2.spielgeld.edit` | Spielgeld ändern | 2 |
-| Sheet „Dein Plan“ | `plan2.mode` | Wie zahlst du große Zahlungen? | 5 |
 | Sheet „Dein Plan“ | `plan2.mode.due` | Bei Fälligkeit | 2 |
 | Sheet „Dein Plan“ | `plan2.mode.even` | Gleichmäßig | 1 |
 | Sheet „Dein Plan“ | `plan2.mode.due.info` | Jede große Zahlung überweist du im Monat, in dem sie fällig ist. | 12 |

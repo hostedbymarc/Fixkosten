@@ -81,7 +81,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           return v;
         };
         const start = { ...(await legend()), ...(await planValues()) };
-        expect(start.left).toBe(424851);
+        // aufraeumen-1 F: ① Dezember = bestätigte 859,81 (Ist) → Übrig 3.508,70
+        expect(start.left).toBe(350870);
         expect(start.needed).toBe(225700);
 
         // ── Punkt 6: „Nächster großer Monat“ Februar € 1.946,00 – with the planned salaries, not red
@@ -93,7 +94,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(big.getByTestId('big-month-status')).toHaveText('Kommt mit dem Jänner-Gehalt');
 
         // ── Punkt 4/5: the ring of December: bills + Vermögensaufbau; a segment by tap
-        await expect(donut.getByTestId('hero-donut-basis')).toHaveText('Rechnungen + Vermögensaufbau');
+        await expect(donut.getByTestId('hero-donut-basis')).toHaveCount(0);
         await shot(page, `${tag}-hero-dezember`, card);
         const hits = donut.getByTestId('hero-donut-hit');
         const first = hits.first();
@@ -133,11 +134,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(field.getByRole('radiogroup')).toBeVisible();
         await expect(page.getByTestId('paid-from-reserve')).toHaveAttribute('aria-checked', 'true');
         for (const id of ['paid-from-reserve', 'paid-from-direct']) expect((await page.getByTestId(id).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-        await expect(page.getByTestId('paid-from-note')).toHaveText('Nur für diesen Monat. Standard: Rücklage.');
+        // aufraeumen-1, G: no note; the effect line only once the choice differs
+        await expect(page.getByTestId('paid-from-note')).toHaveCount(0);
+        await expect(page.getByTestId('paid-from-effect')).toHaveCount(0);
         await shot(page, `${tag}-bearbeiten-vorher`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('paid-from-direct'));
         await expect(page.getByTestId('paid-from-direct')).toHaveAttribute('aria-checked', 'true');
-        await expect(page.getByTestId('paid-from-effect')).toHaveText(/^Dezember übrig €\s4\.248,51 → €\s3\.986,51$/);
+        await expect(page.getByTestId('paid-from-effect')).toHaveText(/^Dezember übrig €\s3\.508,70 → €\s3\.246,70$/);
         await shot(page, `${tag}-bearbeiten`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('amount-save'));
         await expect(page.getByTestId('amount-sheet')).toHaveCount(0);
@@ -176,7 +179,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'polster-sheet');
         const pulled = { ...(await legend()), ...(await planValues()) };
         expect(pulled.set).toBe(0);
-        expect(pulled.left).toBe(299332);
+        expect(pulled.left).toBe(225351);
         expect(pulled.have).toBe(225700);
         await tap(card.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'polster-sheet');

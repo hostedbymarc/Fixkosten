@@ -89,7 +89,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await openPlan(page, tap);
         const sheet = page.getByTestId('plan-sheet');
         await expect(page.getByTestId('plan-sub')).toHaveText(/^Für unregelmäßige Zahlungen\. Ab \S+-Gehalt\.$/);
-        // exactly three cards, in this order, then „Wie wird angespart?“
+        // exactly three cards, in this order, then „Ansparen“
         const order = await sheet.evaluate((el) => [...el.children].map((c) => c.getAttribute('data-testid')));
         expect(order).toEqual(['plan-card-set', 'plan-card-have', 'plan-card-left', 'plan-mode']);
         await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(3);
@@ -132,12 +132,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           expect(lines.reduce((a, c) => a + c, 0) + rounding).toBe(before.set);
           await expect(what).toHaveText(new RegExp(`^Wofür\\? ${lines.length === 1 ? '1 Zahlung' : `${lines.length} Zahlungen`}$`));
         }
-        // plan-horizont: the bar in three parts, their percent add up to 100; three legend entries
+        // plan-horizont: the bar in three parts, their percent add up to 100; aufraeumen-1, B: one line, no legend
         const bar = page.getByTestId('plan-have-bar');
         const pct = await bar.evaluate((e) => ['data-have', 'data-new', 'data-open'].map((k) => Number(e.getAttribute(k))));
         expect(pct.reduce((a, c) => a + c, 0)).toBe(100);
-        await expect(page.getByTestId('plan-have-legend').locator('> span')).toHaveCount(3);
-        await expect(page.getByTestId('plan-have-legend')).toContainText(`noch offen ${pct[2]} %`);
+        await expect(page.getByTestId('plan-have-legend')).toHaveCount(0);
+        await expect(page.getByTestId('plan-have-split')).toHaveAttribute('data-pct', [pct[0], ...pct.slice(1).filter((p) => p > 0)].join(' '));
+        expect(norm(await page.getByTestId('plan-have-split').textContent())).toMatch(new RegExp(`^${pct[0]} % da( · \\d+ % \\S+){0,2}$`));
         const next = page.getByTestId('plan-have-next-toggle');
         await tap(next);
         await expect(next).toHaveAttribute('aria-expanded', 'true');
@@ -200,7 +201,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(paid.getByTestId('plan-paid-extra')).toHaveAttribute('data-where', 'salary');
         expect(norm(await paid.getByTestId('plan-paid-extra').textContent())).toBe('+ € 20,00 teurer · aus dem Oktober-Gehalt');
         await expect(page.locator(`[data-testid=plan-next-row][data-name="${PAYMENT}"]`)).toHaveCount(0);
-        expect(norm(await page.getByTestId('plan-have-since').textContent())).toBe('Seit 25.10.: 1 bezahlt · € 524,00');
+        // aufraeumen-1, C: no „Seit …“ line
+        await expect(page.getByTestId('plan-have-since')).toHaveCount(0);
         // plan-horizont: open payments of the running month always count in „nötig“ – ticked, Hotel Lissabon leaves it
         const after = await values(page);
         expect(after.needed).toBe(before.needed - planned);

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, closePlan, expect, setUpKonto, test } from './fixtures';
+import { animationsDone, appSettled, expect, setUpKonto, test, setSpielgeldSetting } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // spielgeld-pille-rechenfehler (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November
@@ -31,7 +31,7 @@ const NUMBERS = ['dein-monat-transfer-value', 'dein-monat-direct-value', 'dein-m
 const numbers = (page: Page) =>
   Promise.all(NUMBERS.map(async (id) => `${id}: ${(await page.getByTestId(id).count()) > 0 ? plain(await page.getByTestId(id).textContent()) : '–'}`));
 
-async function start(page: Page, tap: (l: Locator) => Promise<void>) {
+async function start(page: Page, _tap: (l: Locator) => Promise<void>) {
   await importLive(page, NOV_TODAY, (b) => {
     b.settings = { ...(b.settings ?? {}), monthStartDay: 25 };
     const monthly = b.data.positions.find((p) => p.history.at(-1)!.frequency === 'monthly')!;
@@ -49,19 +49,8 @@ async function start(page: Page, tap: (l: Locator) => Promise<void>) {
   });
   await page.getByTestId('konto-invite-enable').click();
   await setUpKonto(page, '300');
-  // Spielgeld € 100 through „Plan ansehen“ (the pill is gone)
-  await tap(page.getByTestId('next-salary'));
-  await expect(page.getByTestId('plan-sheet')).toBeVisible();
-  await animationsDone(page, 'bottom-sheet');
-  await page.getByTestId('plan-spielgeld-amount').scrollIntoViewIfNeeded();
-  await tap(page.getByTestId('plan-spielgeld-amount'));
-  const input = page.getByTestId('plan-spielgeld-input');
-  await expect(input).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('100');
-  await page.keyboard.press('Enter');
-  await expect(input).toHaveCount(0);
-  await closePlan(page);
+  // Spielgeld € 100 (aufraeumen-1: only in the settings)
+  await setSpielgeldSetting(page, '100');
 }
 
 const ORDER = ['Oktober', 'November', 'Dezember'];
