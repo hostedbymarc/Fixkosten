@@ -5,9 +5,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { db } from '../../db/db';
 import {
   addCushionMove,
-  addReservePull,
   confirmCushion,
-  removeReservePull,
+  distributeSurplus,
   removeCushionMove,
   setCushionBalance,
   setCushionGoal,
@@ -16,6 +15,7 @@ import {
   setMoveFromSalary,
   settleCushionDiff,
   undoCushion,
+  undoDistribution,
   CushionWriteError,
 } from '../../db/kontoActions';
 import { CUSHION_NOTE_MAX, type CushionMove, type KontoSettings } from '../../db/settings';
@@ -37,7 +37,6 @@ import {
   nextStage,
   projectCushion,
   salaryWithoutCushion,
-  stageAmount,
   surplusDiff,
   toCents,
   type Cushion,
@@ -55,6 +54,7 @@ import { CheckIcon, ChevronRight } from '../Icons';
 import { useToast } from '../Toast';
 import { useMonthPlan } from './DeinMonatCard';
 import { pullSuggestion, reserveSummary } from '../../lib/reserveSummary';
+import { splitDraft, splitShares } from '../../lib/verteilen';
 import { InfoTip } from '../InfoTip';
 
 /** cents → „€ 14.000“ (cents only when there are any) */
@@ -247,8 +247,6 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
   const plan = useMonthPlan(ds, active);
   const toast = useToast();
   const { c, proj } = useCushionPlan(ds, plan);
-  // „Anders aufteilen“: the field's text; its amount counts as soon as it is a valid one
-  const [other, setOther] = useState<string | null>(null);
   const [party, setParty] = useState<{ run: number; goal: boolean } | null>(null);
   const guard = useCushionWrite();
   const future = period > active;
@@ -264,9 +262,7 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
   };
   // a later month: from the Polster planned before it
   const base = future ? cushionBefore(proj, period, c) : c.balance;
-  const parsed = other === null ? null : parseAmount(other);
-  const chosen = parsed === null || parsed < 0 ? undefined : toCents(parsed);
-  const d = distribution(surplus, { ...c, balance: base }, chosen);
+  const d = distribution(surplus, { ...c, balance: base });
   if (!future && confirmed !== undefined) {
     if (period !== active) return null;
     return (
@@ -287,7 +283,6 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
           </p>
         )}
         <SurplusDiff period={period} surplus={surplus} remembered={c.surplus?.[period]} onStages={celebrate} />
-        <Invested period={period} free={Math.max(0, surplus - Math.max(confirmed, 0))} withFree />
       </div>
     );
   }
@@ -296,8 +291,6 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
   const confirm = async (amount: number) => {
     const stages = await guard(confirmCushion(db, period, amount, undefined, surplus));
     if (!stages) return;
-    // an own amount: the field closes
-    setOther(null);
     celebrate(stages);
     toast({
       message: t(amount > 0 ? 'cushion.toast.in' : 'cushion.toast.out', { betrag: eur(Math.abs(amount)) }),
@@ -314,8 +307,6 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
         <p className="text-[14px] font-semibold text-ink" data-testid="cushion-split-full">
           {t('cushion.full')}
         </p>
-        {/* the Polster is full: the whole Überschuss is free */}
-        {canConfirm && <Invested period={period} free={Math.max(0, surplus)} withFree />}
       </div>
     );
   const goal = settings.cushionGoal;
@@ -385,116 +376,12 @@ export function CushionSplit({ ds, period, active, left }: { ds: Dataset; period
           {formatEUR(d.free / 100, { fixed: true })}
         </span>
       </p>
-      {canConfirm && <Invested period={period} free={d.free} />}
-      {goal !== null && (
+      {goal !== null && !full && (
         <p className="num text-[13px] text-ink-soft" data-testid="cushion-split-after">
-          {full ? t('cushion.after.full') : t('cushion.after.pct', { prozent: cushionPercent(d.after, goal) ?? 0 })}
+          {t('cushion.after.pct', { prozent: cushionPercent(d.after, goal) ?? 0 })}
         </p>
-      )}
-      {canConfirm && other !== null && (
-        <div className="flex flex-col gap-1" data-testid="cushion-split-other-field">
-          <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-soft">
-            {t('cushion.split.amount')}
-            <TextCents value={other} onChange={setOther} onEnter={() => void confirm(d.amount)} testId="cushion-split-input" autoFocus />
-          </label>
-          <button type="button" className={`${BUTTON} self-start -ml-2 text-ink-soft`} onClick={() => setOther(null)} data-testid="cushion-split-cancel">
-            {t('cushion.split.cancel')}
-          </button>
-        </div>
-      )}
-      {canConfirm && (
-        <button type="button" className={`${ACTION} w-full`} onClick={() => void confirm(d.amount)} disabled={d.amount === 0} data-testid="cushion-split-confirm">
-          {t('cushion.split.paid', { betrag: eur(d.amount) })}
-        </button>
-      )}
-      {canConfirm && (
-        <button
-          type="button"
-          className={`${BUTTON} text-accent-ink`}
-          onClick={() => setOther((o) => (o === null ? amountToInput(d.amount / 100) : null))}
-          aria-expanded={other !== null}
-          data-testid="cushion-split-other"
-        >
-          {t('cushion.split.otherAmount')}
-        </button>
       )}
     </section>
-  );
-}
-
-/**
- * sparquote: „€ X investiert“ under „Frei zum Investieren“ – once per month, „Anderer Betrag“ (with „Abbrechen“) to
- * set or change it; afterwards „€ X investiert ✓“ with „Rückgängig“ (and the hint, 5 s). `withFree`: the row
- * „Frei zum Investieren € X“ above it (the block after the confirmation and with a full Polster).
- */
-function Invested({ period, free, withFree = false }: { period: Period; free: number; withFree?: boolean }) {
-  const { settings } = useKonto();
-  const toast = useToast();
-  const done = settings.investedConfirmed[period];
-  const [other, setOther] = useState<string | null>(null);
-  if (done === undefined && free <= 0) return null;
-  const parsed = other === null ? null : parseAmount(other);
-  const amount = other === null ? free : parsed === null || parsed <= 0 ? 0 : toCents(parsed);
-  const save = async (cents: number) => {
-    if (cents <= 0) return;
-    const before = done ?? null;
-    await setInvested(db, period, cents);
-    setOther(null);
-    toast({
-      message: t('invested.toast', { betrag: eur(cents) }),
-      actionLabel: t('cushion.undo'),
-      onAction: () => void setInvested(db, period, before),
-      durationMs: 5000,
-    });
-  };
-  const toggle = () => setOther((o) => (o === null ? amountToInput((done ?? free) / 100) : null));
-  return (
-    <div className="flex flex-col gap-1.5" data-testid="invested" data-done={done === undefined ? undefined : done}>
-      {withFree && done === undefined && (
-        <p className="num flex justify-between gap-3 text-[15px] text-ink">
-          <span>{t('cushion.split.free')}</span>
-          <span className="font-bold" data-testid="invested-free">
-            {formatEUR(free / 100, { fixed: true })}
-          </span>
-        </p>
-      )}
-      {done !== undefined && (
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <p className="num flex min-h-11 items-center gap-2 text-[14px] font-semibold text-ink" data-testid="invested-done">
-            {t('invested.confirm', { betrag: eur(done) })}
-            <CheckIcon size={16} strokeWidth={2.6} className="shrink-0 text-paid-ink" aria-hidden="true" />
-          </p>
-          <button type="button" className={`${BUTTON} -mr-2 text-accent-ink`} onClick={() => void setInvested(db, period, null)} data-testid="invested-undo">
-            {t('cushion.undo')}
-          </button>
-        </div>
-      )}
-      {other !== null && (
-        <div className="flex flex-col gap-1" data-testid="invested-other-field">
-          <label className="flex flex-col gap-1 text-[13px] font-medium text-ink-soft">
-            {t('cushion.move.amount')}
-            <TextCents value={other} onChange={setOther} onEnter={() => void save(amount)} testId="invested-input" autoFocus />
-          </label>
-          <button type="button" className={`${BUTTON} self-start -ml-2 text-ink-soft`} onClick={() => setOther(null)} data-testid="invested-cancel">
-            {t('cushion.split.cancel')}
-          </button>
-        </div>
-      )}
-      {(done === undefined || other !== null) && (
-        <button
-          type="button"
-          className={`${BUTTON} w-full rounded-2xl border border-edge bg-control text-ink`}
-          onClick={() => void save(amount)}
-          disabled={amount <= 0}
-          data-testid="invested-confirm"
-        >
-          {t('invested.confirm', { betrag: eur(amount) })}
-        </button>
-      )}
-      <button type="button" className={`${BUTTON} self-center text-accent-ink`} onClick={toggle} aria-expanded={other !== null} data-testid="invested-other">
-        {t('invested.other')}
-      </button>
-    </div>
   );
 }
 
@@ -681,71 +568,249 @@ function useCushionWrite() {
     });
 }
 
-/** „{Monat}-Überschuss“ / „Dein Polster deckt die Lücke“ for a month (its card's numbers). */
+/**
+ * aufraeumen-2, K: what to do with a month's Überschuss (its card's numbers). Up to the active month with an Überschuss,
+ * or booked already: „{Monat}-Überschuss verteilen“. A gap, a taken Polster and later months: CushionSplit.
+ */
 function MonthSplit({ ds, period, active, plan }: { ds: Dataset; period: Period; active: Period; plan: MonthPlan }) {
+  const { settings } = useKonto();
   const start = useMonthStart();
   const left = useMemo(() => monthCard(ds, period, plan, start).left, [ds, period, plan, start]);
   if (left === null) return null;
-  // rücklage-quelle-und-ring: „Rücklage +€ X“ on top; once booked, the month card's Überschuss is lower already
+  const confirmed = settings.cushionConfirmed[period];
+  const pulled = period === active && settings.reservePulls.some((r) => r.period === period);
+  const booked = pulled || (confirmed !== undefined && confirmed > 0);
+  if (period <= active && (confirmed === undefined || confirmed > 0) && (booked || left > 0))
+    return <Distribute ds={ds} period={period} active={active} plan={plan} left={left} />;
+  return <CushionSplit ds={ds} period={period} active={active} left={left} />;
+}
+
+/** The amount of a row, tappable: a cent field that looks like the amount (right-aligned). */
+function RowCents({ value, onChange, onBlur, testId, label }: { value: string; onChange: (v: string) => void; onBlur: () => void; testId: string; label: string }) {
   return (
-    <>
-      {period === active && <ReservePull ds={ds} active={active} plan={plan} left={left} />}
-      <CushionSplit ds={ds} period={period} active={active} left={left} />
-    </>
+    <span className="flex h-11 w-40 shrink-0 items-center rounded-xl border border-edge bg-field px-2.5 focus-within:ring-2 focus-within:ring-focus/25">
+      <span className="mr-1 text-[15px] text-ink-mute">{currencySymbol()}</span>
+      <AmountInput
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        aria-label={label}
+        className="num h-full w-full min-w-0 bg-transparent text-right text-[16px] font-bold text-ink outline-none"
+        data-testid={testId}
+      />
+    </span>
+  );
+}
+
+/** the colour dot of a row (as the bar) */
+function Dot({ token, ring = false }: { token: string; ring?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="h-2.5 w-2.5 shrink-0 rounded-full"
+      style={{ background: `rgb(var(${token}))`, boxShadow: ring ? 'inset 0 0 0 1px rgb(var(--verteilen-frei-rand))' : undefined }}
+    />
+  );
+}
+
+/** „investiert“: the switch on the row „Frei“ – books investedConfirmed (as the former button „€ X investiert“). */
+function InvestedSwitch({ period, free }: { period: Period; free: number }) {
+  const { settings } = useKonto();
+  const toast = useToast();
+  const done = settings.investedConfirmed[period];
+  const on = done !== undefined;
+  const id = useId();
+  const flip = async () => {
+    if (on) return void setInvested(db, period, null);
+    if (free <= 0) return;
+    await setInvested(db, period, free);
+    toast({ message: t('invested.toast', { betrag: eur(free) }), actionLabel: t('cushion.undo'), onAction: () => void setInvested(db, period, null), durationMs: 5000 });
+  };
+  return (
+    <span className="flex shrink-0 items-center gap-1" data-testid="invested" data-done={on ? done : undefined}>
+      <label htmlFor={id} className="text-[13px] text-ink-soft">
+        {t('verteilen.invested')}
+      </label>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={on}
+        disabled={!on && free <= 0}
+        onClick={() => void flip()}
+        className="focus-ring -mr-1 flex h-11 w-[52px] shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+        data-testid="invested-switch"
+      >
+        <span aria-hidden="true" className={`relative block h-6 w-10 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-check-open'}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+        </span>
+      </button>
+    </span>
   );
 }
 
 /**
- * rücklage-quelle-und-ring, Punkt 2: „Rücklage +€ ___“ on top of „Überschuss verteilen“ – filled in with
- * min(Überschuss, what is missing until H), any amount in cents, 0 allowed. Hidden when nothing is open until H.
- * Booked: „Rücklage +€ X ✓“ with „Rückgängig“.
+ * aufraeumen-2, K: „{Monat}-Überschuss verteilen“ – replaces „Rücklage +“ and „{Monat}-Überschuss“. The Überschuss,
+ * a bar in three parts and the rows Rücklage (until H, the active month), Polster (by the rule, until the goal) and
+ * Frei (the rest, with „investiert“). „Verteilen“ books both at once; then „✓ Verteilt“ with „Rückgängig“.
  */
-function ReservePull({ ds, active, plan, left }: { ds: Dataset; active: Period; plan: MonthPlan; left: number }) {
+function Distribute({ ds, period, active, plan, left }: { ds: Dataset; period: Period; active: Period; plan: MonthPlan; left: number }) {
   const { settings } = useKonto();
   const start = useMonthStart();
   const toast = useToast();
+  const guard = useCushionWrite();
+  const c = useMemo(() => cushionOf(settings), [settings]);
   const sum = useMemo(() => reserveSummary({ ds, plan, settings, start }), [ds, plan, settings, start]);
-  const offer = pullSuggestion(sum, toCents(left));
-  const [text, setText] = useState(() => amountToInput(offer.amount / 100));
-  const booked = settings.reservePulls.filter((r) => r.period === active);
-  const parsed = parseAmount(text);
-  const draft = parsed === null || parsed < 0 ? 0 : Math.min(toCents(parsed), Math.max(0, toCents(left)));
-  const show = settings.enabled && settings.setupDone && booked.length === 0 && offer.missing > 0 && left > 0;
-  const undo = (id: string) => void removeReservePull(db, id);
-  if (booked.length > 0) {
-    const total = booked.reduce((a, r) => a + r.amount, 0);
+  const surplus = toCents(left);
+  const offer = pullSuggestion(sum, surplus);
+  const [reserveText, setReserveText] = useState<string | undefined>(undefined);
+  const [cushionText, setCushionText] = useState<string | undefined>(undefined);
+  const [party, setParty] = useState<{ run: number; goal: boolean } | null>(null);
+  const monat = monthName(period);
+  const pulls = period === active ? settings.reservePulls.filter((r) => r.period === period) : [];
+  const confirmed = c.confirmed[period];
+  const celebrate = (stages: number[]) => {
+    if (stages.length) setParty((p) => ({ run: (p?.run ?? 0) + 1, goal: stages.includes(100) }));
+  };
+  const undo = () => {
+    setParty(null);
+    setReserveText(undefined);
+    setCushionText(undefined);
+    void guard(undoDistribution(db, period));
+  };
+  const titleId = `verteilen-title-${period}`;
+  const BOX = 'confetti-host flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4';
+  if (pulls.length > 0 || (confirmed !== undefined && confirmed > 0)) {
+    const reserve = pulls.reduce((a, r) => a + r.amount, 0);
+    const cushion = Math.max(confirmed ?? 0, 0);
     return (
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-edge bg-raised px-4 py-1.5" data-testid="reserve-pull" data-kind="done">
-        <p className="num flex min-h-11 items-center text-[14px] font-semibold text-ink" data-testid="reserve-pull-done">
-          {t('pull.done', { betrag: eur(total) })}
-        </p>
-        <button type="button" className={`${BUTTON} -mr-2 text-accent-ink`} onClick={() => booked.forEach((r) => undo(r.id))} data-testid="reserve-pull-undo">
-          {t('cushion.undo')}
-        </button>
-      </div>
+      <section className={BOX} data-testid="verteilen" data-kind="done" data-confetti={party ? '' : undefined} aria-labelledby={titleId}>
+        {party && <Confetti key={`cushion-${party.run}`} seed={`cushion-${period}-${party.run}`} falling />}
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <h3 id={titleId} className="flex min-h-11 items-center gap-2 text-[15px] font-semibold text-ink" data-testid="verteilen-done">
+            <CheckIcon size={16} strokeWidth={2.6} className="shrink-0 text-paid-ink" aria-hidden="true" />
+            {t('verteilen.done')}
+          </h3>
+          <button type="button" className={`${BUTTON} -mr-2 text-accent-ink`} onClick={undo} data-testid="verteilen-undo">
+            {t('cushion.undo')}
+          </button>
+        </div>
+        {reserve > 0 && (
+          <p className="num flex items-center justify-between gap-3 text-[15px] text-ink">
+            <span className="flex items-center gap-2"><Dot token="--verteilen-ruecklage" />{t('verteilen.reserve')}</span>
+            <span className="font-bold" data-testid="verteilen-done-reserve">{formatEUR(reserve / 100, { fixed: true })}</span>
+          </p>
+        )}
+        {cushion > 0 && (
+          <p className="num flex items-center justify-between gap-3 text-[15px] text-ink">
+            <span className="flex items-center gap-2"><Dot token="--verteilen-polster" />{t('verteilen.cushion')}</span>
+            <span className="font-bold" data-testid="verteilen-done-cushion">{formatEUR(cushion / 100, { fixed: true })}</span>
+          </p>
+        )}
+        {party?.goal && (
+          <p className="text-[15px] font-semibold text-ink" data-testid="cushion-split-reached">
+            {t('cushion.reached')}
+          </p>
+        )}
+        <SurplusDiff period={period} surplus={surplus} remembered={c.surplus?.[period]} onStages={celebrate} />
+        <FreeRow period={period} free={Math.max(0, surplus - cushion)} />
+      </section>
     );
   }
-  if (!show) return null;
-  const confirm = async () => {
-    const id = await addReservePull(db, active, draft);
-    if (!id) return;
-    toast({ message: t('pull.toast', { betrag: eur(draft) }), actionLabel: t('cushion.undo'), onAction: () => undo(id), durationMs: 5000 });
+  const missing = period === active && settings.enabled && settings.setupDone ? offer.missing : 0;
+  const typed = (text: string | undefined) => {
+    if (text === undefined) return undefined;
+    const v = parseAmount(text);
+    return v === null || v < 0 ? 0 : toCents(v);
   };
+  const d = splitDraft({ surplus, missing, c, reserve: typed(reserveText), cushion: typed(cushionText) });
+  if (!d) return null;
+  const [a, b, f] = splitShares(d);
+  const reserve = d.reserve ?? 0;
+  const cushion = d.cushion ?? 0;
+  const rows = d.reserve !== null || d.cushion !== null;
+  const book = async () => {
+    if (reserve <= 0 && cushion <= 0) return;
+    const r = await guard(distributeSurplus(db, period, reserve, cushion, surplus));
+    if (!r) return;
+    if (settings.investedConfirmed[period] !== undefined) await setInvested(db, period, d.free > 0 ? d.free : null);
+    celebrate(r.stages);
+    toast({ message: t('verteilen.toast'), actionLabel: t('cushion.undo'), onAction: undo, durationMs: 5000 });
+  };
+  const ROW = 'num flex min-h-11 items-center justify-between gap-3 text-[15px] text-ink';
   return (
-    <section className={'relative flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4'} data-testid="reserve-pull" data-kind="offer" data-missing={offer.missing} data-offer={offer.amount} aria-label={t('pull.info.title')}>
-      <div className="flex items-center gap-2 pr-9">
-        <span className="shrink-0 text-[15px] font-semibold text-ink">{t('pull.label')}</span>
-        <span className="min-w-0 flex-1">
-          <TextCents value={text} onChange={setText} onEnter={() => void confirm()} testId="reserve-pull-input" label={t('pull.field')} />
+    <section className={BOX} data-testid="verteilen" data-kind="draft" data-surplus={surplus} aria-labelledby={titleId}>
+      <div className="flex flex-col gap-0.5">
+        <h3 id={titleId} className="text-[15px] font-semibold text-ink" data-testid="verteilen-title">
+          {t('verteilen.title', { monat })}
+        </h3>
+        <span className="num text-[26px] font-bold tracking-[-0.02em] text-ink" data-testid="verteilen-surplus">
+          {formatEUR(surplus / 100, { fixed: true })}
         </span>
       </div>
-      <InfoTip label={t('pull.info.label')} title={t('pull.info.title')} className="absolute right-1 top-1.5" testId="reserve-pull-info">
-        {t('pull.info', { monat: monthName(sum.horizon), betrag: eur(offer.missing) })} {t('pull.info.later')}
-      </InfoTip>
-      <button type="button" className={`${ACTION} w-full`} onClick={() => void confirm()} disabled={draft === 0} data-testid="reserve-pull-confirm">
-        {t('pull.confirm')}
-      </button>
+      <div className="flex h-2.5 w-full overflow-hidden rounded-full" aria-hidden="true" data-testid="verteilen-bar" data-shares={[a, b, f].map((x) => x.toFixed(1)).join(' ')}>
+        <div className="h-full" style={{ width: `${a}%`, background: 'rgb(var(--verteilen-ruecklage))' }} />
+        <div className="h-full" style={{ width: `${b}%`, background: 'rgb(var(--verteilen-polster))' }} />
+        <div className="h-full flex-1" style={{ background: 'rgb(var(--verteilen-frei))' }} />
+      </div>
+      {d.reserve !== null && (
+        <div className={ROW} data-testid="verteilen-reserve" data-cents={reserve}>
+          <span className="flex min-w-0 items-center gap-2">
+            <Dot token="--verteilen-ruecklage" />
+            {t('verteilen.reserve')}
+            <InfoTip label={t('pull.info.label')} title={t('pull.info.title')} className="-my-3 -ml-1 shrink-0" testId="reserve-pull-info">
+              {t('pull.info', { monat: monthName(sum.horizon), betrag: eur(offer.missing) })} {t('pull.info.later')}
+            </InfoTip>
+          </span>
+          <RowCents
+            value={reserveText ?? amountToInput(reserve / 100)}
+            onChange={setReserveText}
+            onBlur={() => reserveText !== undefined && setReserveText(amountToInput(reserve / 100))}
+            testId="verteilen-reserve-input"
+            label={t('pull.field')}
+          />
+        </div>
+      )}
+      {d.cushion !== null && (
+        <div className={ROW} data-testid="verteilen-cushion" data-cents={cushion}>
+          <span className="flex min-w-0 items-center gap-2">
+            <Dot token="--verteilen-polster" />
+            {t('verteilen.cushion')}
+          </span>
+          <RowCents
+            value={cushionText ?? amountToInput(cushion / 100)}
+            onChange={setCushionText}
+            onBlur={() => cushionText !== undefined && setCushionText(amountToInput(cushion / 100))}
+            testId="verteilen-cushion-input"
+            label={t('cushion.split.amount')}
+          />
+        </div>
+      )}
+      <FreeRow period={period} free={d.free} />
+      {rows && (
+        <button type="button" className={`${ACTION} w-full`} onClick={() => void book()} disabled={reserve <= 0 && cushion <= 0} data-testid="verteilen-confirm">
+          {t('verteilen.confirm')}
+        </button>
+      )}
     </section>
+  );
+}
+
+/** „Frei“: what is left – not editable – with „investiert“ on the right. */
+function FreeRow({ period, free }: { period: Period; free: number }) {
+  return (
+    <div className="num flex min-h-11 items-center justify-between gap-3 text-[15px] text-ink" data-testid="verteilen-free" data-cents={free}>
+      <span className="flex min-w-0 items-center gap-2">
+        <Dot token="--verteilen-frei" ring />
+        {t('verteilen.free')}
+      </span>
+      <span className="flex items-center gap-3">
+        <span className="font-bold" data-testid="verteilen-free-amount">
+          {formatEUR(free / 100, { fixed: true })}
+        </span>
+        <InvestedSwitch period={period} free={free} />
+      </span>
+    </div>
   );
 }
 
@@ -787,23 +852,24 @@ export function PolsterSheet({
 }) {
   const { settings } = useKonto();
   const plan = useMonthPlan(ds, active);
-  const start = useMonthStart();
   const balance = settings.cushionBalance;
   const goal = settings.cushionGoal;
   const cover = useMemo(() => cushionCover(plan, balance ?? 0, goal), [plan, balance, goal]);
-  const activeLeft = useMemo(() => monthCard(ds, active, plan, start).left, [ds, active, plan, start]);
   const [dir, setDir] = useState<'in' | 'out' | null>(move ?? null);
   const [party, setParty] = useState<{ run: number; goal: boolean } | null>(null);
   const guard = useCushionWrite();
   const [clearing, setClearing] = useState<'goal' | 'balance' | null>(null);
   const [reset, setReset] = useState({ goal: 0, balance: 0 });
+  // aufraeumen-2, P: „Ziel & Regel“ – goal, balance and rule folded into one row; open without a goal
+  const [fold, setFold] = useState(goal === null);
+  const foldId = useId();
   const celebrate = (stages: number[]) => {
     if (stages.length) setParty((p) => ({ run: (p?.run ?? 0) + 1, goal: stages.includes(100) }));
   };
   return (
     <BottomSheet title={t('cushion.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-5 pb-2" data-testid="polster-sheet">
-        {goal !== null && <GoalCard settings={settings} activeLeft={activeLeft} active={active} party={party} />}
+        {goal !== null && <GoalCard settings={settings} party={party} />}
         {/* hero-donut: what to do with the month's Überschuss (or its gap) – moved here from the month card */}
         <MonthSplit ds={ds} period={period ?? active} active={active} plan={plan} />
         <div className="flex flex-col gap-2.5" data-testid="polster-moves">
@@ -812,95 +878,124 @@ export function PolsterSheet({
         </div>
         {balance !== null && cover.months !== null && (
           <section className="flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4" data-testid="polster-pays">
-            <h3 className="text-[15px] font-semibold text-ink">{t('cushion.pays')}</h3>
+            <h3 className="flex items-center text-[15px] font-semibold text-ink">
+              {t('cushion.pays')}
+              <InfoTip label={t('cushion.pays.info.label')} title={t('cushion.pays')} className="-my-3 -ml-1 shrink-0" testId="polster-pays-info">
+                <span className="num" data-testid="polster-pays-avg">
+                  {cover.spielgeld > 0
+                    ? t('cushion.avgSpielgeld', { fix: eurRound(cover.fixed), spielgeld: eurRound(cover.spielgeld) })
+                    : t('cushion.avg', { fix: eurRound(cover.fixed) })}
+                </span>
+              </InfoTip>
+            </h3>
             <div className="grid grid-cols-2 gap-2.5">
               <Cover n={cover.months} label={t('cushion.months')} atGoal={cover.atGoal} testId="polster-pays-fixed" />
               <Cover n={cover.monthsWithSpielgeld!} label={t('cushion.monthsSpielgeld')} atGoal={cover.atGoalWithSpielgeld} testId="polster-pays-spielgeld" />
             </div>
-            <p className="num text-[12px] text-ink-mute" data-testid="polster-pays-avg">
-              {cover.spielgeld > 0
-                ? t('cushion.avgSpielgeld', { fix: eurRound(cover.fixed), spielgeld: eurRound(cover.spielgeld) })
-                : t('cushion.avg', { fix: eurRound(cover.fixed) })}
-            </p>
           </section>
         )}
-        <div className="grid grid-cols-2 gap-2.5">
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
-            {t('cushion.goalField')}
-            <CentsField
-              key={`goal-${reset.goal}`}
-              cents={goal}
-              onCommit={(v) => guard(setCushionGoal(db, v)).then(() => undefined)}
-              onClear={() => setClearing('goal')}
-              testId="polster-goal-input"
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
-            {t('cushion.balanceField')}
-            <CentsField
-              key={`balance-${reset.balance}`}
-              cents={balance}
-              onCommit={(v) => guard(setCushionBalance(db, v)).then(() => undefined)}
-              onClear={() => setClearing('balance')}
-              testId="polster-balance-input"
-            />
-          </label>
-        </div>
-        {clearing && (
-          <ClearConfirm
-            key={clearing}
-            which={clearing}
-            onConfirm={() => {
-              const which = clearing;
-              setClearing(null);
-              void guard(which === 'balance' ? setCushionBalance(db, null) : setCushionGoal(db, null));
-            }}
-            onCancel={() => {
-              // the field shows the stored value again (a fresh field), nothing is written
-              const which = clearing;
-              setClearing(null);
-              setReset((r) => ({ ...r, [which]: r[which] + 1 }));
-            }}
-          />
-        )}
-        <fieldset className="flex flex-col gap-2" data-testid="polster-rule" data-rule={settings.cushionRule}>
-          <legend className="mb-2 text-[14px] font-semibold text-ink">{t('cushion.rule')}</legend>
-          {(['all', 'share'] as const).map((rule) => (
-            <label
-              key={rule}
-              className={`flex min-h-11 items-center gap-2.5 rounded-xl border bg-raised px-3 text-[14px] text-ink ${settings.cushionRule === rule ? 'border-accent' : 'border-edge'}`}
-            >
-              <input
-                type="radio"
-                name="polster-rule"
-                checked={settings.cushionRule === rule}
-                onChange={() => void setCushionRule(db, rule)}
-                className="h-[18px] w-[18px] accent-accent"
-                data-testid={`polster-rule-${rule}`}
-              />
-              {rule === 'all' ? t('cushion.rule.all') : t('cushion.rule.share', { prozent: settings.cushionShare })}
-            </label>
-          ))}
-          {settings.cushionRule === 'share' && (
-            <label className="flex items-center justify-between gap-3 px-1 text-[13px] font-medium text-ink-soft">
-              {t('cushion.share')}
-              <input
-                type="number"
-                min={1}
-                max={99}
-                inputMode="numeric"
-                defaultValue={settings.cushionShare}
-                key={settings.cushionShare}
-                onBlur={(e) => {
-                  const v = Number(e.currentTarget.value);
-                  if (Number.isInteger(v) && v >= 1 && v <= 99) void setCushionRule(db, 'share', v);
+        <section className="flex flex-col gap-2.5" data-testid="polster-fold" data-open={fold ? '' : undefined}>
+          <button
+            type="button"
+            onClick={() => setFold((f) => !f)}
+            aria-expanded={fold}
+            aria-controls={foldId}
+            className="focus-ring press flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-edge bg-raised px-4 text-left"
+            data-testid="polster-fold-toggle"
+          >
+            <span className="text-[15px] font-semibold text-ink">{t('cushion.fold')}</span>
+            <span className="num flex min-w-0 items-center gap-1 text-[14px] text-ink-soft" data-testid="polster-fold-summary">
+              <span className="truncate">
+                {t('cushion.fold.summary', {
+                  ziel: goal === null ? '–' : eur(goal),
+                  regel: settings.cushionRule === 'share' ? t('cushion.rule.shareShort', { prozent: settings.cushionShare }) : t('cushion.rule.allShort'),
+                })}
+              </span>
+              <ChevronRight className={`h-4 w-4 shrink-0 transition-transform ${fold ? 'rotate-90' : ''}`} aria-hidden="true" />
+            </span>
+          </button>
+          {fold && (
+            <div id={foldId} className="flex flex-col gap-5" data-testid="polster-fold-body">
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
+                {t('cushion.goalField')}
+                <CentsField
+                  key={`goal-${reset.goal}`}
+                  cents={goal}
+                  onCommit={(v) => guard(setCushionGoal(db, v)).then(() => undefined)}
+                  onClear={() => setClearing('goal')}
+                  testId="polster-goal-input"
+                />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
+                {t('cushion.balanceField')}
+                <CentsField
+                  key={`balance-${reset.balance}`}
+                  cents={balance}
+                  onCommit={(v) => guard(setCushionBalance(db, v)).then(() => undefined)}
+                  onClear={() => setClearing('balance')}
+                  testId="polster-balance-input"
+                />
+              </label>
+            </div>
+            {clearing && (
+              <ClearConfirm
+                key={clearing}
+                which={clearing}
+                onConfirm={() => {
+                  const which = clearing;
+                  setClearing(null);
+                  void guard(which === 'balance' ? setCushionBalance(db, null) : setCushionGoal(db, null));
                 }}
-                className="num h-11 w-20 rounded-xl border border-edge bg-field px-3 text-right text-[16px] font-semibold text-ink"
-                data-testid="polster-share-input"
+                onCancel={() => {
+                  // the field shows the stored value again (a fresh field), nothing is written
+                  const which = clearing;
+                  setClearing(null);
+                  setReset((r) => ({ ...r, [which]: r[which] + 1 }));
+                }}
               />
-            </label>
+            )}
+            <fieldset className="flex flex-col gap-2" data-testid="polster-rule" data-rule={settings.cushionRule}>
+              <legend className="mb-2 text-[14px] font-semibold text-ink">{t('cushion.rule')}</legend>
+              {(['all', 'share'] as const).map((rule) => (
+                <label
+                  key={rule}
+                  className={`flex min-h-11 items-center gap-2.5 rounded-xl border bg-raised px-3 text-[14px] text-ink ${settings.cushionRule === rule ? 'border-accent' : 'border-edge'}`}
+                >
+                  <input
+                    type="radio"
+                    name="polster-rule"
+                    checked={settings.cushionRule === rule}
+                    onChange={() => void setCushionRule(db, rule)}
+                    className="h-[18px] w-[18px] accent-accent"
+                    data-testid={`polster-rule-${rule}`}
+                  />
+                  {rule === 'all' ? t('cushion.rule.all') : t('cushion.rule.share', { prozent: settings.cushionShare })}
+                </label>
+              ))}
+              {settings.cushionRule === 'share' && (
+                <label className="flex items-center justify-between gap-3 px-1 text-[13px] font-medium text-ink-soft">
+                  {t('cushion.share')}
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    inputMode="numeric"
+                    defaultValue={settings.cushionShare}
+                    key={settings.cushionShare}
+                    onBlur={(e) => {
+                      const v = Number(e.currentTarget.value);
+                      if (Number.isInteger(v) && v >= 1 && v <= 99) void setCushionRule(db, 'share', v);
+                    }}
+                    className="num h-11 w-20 rounded-xl border border-edge bg-field px-3 text-right text-[16px] font-semibold text-ink"
+                    data-testid="polster-share-input"
+                  />
+                </label>
+              )}
+            </fieldset>
+            </div>
           )}
-        </fieldset>
+        </section>
         <History moves={settings.cushionMoves} />
       </div>
     </BottomSheet>
@@ -1098,21 +1193,15 @@ function Cover({ n, label, atGoal, testId }: { n: number; label: string; atGoal:
 /** The green card of „Dein Polster“: Stand, „Ziel € X“, the bar, the next stage and „Noch € X bis {Etappe} %.“ */
 function GoalCard({
   settings,
-  activeLeft,
-  active,
   party,
 }: {
   settings: KontoSettings;
-  activeLeft: number | null;
-  active: Period;
   party: { run: number; goal: boolean } | null;
 }) {
   const goal = settings.cushionGoal!;
   const balance = settings.cushionBalance ?? 0;
   const pct = cushionPercent(balance, goal) ?? 0;
   const next = nextStage(pct);
-  const c = cushionOf(settings);
-  const boost = activeLeft !== null && activeLeft > 0 && c.confirmed[active] === undefined ? distribution(toCents(activeLeft), c) : null;
   return (
     <section className="hero surface flex flex-col gap-2.5 p-5" data-testid="polster-goal-card" data-percent={pct} data-done={party ? '' : undefined}>
       {/* a stage crossed by a move: the confetti in the strip at the bottom of the card */}
@@ -1135,17 +1224,7 @@ function GoalCard({
         <p className="rounded-xl bg-white/10 p-3 text-[15px] font-semibold text-ink" data-testid="polster-reached">
           {t('cushion.reached')}
         </p>
-      ) : (
-        <p className="num rounded-xl bg-white/10 p-3 text-[14px] leading-snug text-ink" data-testid="polster-nudge">
-          {next !== null && t('cushion.toStage', { betrag: eur(stageAmount(goal, next) - balance), prozent: next })}
-          {boost?.kind === 'fill' && (
-            <>
-              {' '}
-              {t('cushion.boost', { monat: monthName(active), prozent: cushionPercent(boost.after, goal) ?? 0 })}
-            </>
-          )}
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }

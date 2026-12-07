@@ -463,6 +463,35 @@ export async function addReservePull(db: FixkostenDB, period: Period, cents: num
   });
 }
 
+/**
+ * aufraeumen-2, K: „Verteilen“ – the Rücklage (as „In die Rücklage legen“: a reservePull of the month) and the Polster
+ * (as „€ X eingezahlt“: the month's confirmation with its Überschuss after the Rücklage) in one step. 0 is not booked.
+ */
+export async function distributeSurplus(
+  db: FixkostenDB,
+  period: Period,
+  reserve: number,
+  cushion: number,
+  surplus: number,
+  today: Date = localToday(),
+): Promise<{ pullId: string | null; stages: CushionMilestone[] }> {
+  return db.transaction('rw', db.meta, async () => {
+    const pullId = reserve > 0 ? await addReservePull(db, period, reserve, today) : null;
+    // the month card's Überschuss is lower by the Rücklage already – as the Polster saw it after „Rücklage +“
+    const stages = cushion > 0 ? ((await confirmCushion(db, period, cushion, today, surplus - Math.max(0, Math.round(reserve)))) ?? []) : [];
+    return { pullId, stages };
+  });
+}
+
+/** „Rückgängig“ of „Verteilen“: every Rücklage of the month and the month's Polster confirmation. */
+export async function undoDistribution(db: FixkostenDB, period: Period, today: Date = localToday()): Promise<void> {
+  return db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    if (s.reservePulls.some((r) => r.period === period)) await writeKonto(db, { reservePulls: s.reservePulls.filter((r) => r.period !== period) });
+    await undoCushion(db, period, today);
+  });
+}
+
 /** „Rückgängig“ of „Rücklage +€ X“. */
 export async function removeReservePull(db: FixkostenDB, id: string): Promise<void> {
   return db.transaction('rw', db.meta, async () => {
