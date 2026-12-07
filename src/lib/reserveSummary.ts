@@ -306,17 +306,19 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod, until 
   const needed = next.filter((p) => p.period <= horizon).reduce((a, p) => a + p.amount, 0);
   const short = Math.max(0, needed - available - toSet);
   // the salaries after this one, up to H: how many of them it takes to bring the rest
+  // aufraeumen-2, Punkt 1: monthPlan rounds each rate up to the cent (kontoState: ceil(gap ÷ deposits)), so the
+  // later salaries can bring a cent per rate more than the rest. Then ② shows monthPlan's rates, not the rest.
   let later: ReserveSummary['later'] = null;
   let missing = short;
+  let got = 0;
   if (short > 0) {
-    let got = 0;
     let count = 0;
     for (const m of plan.months) {
       if (m.period <= salary || m.period > horizon) continue;
       got += cents(transferOf(ds, m.period, plan, start));
       count++;
       if (got >= short) {
-        later = { period: m.period, count, cents: short };
+        later = { period: m.period, count, cents: roundingOnly(got, short, count) ? got : short };
         missing = 0;
         break;
       }
@@ -325,7 +327,7 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod, until 
   }
   const have = Math.min(available, needed);
   const fresh = Math.min(toSet, needed - have);
-  const rest = needed - have - fresh;
+  const rest = later ? later.cents : needed - have - fresh;
   return {
     salaryPeriod: salary,
     toSet,
@@ -344,6 +346,15 @@ export function reserveSummary({ ds, plan, settings, start, salaryPeriod, until 
     next,
     paid,
   };
+}
+
+/**
+ * aufraeumen-2, Punkt 1: the later salaries' ① (`got`) only differ from the rest (`short`) by monthPlan's rounding –
+ * at most one cent per rate. Then ② takes the rates as they are; a bigger difference (a rate that saves for later
+ * payments too) keeps the rest.
+ */
+export function roundingOnly(got: number, short: number, rates: number): boolean {
+  return got >= short && got - short <= rates;
 }
 
 /** `total` cents split by `weights` (largest remainder): the parts add up to `total` exactly. */
