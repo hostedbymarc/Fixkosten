@@ -205,7 +205,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (monat === 'Dezember 2026') await shot(page, `${tag}-dezember`, page.getByTestId('dein-monat'));
         }
 
-        // the chip: „€ Y in den Polster ›“ → „Dein Polster“, „November-Überschuss“, „€ Y eingezahlt“
+        // the chip: „€ Y in den Polster ›“ → „Dein Polster“, „November-Überschuss verteilen“, Polster € Y, „Verteilen“
         const chip = card.getByTestId('dein-monat-chip');
         await expect(chip).toHaveAttribute('data-kind', 'in');
         const y = cents((await chip.textContent())!.replace('in den Polster', ''));
@@ -213,17 +213,25 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const before = (await stored(page)).cushionBalance as number;
         await tap(chip);
         await sheetOpen(page, 'polster-sheet');
-        const split = page.getByTestId('cushion-split');
-        await expect(split).toHaveAttribute('data-kind', 'fill');
-        await expect(split.getByTestId('cushion-split-title')).toHaveText('November-Überschuss');
-        expect(await centsOf(split.getByTestId('cushion-split-amount'))).toBe(y);
-        await expect(split.getByTestId('cushion-split-after')).toHaveText(/^Danach ist dein Polster (\d+ %|voll: 100 %)\.$/);
-        await expect(split.getByTestId('cushion-split-other')).toHaveText('Anderen Betrag');
-        const confirm = split.getByTestId('cushion-split-confirm');
-        expect(cents((await confirm.textContent())!.replace('eingezahlt', ''))).toBe(y);
+        const split = page.getByTestId('verteilen');
+        await expect(split).toHaveAttribute('data-kind', 'draft');
+        await expect(split.getByTestId('verteilen-title')).toHaveText('November-Überschuss verteilen');
+        // the Rücklage first (until H); set to 0, the Polster takes the chip's € Y and Frei follows live
+        const free0 = Number(await split.getByTestId('verteilen-free').getAttribute('data-cents'));
+        if ((await split.getByTestId('verteilen-reserve').count()) > 0) {
+          await split.getByTestId('verteilen-reserve-input').fill('0');
+          await expect(split.getByTestId('verteilen-reserve')).toHaveAttribute('data-cents', '0');
+        }
+        await expect(split.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', String(y));
+        expect(Number(await split.getByTestId('verteilen-free').getAttribute('data-cents'))).toBeGreaterThanOrEqual(free0 - y);
+        // aufraeumen-2, M/N: no „Anderen Betrag“, no „Danach …“
+        await expect(page.getByText('Anderen Betrag')).toHaveCount(0);
+        await expect(page.getByText(/^Danach ist dein Polster/)).toHaveCount(0);
+        const confirm = split.getByTestId('verteilen-confirm');
+        await expect(confirm).toHaveText('Verteilen');
         await shot(page, `${tag}-polster`, page.getByTestId('bottom-sheet'));
         await tap(confirm);
-        await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
+        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'done');
         await expect.poll(async () => ((await stored(page)).cushionConfirmed as Record<string, number>)?.['2026-11']).toBe(y);
         expect((await stored(page)).cushionBalance).toBe(before + y);
         await closeSheet(page, 'polster-sheet');

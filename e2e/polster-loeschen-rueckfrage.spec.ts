@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, expect, setUpKonto, settled, test } from './fixtures';
+import { animationsDone, expect, setUpKonto, settled, test, openPolsterFold, zeroReserve } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-loeschen-rueckfrage (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November):
@@ -97,8 +97,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await enter(balanceField, '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
         // hero-donut: the month's Überschuss is distributed in „Dein Polster“
-        await tap(page.getByTestId('cushion-split-confirm'));
-        await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-kind', 'confirmed');
+        // aufraeumen-2, K: „Verteilen“ with the Rücklage at 0 – only the Polster is booked
+        await zeroReserve(page);
+        await tap(page.getByTestId('verteilen-confirm'));
+        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'done');
         await closeSheet(page, 'polster-sheet');
         // the toast „Polster aufgefüllt“ gone (it would cover the screenshots)
         await expect(page.locator('[role="status"][aria-live="polite"] > *')).toHaveCount(0, { timeout: 15_000 });
@@ -108,6 +110,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
+        await openPolsterFold(page);
         const dialog = page.getByTestId('polster-clear');
         const rows = page.getByTestId('polster-history-row');
         await expect(rows).toHaveCount(2);

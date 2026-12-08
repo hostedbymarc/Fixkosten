@@ -179,8 +179,6 @@
 | Polster | `cushion.goal` | Ziel {betrag} | 2 |
 | Polster | `cushion.progress` | {prozent} % · fehlt {betrag} | 3 |
 | Polster | `cushion.nextStage` | Nächstes Etappenziel {prozent} % | 3 |
-| Polster | `cushion.toStage` | Noch {betrag} bis {prozent} %. | 4 |
-| Polster | `cushion.boost` | Dein {monat}-Überschuss bringt dich auf {prozent} %. | 6 |
 | Polster | `cushion.pays` | Damit zahlst du | 3 |
 | Polster | `cushion.months` | Monate Fixkosten | 2 |
 | Polster | `cushion.monthsSpielgeld` | Monate Fixkosten + Spielgeld | 3 |
@@ -218,7 +216,6 @@
 | Polster | `cushion.toast.in` | Polster aufgefüllt: {betrag} | 3 |
 | Polster | `cushion.toast.out` | Aus dem Polster genommen: {betrag} | 5 |
 | Nächster großer Monat | `big.cushion` | Polster deckt es · {betrag} aus dem Polster | 7 |
-| Polster | `cushion.split.cancel` | Abbrechen | 1 |
 | Polster | `cushion.move.in` | + Einzahlen | 1 |
 | Polster | `cushion.move.out` | − Entnehmen | 1 |
 | Polster | `cushion.move.amount` | Betrag | 1 |
@@ -273,18 +270,26 @@
 | Hero-Ring | `donut.chip.out` | {betrag} aus dem Polster | 4 |
 | Hero-Ring | `donut.chip.goal` | Polster festlegen | 2 |
 | Polster | `cushion.surplus.title` | {monat}-Überschuss | 1 |
+| Überschuss verteilen | `verteilen.title` | {monat}-Überschuss verteilen | 2 |
+| Überschuss verteilen | `verteilen.reserve` | Rücklage | 1 |
+| Überschuss verteilen | `verteilen.cushion` | Polster | 1 |
+| Überschuss verteilen | `verteilen.free` | Frei | 1 |
+| Überschuss verteilen | `verteilen.invested` | investiert | 1 |
+| Überschuss verteilen | `verteilen.confirm` | Verteilen | 1 |
+| Überschuss verteilen | `verteilen.done` | Verteilt | 1 |
+| Überschuss verteilen | `verteilen.toast` | Überschuss verteilt | 2 |
+| Polster | `cushion.fold` | Ziel & Regel | 2 |
+| Polster | `cushion.fold.summary` | {ziel} · {regel} | 2 |
+| Polster | `cushion.rule.allShort` | Alles | 1 |
+| Polster | `cushion.rule.shareShort` | {prozent} % | 1 |
+| Polster | `cushion.pays.info.label` | Erklärung: Damit zahlst du | 4 |
 | Polster | `cushion.bar.in` | Polster | 1 |
 | Polster | `cushion.bar.free` | frei | 1 |
 | Polster | `cushion.after.pct` | Danach ist dein Polster {prozent} %. | 5 |
-| Polster | `cushion.after.full` | Danach ist dein Polster voll: 100 %. | 6 |
-| Polster | `cushion.split.paid` | {betrag} eingezahlt | 2 |
-| Polster | `cushion.split.otherAmount` | Anderen Betrag | 2 |
 | Sparquote | `sparquote.line` | Sparquote {monat} {q1} % | 3 |
 | Sparquote | `sparquote.more` | mit Polster und Investiert {q2} % | 5 |
 | Sparquote | `sparquote.info.title` | Sparquote | 1 |
 | Sparquote | `sparquote.info` | Vermögensaufbau plus, was du aus dem Gehalt in den Polster legst und investierst. | 13 |
-| Investiert | `invested.confirm` | {betrag} investiert | 2 |
-| Investiert | `invested.other` | Anderer Betrag | 2 |
 | Investiert | `invested.toast` | Investiert: {betrag} | 2 |
 | Polster | `cushion.move.fromSalary` | Vom Gehalt | 2 |
 | Polster | `cushion.move.fromSalary.info` | Aus, wenn das Geld nicht vom Gehalt kommt. | 8 |
@@ -318,15 +323,11 @@
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.off.reserve` | ✓ aus der Rücklage · abweichend | 4 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.plan.direct` | Direkt geplant · abweichend | 3 |
 | Betrag für {Monat}: Bezahlt aus | `paidFrom.plan.reserve` | Aus der Rücklage geplant · abweichend | 5 |
-| Überschuss verteilen: Rücklage + | `pull.label` | Rücklage + | 1 |
-| Überschuss verteilen: Rücklage + | `pull.field` | Betrag für die Rücklage | 4 |
-| Überschuss verteilen: Rücklage + | `pull.confirm` | In die Rücklage legen | 4 |
-| Überschuss verteilen: Rücklage + | `pull.done` | Rücklage +{betrag} ✓ | 2 |
-| Überschuss verteilen: Rücklage + | `pull.toast` | In die Rücklage gelegt: {betrag} | 5 |
-| Überschuss verteilen: Rücklage + | `pull.info` | Bis {monat} fehlen {betrag}. Das legst du jetzt vor. | 4 · 5 |
-| Überschuss verteilen: Rücklage + | `pull.info.title` | Rücklage vorziehen | 2 |
-| Überschuss verteilen: Rücklage + | `pull.info.label` | Erklärung: Rücklage vorziehen | 3 |
-| Überschuss verteilen: Rücklage + | `pull.info.later` | Spätere Gehälter brauchen dann weniger. | 5 |
+| Überschuss verteilen: Rücklage | `pull.field` | Betrag für die Rücklage | 4 |
+| Überschuss verteilen: Rücklage | `pull.info` | Bis {monat} fehlen {betrag}. Das legst du jetzt vor. | 4 · 5 |
+| Überschuss verteilen: Rücklage | `pull.info.title` | Rücklage vorziehen | 2 |
+| Überschuss verteilen: Rücklage | `pull.info.label` | Erklärung: Rücklage vorziehen | 3 |
+| Überschuss verteilen: Rücklage | `pull.info.later` | Spätere Gehälter brauchen dann weniger. | 5 |
 | Spielgeld für {Monat} | `spielgeld.title` | Spielgeld für {monat} | 3 |
 | Dein Monat | `month.list.spielgeld` | Spielgeld für {monat} | 3 |
 | Einstellungen | `settings.cushion` | Polster | 1 |

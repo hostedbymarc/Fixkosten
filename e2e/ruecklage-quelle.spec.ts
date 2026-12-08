@@ -6,7 +6,7 @@ import { importQuelle } from './quelle';
 // rücklage-quelle-und-ring (the December case, invented: tests/fixtures/quelle.ts, „Im Monat zahlen“, today 4.12.2026):
 // - „Bezahlt aus“: Baurechtszins (€ 262, Rücklage) → Direkt: list „Direkt geplant · abweichend“, Hero ② +262,
 //   Überschuss −262, Plan ② nötig −262; ticked: „✓ direkt bezahlt · abweichend“; back to Rücklage: start values
-// - „Überschuss verteilen“ → „Rücklage +€ 1.255,19“ (vorbelegt) → Plan ① 0,00 → Rückgängig: start values
+// - „Dezember-Überschuss verteilen“ → Rücklage 1.255,19 (vorbelegt) → Plan ① 0,00 → Rückgängig: start values
 // - Jänner: GEPLANT with Vermögensaufbau, no progress arc; Ansicht A 0 % / 0 VON n
 // - a segment by tap and by keyboard: middle, dimming, legend row open; back by the middle / Escape
 // - „Nächster großer Monat“ Februar € 1.946,00: „✓ Kommt mit dem Jänner-Gehalt“, not red
@@ -167,14 +167,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // ── Punkt 2: „Überschuss verteilen“ → „Rücklage +€ 1.255,19“ → Plan ① 0,00 → Rückgängig
         await tap(card.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'polster-sheet');
-        const pull = page.getByTestId('reserve-pull');
-        await expect(pull).toHaveAttribute('data-kind', 'offer');
-        await expect(pull).toHaveAttribute('data-offer', '125519');
-        await expect(page.getByTestId('reserve-pull-input')).toHaveValue('1.255,19');
+        // aufraeumen-2, K: the row „Rücklage“ of „{Monat}-Überschuss verteilen“ (no goal: no row „Polster“)
+        const pull = page.getByTestId('verteilen');
+        await expect(pull).toHaveAttribute('data-kind', 'draft');
+        await expect(page.getByTestId('verteilen-reserve')).toHaveAttribute('data-cents', '125519');
+        await expect(page.getByTestId('verteilen-cushion')).toHaveCount(0);
+        await expect(page.getByTestId('verteilen-reserve-input')).toHaveValue('1.255,19');
         await shot(page, `${tag}-ueberschuss-vorher`, page.getByTestId('bottom-sheet'));
-        await tap(page.getByTestId('reserve-pull-confirm'));
+        await tap(page.getByTestId('verteilen-confirm'));
         await expect(pull).toHaveAttribute('data-kind', 'done');
-        await expect(page.getByTestId('reserve-pull-done')).toHaveText(/^Rücklage \+€\s1\.255,19 ✓$/);
+        await expect(page.getByTestId('verteilen-done-reserve')).toHaveText(/^€\s1\.255,19$/);
         await shot(page, `${tag}-ueberschuss`, page.getByTestId('bottom-sheet'));
         await closeSheet(page, 'polster-sheet');
         const pulled = { ...(await legend()), ...(await planValues()) };
@@ -183,8 +185,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         expect(pulled.have).toBe(225700);
         await tap(card.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'polster-sheet');
-        await tap(page.getByTestId('reserve-pull-undo'));
-        await expect(page.getByTestId('reserve-pull')).toHaveAttribute('data-kind', 'offer');
+        await tap(page.getByTestId('verteilen-undo'));
+        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'draft');
         await closeSheet(page, 'polster-sheet');
         expect({ ...(await legend()), ...(await planValues()) }).toEqual(start);
 

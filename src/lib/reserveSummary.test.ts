@@ -3,10 +3,10 @@
 // Invented figures only.
 import { describe, expect, it } from 'vitest';
 import { goldenDataset, goldenSettings, P2, P3 } from '../../tests/fixtures/golden-month';
-import { monthCard } from './monthCard';
+import { monthCard, transferOf } from './monthCard';
 import { monthPlan } from './monthPlan';
 import { addPeriods } from './period';
-import { extraHint, haveSplit, leftMonths, reserveSummary } from './reserveSummary';
+import { extraHint, haveSplit, leftMonths, reserveSummary, roundingOnly } from './reserveSummary';
 import { t } from './kontoTexts';
 import { salaryName } from './salaryMonth';
 import type { PlanMode } from '../db/settings';
@@ -293,7 +293,8 @@ describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
     expect(sum.toSet).toBe(62760);
     expect(sum.available + sum.toSet).toBe(162941);
     expect([sum.short, sum.missing, sum.covered]).toEqual([62759, 0, false]);
-    expect(sum.later).toEqual({ period: '2027-02', count: 1, cents: 62759 });
+    // aufraeumen-2, Punkt 1: the Jänner salary brings its ① from monthPlan (627,60), not the rest (627,59)
+    expect(sum.later).toEqual({ period: '2027-02', count: 1, cents: 62760 });
     expect(haveSplit(sum, 25)).toEqual({
       kind: 'split',
       parts: [
@@ -315,13 +316,40 @@ describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
     expect([...dates].sort()).toEqual(dates);
   });
 
+  it('aufraeumen-2, Punkt 1: Σ angezeigte Raten bis H = Σ Raten in monthPlan bis H, auf den Cent (627,60 + 627,60)', () => {
+    let checked = 0;
+    for (const [before, deposit] of [[142, 859.81], [0, 859.81], [500, 859.81], [142, null], [1200, 859.81]] as const) {
+      const { plan, sum } = at(before, deposit);
+      if (!sum.later) continue;
+      const ds = horizontDataset();
+      const periods = [plan.current.period, ...plan.months.map((m) => m.period)].filter((p, i, l) => l.indexOf(p) === i && p >= sum.salaryPeriod && p <= sum.later!.period);
+      const fromPlan = periods.reduce((a, p) => a + Math.round(transferOf(ds, p, plan, 25) * 100), 0);
+      expect(sum.toSet + sum.later.cents, `${before} ${deposit}`).toBe(fromPlan);
+      expect(sum.bar.open, `${before} ${deposit}`).toBe(sum.later.cents);
+      expect(sum.later.period <= sum.horizon).toBe(true);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+    const { sum } = at(142);
+    expect([sum.toSet, sum.later!.cents, sum.toSet + sum.later!.cents]).toEqual([62760, 62760, 125520]);
+    // nötig − vorhanden stays the exact rest: 1.255,19; monthPlan's two rates bring 1.255,20
+    expect(sum.needed - sum.available).toBe(125519);
+  });
+
+  it('aufraeumen-2, Punkt 1: nur Rundungs-Cents – bis 1 Cent je Rate; mehr behält den Rest', () => {
+    expect([roundingOnly(62760, 62759, 1), roundingOnly(30668, 30666, 2), roundingOnly(30669, 30666, 2)]).toEqual([true, true, false]);
+    expect([roundingOnly(60000, 10000, 1), roundingOnly(62758, 62759, 1)]).toEqual([false, false]);
+  });
+
   it('② Balken: vorhanden · dieses Gehalt (gekappt) · noch offen – Prozente ergeben 100', () => {
     const { sum } = at(142);
-    expect(sum.bar).toEqual({ have: 100181, fresh: 62760, open: 62759, pct: [44, 28, 28] });
+    expect(sum.bar).toEqual({ have: 100181, fresh: 62760, open: 62760, pct: [44, 28, 28] });
     for (const [before, deposit] of [[0, 859.81], [142, 859.81], [1200, 859.81], [5000, 859.81], [142, null]] as const) {
       const { bar, needed } = at(before, deposit).sum;
       expect(bar.pct.reduce((a, p) => a + p, 0), `${before}`).toBe(100);
-      expect(bar.have + bar.fresh + bar.open, `${before}`).toBe(needed);
+      // the parts: what is there, this salary, the later salaries (monthPlan's rates: at most a cent per rate above the rest)
+      const over = bar.have + bar.fresh + bar.open - needed;
+      expect(over >= 0 && over <= (at(before, deposit).sum.later?.count ?? 0), `${before}`).toBe(true);
       expect(bar.fresh, `${before}`).toBeLessThanOrEqual(needed - bar.have);
     }
   });

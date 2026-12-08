@@ -500,3 +500,18 @@ export async function setSpielgeldSetting(page: Page, amount: string) {
   }, back);
   await appSettled(page);
 }
+
+/** aufraeumen-2, P: opens „Ziel & Regel“ in „Dein Polster“ (goal, balance and rule live inside), if closed. */
+export async function openPolsterFold(page: Page) {
+  const fold = page.getByTestId('polster-fold');
+  if ((await fold.getAttribute('data-open')) === null) await page.getByTestId('polster-fold-toggle').click();
+  await expect(fold).toHaveAttribute('data-open', '');
+}
+
+/** aufraeumen-2, K: the row „Rücklage“ of „Verteilen“ set to 0 (if it is there) – the Polster then takes its rule's amount */
+export async function zeroReserve(page: Page) {
+  const row = page.getByTestId('verteilen-reserve');
+  if ((await row.count()) === 0) return;
+  await page.getByTestId('verteilen-reserve-input').fill('0');
+  await expect(row).toHaveAttribute('data-cents', '0');
+}
