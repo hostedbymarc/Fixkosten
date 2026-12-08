@@ -28,3 +28,13 @@ Neue Texte: „Verteilen“, „Verteilt“.
   vitest bricht nach 5 s ab. Laufen alle Testdateien parallel, reicht das manchmal nicht.
 - Fix: Die Property-Tests haben eine eigene Grenze von 30 s. Die Arbeit ist fest; ein Hänger bleibt ein Fehler.
 - Kein anderer Unit-Test liegt nah an 5 s (nächster: 1,7 s).
+
+## 3. Wackler `plan-optionen.spec:185` (im Beweislauf 23 gefunden)
+
+- Rot in Lauf 23, desktop 4/5. Steht schon dreimal in `WACKLER.md`.
+- Ursache: Der Toast „Sicherung importiert“ steht 8 s und hat kein Schließen.
+  Er liegt über `plan-how-toggle`. Der Klick wartet still, bis er weg ist.
+- Der Test importiert zweimal. Das kostet bis zu 16 s von 30 s.
+- Fix nur im Test: ausdrücklich auf das Verschwinden warten, eigene Grenze 60 s.
+- Nachweis: 20× einzeln unter Last grün (vorher 3/3 Branch, 2/2 main rot).
+- In der App unverändert: Der Toast verdeckt im Plan 8 s den Knopf „Wie?“.
