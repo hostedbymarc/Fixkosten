@@ -11,6 +11,8 @@ import type { Dataset, Payment, Period } from './types';
 
 const TODAY = new Date(2026, 11, 10);
 const PERIODS = [P1, P2, P3] as const;
+/** the property tests below: fixed CPU work of 3–4 s; 30 s leave room for a loaded machine */
+const PROPERTY_TIMEOUT = 30_000;
 /** every tick of the tests is after the anchor (20 October): it is off the expected balance */
 const PAID_AT = '2026-12-05T10:00:00.000Z';
 
@@ -157,8 +159,10 @@ describe('Property: 200 zufällige Abhak-Zustände pro Monat ändern keine Zahl'
     ['Eigener Plan', goldenCentSettings({ planMode: 'custom' }), 60],
     ['Bei Fälligkeit, gerundet', goldenCentSettings({ roundingOn: true }), 60],
   ];
+  // chip-verteilt: the work is fixed (seeded states, ≈ 600 × monthPlan) and takes 3–4 s alone; with every test
+  // file in parallel it passed vitest's 5 s default now and then. Its own limit keeps a hang a failure, not the load.
   for (const [name, s, n] of settings) {
-    it(`${name}: ${n} Zustände je Monat`, () => {
+    it(`${name}: ${n} Zustände je Monat`, { timeout: PROPERTY_TIMEOUT }, () => {
       const expected = cards(base, s);
       for (const [k, p] of PERIODS.entries()) {
         const random = rng(1000 * (k + 1) + n);

@@ -133,8 +133,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await appSettled(page);
         expect(await stored(page)).toBe(before);
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
-        // confirmed: the card's chip has nothing to offer; „Dein Polster“ shows the confirmation
-        await expect(page.getByTestId('dein-monat-chip')).toHaveCount(0);
+        // confirmed: the card's chip „✓ Verteilt“; „Dein Polster“ shows the confirmation
+        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'done');
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await openPolsterFold(page);

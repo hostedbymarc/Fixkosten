@@ -170,6 +170,8 @@ test.describe('Plan-Optionen · Sicherung', () => {
     await expect(sheet).toBeHidden();
     // the toast comes after the commit: no reload (goTo) while the import still writes
     await expect(page.getByText('Sicherung importiert')).toBeVisible();
+    // the toast (8 s, no close) lies over plan-how-toggle; wait here, not hidden in a click retry
+    await expect(page.getByText('Sicherung importiert')).toBeHidden({ timeout: 10_000 });
   }
 
   async function planState(page: Page) {
@@ -183,6 +185,8 @@ test.describe('Plan-Optionen · Sicherung', () => {
   }
 
   test('Export enthält „Aufteilen“; Import mit und ohne das Feld', async ({ page }) => {
+    // two imports each wait 8 s for their toast: fixed work, so a fixed larger limit
+    test.setTimeout(60_000);
     const click: Tap = (l) => l.click();
     await start(page);
     await openPlan(page, click);

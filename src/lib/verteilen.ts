@@ -1,7 +1,10 @@
 // aufraeumen-2, K: „{Monat}-Überschuss verteilen“ – one block for the Rücklage, the Polster and what stays free.
 // Pure: what the rows show before booking. Every amount in cents. Nothing here writes; the booking is
 // distributeSurplus() (src/db/kontoActions.ts), exactly the two bookings of the former single buttons.
-import { distribution, type Cushion } from './polster';
+import type { KontoSettings } from '../db/settings';
+import { cushionBefore, distribution, toCents, type Cushion, type CushionRow } from './polster';
+import { pullSuggestion, type ReserveSummary } from './reserveSummary';
+import type { Period } from './types';
 
 export interface SplitInput {
   /** the month card's Überschuss (cents) */
@@ -60,4 +63,48 @@ export function splitShares(d: SplitDraft): [number, number, number] {
   const a = ((d.reserve ?? 0) * 100) / total;
   const b = ((d.cushion ?? 0) * 100) / total;
   return [a, b, Math.max(0, 100 - a - b)];
+}
+
+/**
+ * chip-verteilt: the chip at the bottom of the month card. An Überschuss → „Verteilen ›“ (the amount stands left of
+ * it); distributed → „✓ Verteilt“; a gap → „€ X aus dem Polster ›“ as before; a gap taken already → nothing.
+ */
+export type SurplusOffer = { kind: 'out'; amount: number } | { kind: 'split' } | { kind: 'done' } | null;
+
+export interface ChipInput {
+  settings: KontoSettings;
+  c: Cushion;
+  /** the Polster planned month by month (projectCushion), for the gap of a later month */
+  proj: CushionRow[];
+  sum: ReserveSummary;
+  period: Period;
+  active: Period;
+  /** the month card's Überschuss (euros); null: no salary */
+  left: number | null;
+}
+
+export function chipOffer({ settings, c, proj, sum, period, active, left }: ChipInput): SurplusOffer {
+  if (left === null) return null;
+  const future = period > active;
+  const confirmed = future ? undefined : c.confirmed[period];
+  if (confirmed !== undefined && confirmed < 0) return null;
+  if (!future && distributed(settings, c, period, active, sum, left)) return { kind: 'done' };
+  if (left > 0) return { kind: 'split' };
+  const base = future ? cushionBefore(proj, period, c) : c.balance;
+  const d = distribution(toCents(left), { ...c, balance: base });
+  return d?.kind === 'take' && d.amount > 0 ? { kind: 'out', amount: d.amount } : null;
+}
+
+/**
+ * Distributed: „Verteilen“ booked (the Rücklage of the active month or the Polster), or the block has nothing to book
+ * (no Rücklage open until H, the Polster full or without a goal) and „investiert“ is on.
+ */
+function distributed(settings: KontoSettings, c: Cushion, period: Period, active: Period, sum: ReserveSummary, left: number): boolean {
+  const confirmed = c.confirmed[period];
+  if (confirmed !== undefined && confirmed > 0) return true;
+  if (period === active && settings.reservePulls.some((r) => r.period === period)) return true;
+  if (settings.investedConfirmed[period] === undefined || left <= 0) return false;
+  const reserveOpen = period === active && settings.enabled && settings.setupDone && pullSuggestion(sum, toCents(left)).missing > 0;
+  const cushionOpen = c.goal !== null && (c.balance ?? 0) < c.goal;
+  return !reserveOpen && !cushionOpen;
 }

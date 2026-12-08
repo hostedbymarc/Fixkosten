@@ -205,11 +205,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (monat === 'Dezember 2026') await shot(page, `${tag}-dezember`, page.getByTestId('dein-monat'));
         }
 
-        // the chip: „€ Y in den Polster ›“ → „Dein Polster“, „November-Überschuss verteilen“, Polster € Y, „Verteilen“
+        // chip-verteilt: the chip „Verteilen ›“ (no amount, the Überschuss stands left of it) → „Dein Polster“,
+        // „November-Überschuss verteilen“, Polster € Y, „Verteilen“ → the chip „✓ Verteilt“
         const chip = card.getByTestId('dein-monat-chip');
-        await expect(chip).toHaveAttribute('data-kind', 'in');
-        const y = cents((await chip.textContent())!.replace('in den Polster', ''));
-        expect(y).toBeGreaterThan(0);
+        await expect(chip).toHaveAttribute('data-kind', 'split');
+        await expect(chip).toHaveText('Verteilen');
+        const surplus = await centsOf(card.getByTestId('dein-monat-free-value'));
         const before = (await stored(page)).cushionBalance as number;
         await tap(chip);
         await sheetOpen(page, 'polster-sheet');
@@ -222,6 +223,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           await split.getByTestId('verteilen-reserve-input').fill('0');
           await expect(split.getByTestId('verteilen-reserve')).toHaveAttribute('data-cents', '0');
         }
+        // rule „Alles“: min(Überschuss, what the Polster still needs: € 6.000)
+        const y = Math.min(surplus, 600000);
+        expect(y).toBeGreaterThan(0);
         await expect(split.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', String(y));
         expect(Number(await split.getByTestId('verteilen-free').getAttribute('data-cents'))).toBeGreaterThanOrEqual(free0 - y);
         // aufraeumen-2, M/N: no „Anderen Betrag“, no „Danach …“
@@ -235,8 +239,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect.poll(async () => ((await stored(page)).cushionConfirmed as Record<string, number>)?.['2026-11']).toBe(y);
         expect((await stored(page)).cushionBalance).toBe(before + y);
         await closeSheet(page, 'polster-sheet');
-        // booked: the chip has nothing more to offer
-        await expect(card.getByTestId('dein-monat-chip')).toHaveCount(0);
+        // booked: „✓ Verteilt“
+        await expect(chip).toHaveAttribute('data-kind', 'done');
+        await expect(chip).toHaveText('Verteilt');
 
         // every bill paid: „100 %“, „alles bezahlt“, the confetti in its strip, never over a text
         await tickAll(page, tap);

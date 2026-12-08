@@ -266,9 +266,9 @@
 | Hero-Ring | `donut.seg.back` | Tippen zeigt wieder alles. | 4 |
 | Hero-Ring | `donut.enter` | Gehalt eintragen | 2 |
 | Hero-Ring | `donut.surplus` | Überschuss | 1 |
-| Hero-Ring | `donut.chip.in` | {betrag} in den Polster | 4 |
+| Hero-Ring | `donut.chip.split` | Verteilen | 1 |
+| Hero-Ring | `donut.chip.done` | Verteilt | 1 |
 | Hero-Ring | `donut.chip.out` | {betrag} aus dem Polster | 4 |
-| Hero-Ring | `donut.chip.goal` | Polster festlegen | 2 |
 | Polster | `cushion.surplus.title` | {monat}-Überschuss | 1 |
 | Überschuss verteilen | `verteilen.title` | {monat}-Überschuss verteilen | 2 |
 | Überschuss verteilen | `verteilen.reserve` | Rücklage | 1 |

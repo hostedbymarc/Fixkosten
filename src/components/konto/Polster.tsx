@@ -54,7 +54,7 @@ import { CheckIcon, ChevronRight } from '../Icons';
 import { useToast } from '../Toast';
 import { useMonthPlan } from './DeinMonatCard';
 import { pullSuggestion, reserveSummary } from '../../lib/reserveSummary';
-import { splitDraft, splitShares } from '../../lib/verteilen';
+import { chipOffer, splitDraft, splitShares, type SurplusOffer } from '../../lib/verteilen';
 import { InfoTip } from '../InfoTip';
 
 /** cents → „€ 14.000“ (cents only when there are any) */
@@ -78,31 +78,23 @@ export function useCushionPlan(ds: Dataset, plan: MonthPlan): { c: Cushion; rows
   return { c, rows, proj };
 }
 
-/** hero-donut: what the chip at the bottom of the month card offers – the distribution of the month, as in its section of „Dein Polster“. */
-export type SurplusOffer = { kind: 'in' | 'out'; amount: number } | { kind: 'goal' } | null;
-
+/** hero-donut / chip-verteilt: what the chip at the bottom of the month card offers (chipOffer, src/lib/verteilen.ts). */
 export function useSurplusOffer(ds: Dataset, period: Period, active: Period, left: number | null): SurplusOffer {
   const { settings } = useKonto();
+  const start = useMonthStart();
   const plan = useMonthPlan(ds, active);
   const { c, proj } = useCushionPlan(ds, plan);
-  if (left === null) return null;
-  const future = period > active;
-  // confirmed already: nothing to offer (the section in „Dein Polster“ shows it and „Rückgängig“)
-  if (!future && c.confirmed[period] !== undefined) return null;
-  const base = future ? cushionBefore(proj, period, c) : c.balance;
-  const d = distribution(toCents(left), { ...c, balance: base });
-  if (d?.kind === 'take') return d.amount > 0 ? { kind: 'out', amount: d.amount } : null;
-  if (settings.cushionGoal === null) return left > 0 ? { kind: 'goal' } : null;
-  if (d?.kind === 'fill') return d.amount > 0 ? { kind: 'in', amount: d.amount } : null;
-  return null;
+  const sum = useMemo(() => reserveSummary({ ds, plan, settings, start }), [ds, plan, settings, start]);
+  return chipOffer({ settings, c, proj, sum, period, active, left });
 }
 
-/** „€ Y in den Polster ›“ / „€ Z aus dem Polster ›“ / „Polster festlegen ›“: opens „Dein Polster“ at the month's section. */
+/** „Verteilen ›“ / „✓ Verteilt“ / „€ Z aus dem Polster ›“: opens „Dein Polster“ at the month's section. */
 export function SurplusChip({ ds, period, active, left }: { ds: Dataset; period: Period; active: Period; left: number | null }) {
   const offer = useSurplusOffer(ds, period, active, left);
   const button = useRef<HTMLButtonElement>(null);
   if (offer === null) return null;
-  const label = offer.kind === 'goal' ? t('donut.chip.goal') : t(offer.kind === 'in' ? 'donut.chip.in' : 'donut.chip.out', { betrag: eur(offer.amount) });
+  const done = offer.kind === 'done';
+  const label = done ? t('donut.chip.done') : offer.kind === 'split' ? t('donut.chip.split') : t('donut.chip.out', { betrag: eur(offer.amount) });
   return (
     <button
       ref={button}
@@ -112,8 +104,9 @@ export function SurplusChip({ ds, period, active, left }: { ds: Dataset; period:
       data-testid="dein-monat-chip"
       data-kind={offer.kind}
     >
+      {done && <CheckIcon size={14} strokeWidth={2.6} className="mr-1 shrink-0" aria-hidden="true" />}
       {label}
-      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {!done && <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
     </button>
   );
 }

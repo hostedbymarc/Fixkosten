@@ -135,7 +135,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // „November-Überschuss“: € 500 into the Polster (vom Gehalt), the rest „investiert“
         const chip = card.getByTestId('dein-monat-chip');
-        await expect(chip).toHaveAttribute('data-kind', 'in');
+        await expect(chip).toHaveAttribute('data-kind', 'split');
         const surplus = await centsOf(card.getByTestId('dein-monat-free-value'));
         await tap(chip);
         await sheetOpen(page, 'polster-sheet');
@@ -164,8 +164,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(card.getByTestId('dein-monat-sparquote-q2')).toHaveText(`mit Polster und Investiert ${withInvest}`);
 
         // the switch off: back to the Polster only; on again
-        // booked: the chip has nothing more to offer, the Polster card opens the screen
-        await expect(chip).toHaveCount(0);
+        // booked: the chip „✓ Verteilt“, the Polster card opens the screen
+        await expect(chip).toHaveAttribute('data-kind', 'done');
         await tap(page.getByTestId('polster-card-open'));
         await sheetOpen(page, 'polster-sheet');
         await tap(page.getByTestId('invested-switch'));
