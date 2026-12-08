@@ -121,7 +121,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const surplus = await centsOf(page.getByTestId('dein-monat-free-value'));
         expect(surplus).toBeGreaterThan(100000);
         await expect(page.getByTestId('dein-monat').getByTestId('cushion-split')).toHaveCount(0);
-        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'in');
+        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'split');
         await tap(page.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'polster-sheet');
         const month = page.getByTestId('bottom-sheet');
@@ -189,8 +189,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('verteilen-cushion')).toHaveCount(0);
         await expect(page.getByTestId('invested-switch')).toBeVisible();
         await closeSheet(page, 'polster-sheet');
-        // the goal reached: no chip
-        await expect(page.getByTestId('dein-monat-chip')).toHaveCount(0);
+        // chip-verteilt: the goal reached, the Überschuss still there – „Verteilen ›“ (Frei, „investiert“)
+        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'split');
 
         // a later month: a muted preview, no button
         await tap(card);
