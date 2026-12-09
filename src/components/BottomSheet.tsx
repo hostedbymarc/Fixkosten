@@ -79,6 +79,9 @@ export function entersAnimated(): boolean {
   return !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** fired when a sheet opens; a toast shown before closes, so it never covers the sheet's controls */
+export const SHEET_OPEN = 'erbse:sheet-open';
+
 export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo }: Props) {
   useScrollLock();
   const keyboard = useKeyboardInset();
@@ -93,6 +96,8 @@ export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo 
   useEffect(() => {
     const me = self.current;
     openSheets.push(me);
+    // a toast from the screen behind would lie over the sheet's controls: it closes (Toast.tsx)
+    window.dispatchEvent(new Event(SHEET_OPEN));
     const previouslyFocused = returnFocus.current ?? (document.activeElement as HTMLElement | null);
     // the app behind the sheet is unreachable for focus and screen readers
     const root = document.getElementById('root');

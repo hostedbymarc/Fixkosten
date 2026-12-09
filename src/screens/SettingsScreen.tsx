@@ -272,7 +272,8 @@ function BackupSection({ ds }: { ds: Dataset }) {
               console.error(err);
               return;
             }
-            toast({ message: 'Sicherung importiert', actionLabel: 'Rückgängig', onAction: () => void undo(), durationMs: 8000 });
+            // chip-polster-ziel: 4 s at most – it lies over the screen; a tap or swipe closes it earlier
+            toast({ message: 'Sicherung importiert', actionLabel: 'Rückgängig', onAction: () => void undo(), durationMs: 4000 });
           }}
         />
       )}
