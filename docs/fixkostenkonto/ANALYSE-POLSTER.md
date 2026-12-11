@@ -76,7 +76,7 @@ Für die Zahlen lief ein temporärer Vitest. Er wurde wieder gelöscht und nicht
 | Vorbelegung | `splitDraft` (verteilen.ts:41): Rücklage = min(Überschuss, fehlt bis H). Polster = Regel auf den Rest, höchstens bis zum Ziel. Frei = Rest. |
 | Eingabe | `reserveText` und `cushionText` (Polster.tsx:666f.). `undefined` heißt: der Vorschlag gilt. |
 | Tippen „Verteilen“ | `book()` (Polster.tsx:725) |
-| Speichern | `distributeSurplus` (kontoActions.ts:479) → `addReservePull` (:455) und `confirmCushion` (:270) in einer Transaktion |
+| Speichern | `distributeSurplus` (kontoActions.ts:470) → `addReservePull` (:455) und `confirmCushion` (:282) in einer Transaktion |
 | investiert | Wenn der Schalter an ist, setzt `setInvested(d.free)` ihn neu (Polster.tsx:729). |
 
 **Gebucht werden alle angezeigten Werte, nicht nur die geänderten.** Ein unberührtes Feld gilt als Vorschlag und wird mitgebucht.
