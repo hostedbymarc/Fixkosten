@@ -1,5 +1,5 @@
-// chip-verteilt: the chip at the bottom of the month card. Positive Überschuss → „Verteilen ›“ (no amount); booked
-// with „Verteilen“ → „✓ Verteilt“; negative → „€ X aus dem Polster ›“ as before. Built on the December case
+// chip-verteilt / verteilen-sheet: the chip at the bottom of the month card. Positive Überschuss → „Verteilen ›“ (no
+// amount) while a row of „{Monat}-Überschuss“ is still open; every row booked → „✓ Verteilt ›“; negative → „€ X aus dem Polster ›“ as before. Built on the December case
 // (tests/fixtures/quelle.ts, „Gleichmäßig“, salary 7.715,00, Polster 19.423,12 / 20.000,00). Only invented numbers.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ import { reserveSummary } from '../lib/reserveSummary';
 import type { Dataset, Period } from '../lib/types';
 import { chipOffer } from '../lib/verteilen';
 import { FixkostenDB } from './db';
-import { distributeSurplus, setInvested, undoDistribution } from './kontoActions';
+import { bookSurplus, setInvested, undoCushion, undoReserve } from './kontoActions';
 import { readKonto, writeKonto, type KontoSettings } from './settings';
 
 const TODAY = new Date(2026, 11, 4);
@@ -63,7 +63,7 @@ describe('Chip ohne Datenbank', () => {
   });
 });
 
-describe('Chip nach „Verteilen“ und „Rückgängig“', () => {
+describe('Chip nach „buchen“ und „Rückgängig“ (verteilen-sheet, T)', () => {
   let name: string;
   let db: FixkostenDB;
   beforeEach(async () => {
@@ -79,26 +79,26 @@ describe('Chip nach „Verteilen“ und „Rückgängig“', () => {
     await new FixkostenDB(name).delete();
   });
 
-  it('Verteilen (Rücklage + Polster) → „✓ Verteilt“; Rückgängig → „Verteilen“', async () => {
+  it('Rücklage + Polster gebucht, Investiert offen → weiter „Verteilen“; alle drei → „✓ Verteilt“; eine zurück → „Verteilen“', async () => {
     const ds = dataset();
     expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'split' });
-    await distributeSurplus(db, Q_ACTIVE, 125519, 57688, 359219, TODAY);
+    await bookSurplus(db, Q_ACTIVE, { reserve: 125519, cushion: 57688 }, 359219, TODAY);
+    expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'split' });
+    await bookSurplus(db, Q_ACTIVE, { invested: 176012 }, 233700, TODAY);
     expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'done' });
-    await undoDistribution(db, Q_ACTIVE, TODAY);
+    await undoCushion(db, Q_ACTIVE, TODAY);
     expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'split' });
   });
 
-  it('nur die Rücklage (Überschuss danach 0) oder nur der Polster → „✓ Verteilt“', async () => {
+  it('die ganze Rücklage (Überschuss danach 0) → „✓ Verteilt“; Rückgängig der Rücklage → „Verteilen“', async () => {
     const ds = dataset();
-    await distributeSurplus(db, Q_ACTIVE, 359219, 0, 359219, TODAY);
+    await bookSurplus(db, Q_ACTIVE, { reserve: 359219 }, 359219, TODAY);
     const all = chip(ds, await readKonto(db));
     expect([all.left, all.offer]).toEqual([0, { kind: 'done' }]);
-    await undoDistribution(db, Q_ACTIVE, TODAY);
-    await distributeSurplus(db, Q_ACTIVE, 0, 57688, 359219, TODAY);
-    expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'done' });
-    // „investiert“ off and on again does not change it
+    await undoReserve(db, Q_ACTIVE);
+    expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'split' });
+    // „investiert“ alone, a Polster row still open: not everything
     await setInvested(db, Q_ACTIVE, 100);
-    await setInvested(db, Q_ACTIVE, null);
-    expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'done' });
+    expect(chip(ds, await readKonto(db)).offer).toEqual({ kind: 'split' });
   });
 });

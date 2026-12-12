@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, expect, row, settled, test } from './fixtures';
+import { animationsDone, bookRows, expect, row, settled, test } from './fixtures';
 import { importQuelle } from './quelle';
 
 // rücklage-quelle-und-ring (the December case, invented: tests/fixtures/quelle.ts, „Im Monat zahlen“, today 4.12.2026):
@@ -166,28 +166,26 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // ── Punkt 2: „Überschuss verteilen“ → „Rücklage +€ 1.255,19“ → Plan ① 0,00 → Rückgängig
         await tap(card.getByTestId('dein-monat-chip'));
-        await sheetOpen(page, 'polster-sheet');
-        // aufraeumen-2, K: the row „Rücklage“ of „{Monat}-Überschuss verteilen“ (no goal: no row „Polster“)
-        const pull = page.getByTestId('verteilen');
-        await expect(pull).toHaveAttribute('data-kind', 'draft');
+        await sheetOpen(page, 'verteilen-sheet');
+        // verteilen-sheet, R: the row „Rücklage“ (no goal: no row „Polster“), nothing ticked
         await expect(page.getByTestId('verteilen-reserve')).toHaveAttribute('data-cents', '125519');
+        await expect(page.getByTestId('verteilen-reserve-tick')).toHaveAttribute('aria-checked', 'false');
         await expect(page.getByTestId('verteilen-cushion')).toHaveCount(0);
         await expect(page.getByTestId('verteilen-reserve-input')).toHaveValue('1.255,19');
         await shot(page, `${tag}-ueberschuss-vorher`, page.getByTestId('bottom-sheet'));
-        await tap(page.getByTestId('verteilen-confirm'));
-        await expect(pull).toHaveAttribute('data-kind', 'done');
-        await expect(page.getByTestId('verteilen-done-reserve')).toHaveText(/^€\s1\.255,19$/);
+        await bookRows(page, ['reserve'], tap);
+        await expect(page.getByTestId('verteilen-reserve-amount')).toHaveText(/^€\s1\.255,19$/);
         await shot(page, `${tag}-ueberschuss`, page.getByTestId('bottom-sheet'));
-        await closeSheet(page, 'polster-sheet');
+        await closeSheet(page, 'verteilen-sheet');
         const pulled = { ...(await legend()), ...(await planValues()) };
         expect(pulled.set).toBe(0);
         expect(pulled.left).toBe(225351);
         expect(pulled.have).toBe(225700);
         await tap(card.getByTestId('dein-monat-chip'));
-        await sheetOpen(page, 'polster-sheet');
-        await tap(page.getByTestId('verteilen-undo'));
-        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'draft');
-        await closeSheet(page, 'polster-sheet');
+        await sheetOpen(page, 'verteilen-sheet');
+        await tap(page.getByTestId('verteilen-reserve-undo'));
+        await expect(page.getByTestId('verteilen-reserve')).not.toHaveAttribute('data-booked', '');
+        await closeSheet(page, 'verteilen-sheet');
         expect({ ...(await legend()), ...(await planValues()) }).toEqual(start);
 
         // ── Punkt 4: Jänner – GEPLANT with Vermögensaufbau, no arc; A: 0 % · 0 VON n

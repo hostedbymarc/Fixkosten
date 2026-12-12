@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { appSettled, closePlan, expect, FIXTURE, setUpKonto, settled, test, TODAY, animationsDone, setSpielgeldSetting, openPolsterFold, zeroReserve } from './fixtures';
+import { appSettled, closePlan, expect, FIXTURE, setUpKonto, settled, test, TODAY, animationsDone, setSpielgeldSetting, openPolsterFold, zeroReserve, bookRows } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-feinschliff (data like yours, rebuilt, plus an invented „Xmas“ of € 400 every December from the salary;
@@ -194,35 +194,37 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // 1 aufraeumen-2, K/M: no „Anderen Betrag“ – the Polster's amount is typed into its row of „Verteilen“;
         // the Rücklage set to 0 (the row is there until H), Frei follows live
         await tap(page.getByTestId('dein-monat-chip'));
-        await sheetOpen(page, 'polster-sheet');
+        await sheetOpen(page, 'verteilen-sheet');
         const sheet = page.getByTestId('bottom-sheet');
         const block = page.getByTestId('verteilen');
         const field = page.getByTestId('verteilen-cushion-input');
-        await expect(block).toHaveAttribute('data-kind', 'draft');
+        await expect(page.getByTestId('verteilen-cushion')).not.toHaveAttribute('data-checked', '');
         await expect(page.getByText('Anderen Betrag')).toHaveCount(0);
         await zeroReserve(page);
         const surplus = Number(await block.getAttribute('data-surplus'));
         await cardShows(page, 1400000);
-        // an own amount: € 1.000 → 75 % reached
+        // an own amount: € 1.000 → 75 % reached; typing ticks the row
         await field.fill('1000');
         await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', '100000');
-        await expect(page.getByTestId('verteilen-free')).toHaveAttribute('data-cents', String(surplus - 100000));
+        await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-checked', '');
+        await expect(page.getByTestId('verteilen-invested')).toHaveAttribute('data-cents', String(surplus - 100000));
         await shot(page, `${tag}-1-anders-aufteilen`, sheet);
+        await expect(page.getByTestId('verteilen-confirm')).toHaveText('1 buchen');
         await tap(page.getByTestId('verteilen-confirm'));
-        await expect(block).toHaveAttribute('data-kind', 'done');
-        await expect(page.getByTestId('verteilen-done-cushion')).toHaveText(/^€\s1\.000,00$/);
+        await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-booked', '');
+        await expect(page.getByTestId('verteilen-cushion-amount')).toHaveText(/^€\s1\.000,00$/);
         await cardShows(page, 1500000);
 
         // 2 the confetti under the text, „Rückgängig“ free and ≥ 44 px
         await expect(block.locator('[data-testid=hero-confetti]')).toHaveCount(1);
         await animationsDone(page, 'verteilen');
         expect(await confettiClear(block)).toBeGreaterThan(1);
-        await reachable(page, page.getByTestId('verteilen-undo'));
+        await reachable(page, page.getByTestId('verteilen-cushion-undo'));
         await shot(page, `${tag}-2-rueckgaengig`, sheet);
-        await tap(page.getByTestId('verteilen-undo'));
+        await tap(page.getByTestId('verteilen-cushion-undo'));
         await cardShows(page, 1400000);
-        await expect(block).toHaveAttribute('data-kind', 'draft');
-        await closeSheet(page, 'polster-sheet');
+        await expect(page.getByTestId('verteilen-cushion')).not.toHaveAttribute('data-booked', '');
+        await closeSheet(page, 'verteilen-sheet');
 
         // 3 „+ Einzahlen“ / „− Entnehmen“ from the card: the screen, the card, „Dein Plan“, „Verlauf“
         await tap(card);
@@ -276,12 +278,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const before = await centsOf(page.getByTestId('dein-monat-free-value'));
         const confirmed = 1000000 + Math.min(before, 1000000);
         await tap(page.getByTestId('dein-monat-chip'));
-        await sheetOpen(page, 'polster-sheet');
+        await sheetOpen(page, 'verteilen-sheet');
         await zeroReserve(page);
-        await tap(page.getByTestId('verteilen-confirm'));
-        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'done');
+        await bookRows(page, ['cushion'], tap);
         await cardShows(page, confirmed);
-        await closeSheet(page, 'polster-sheet');
+        await closeSheet(page, 'verteilen-sheet');
         // ③ Vermögensaufbau counts against the Überschuss directly: one of its lines € 50 lower, only November
         await openRow(page, tap, 'dein-monat-wealth');
         const line = page.getByTestId('dein-monat-wealth-item-edit').first();
@@ -294,15 +295,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByTestId('amount-save'));
         await expect(page.getByTestId('amount-sheet')).toHaveCount(0);
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(before + 5000);
-        // the confirmed month in „Dein Polster“: „Dein Überschuss ist € 50 höher.“
-        await tap(card);
-        await sheetOpen(page, 'polster-sheet');
+        // the confirmed month in „November-Überschuss“ (row Polster): „Dein Überschuss ist € 50 höher.“
+        await tap(page.getByTestId('dein-monat-chip'));
+        await sheetOpen(page, 'verteilen-sheet');
         await expect(page.getByTestId('cushion-diff-text')).toHaveText('Dein Überschuss ist € 50 höher.');
         await shot(page, `${tag}-6-differenz`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('cushion-diff-move'));
         await expect(page.getByTestId('cushion-diff')).toHaveCount(0);
         await cardShows(page, confirmed + 5000);
-        await closeSheet(page, 'polster-sheet');
+        await closeSheet(page, 'verteilen-sheet');
 
         // 5 Xmas only in December: the Überschuss and the Polster preview of December at once
         await tap(page.getByRole('button', { name: 'Nächster Monat' }));
@@ -314,9 +315,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         let oldAmount: number | null = null;
         if ((await decChip.count()) > 0) {
           await tap(decChip);
-          await sheetOpen(page, 'polster-sheet');
+          await sheetOpen(page, 'verteilen-sheet');
           if ((await preview.getAttribute('data-kind')) === 'fill') oldAmount = await centsOf(page.getByTestId('cushion-split-amount'));
-          await closeSheet(page, 'polster-sheet');
+          await closeSheet(page, 'verteilen-sheet');
         }
         await openRow(page, tap, 'dein-monat-direct');
         const xmas = page.getByTestId('dein-monat-direct-item-edit').filter({ hasText: 'Xmas' });
@@ -333,9 +334,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         if (oldAmount !== null && decFree - 20000 > 0) {
           const expected = oldAmount < decFree ? Math.min(oldAmount, decFree - 20000) : decFree - 20000;
           await tap(decChip);
-          await sheetOpen(page, 'polster-sheet');
+          await sheetOpen(page, 'verteilen-sheet');
           await expect.poll(() => centsOf(page.getByTestId('cushion-split-amount'))).toBe(expected);
-          await closeSheet(page, 'polster-sheet');
+          await closeSheet(page, 'verteilen-sheet');
         }
         // 6 „Spielgeld für Dezember“ only: January keeps its Spielgeld (the Spielgeld is set in „Dein Plan“ of November)
         await tap(page.getByRole('button', { name: 'Vorheriger Monat' }));

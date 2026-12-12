@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, expect, setUpKonto, settled, test, openPolsterFold, zeroReserve } from './fixtures';
+import { animationsDone, appSettled, expect, setUpKonto, settled, test, openPolsterFold, zeroReserve, openVerteilen, bookRows } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-stand-feld (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
@@ -97,12 +97,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
         const surplus = await centsOf(page.getByTestId('dein-monat-free-value'));
         const after = 1400000 + Math.min(surplus, 600000);
-        // hero-donut: the month's Überschuss is distributed in „Dein Polster“
-        // aufraeumen-2, K: „Verteilen“ with the Rücklage at 0 – only the Polster is booked
-        await zeroReserve(page);
-        await tap(page.getByTestId('verteilen-confirm'));
-        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'done');
         await closeSheet(page, 'polster-sheet');
+        // verteilen-sheet: the month's Überschuss in „November-Überschuss“ – only the row Polster ticked and booked
+        await openVerteilen(page, tap);
+        await zeroReserve(page);
+        await bookRows(page, ['cushion'], tap);
+        await closeSheet(page, 'verteilen-sheet');
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
         const before = await stored(page);
         expect(JSON.parse(before)).toMatchObject({ cushionBalance: after, cushionGoal: 2000000 });
@@ -133,8 +133,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await appSettled(page);
         expect(await stored(page)).toBe(before);
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
-        // confirmed: the card's chip „✓ Verteilt“; „Dein Polster“ shows the confirmation
-        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'done');
+        // confirmed: Investiert still open, so the chip stays „Verteilen ›“; „Dein Polster“ shows the confirmation
+        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'split');
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await openPolsterFold(page);

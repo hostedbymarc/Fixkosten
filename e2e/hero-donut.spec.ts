@@ -205,20 +205,21 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (monat === 'Dezember 2026') await shot(page, `${tag}-dezember`, page.getByTestId('dein-monat'));
         }
 
-        // chip-verteilt: the chip „Verteilen ›“ (no amount, the Überschuss stands left of it) → „Dein Polster“,
-        // „November-Überschuss verteilen“, Polster € Y, „Verteilen“ → the chip „✓ Verteilt“
+        // chip-verteilt / verteilen-sheet: the chip „Verteilen ›“ (no amount, the Überschuss stands left of it) →
+        // „November-Überschuss“, nothing ticked; Polster € Y and Investiert ticked, „2 buchen“ → the chip „✓ Verteilt ›“
         const chip = card.getByTestId('dein-monat-chip');
         await expect(chip).toHaveAttribute('data-kind', 'split');
         await expect(chip).toHaveText('Verteilen');
         const surplus = await centsOf(card.getByTestId('dein-monat-free-value'));
         const before = (await stored(page)).cushionBalance as number;
         await tap(chip);
-        await sheetOpen(page, 'polster-sheet');
+        await sheetOpen(page, 'verteilen-sheet');
         const split = page.getByTestId('verteilen');
-        await expect(split).toHaveAttribute('data-kind', 'draft');
-        await expect(split.getByTestId('verteilen-title')).toHaveText('November-Überschuss verteilen');
-        // the Rücklage first (until H); set to 0, the Polster takes the chip's € Y and Frei follows live
-        const free0 = Number(await split.getByTestId('verteilen-free').getAttribute('data-cents'));
+        await expect(page.getByRole('heading', { name: 'November-Überschuss' })).toBeVisible();
+        const confirm = split.getByTestId('verteilen-confirm');
+        await expect(confirm).toHaveText('Nichts ausgewählt');
+        await expect(confirm).toBeDisabled();
+        // the Rücklage first (until H); set to 0, the Polster takes the chip's € Y and Investiert follows live
         if ((await split.getByTestId('verteilen-reserve').count()) > 0) {
           await split.getByTestId('verteilen-reserve-input').fill('0');
           await expect(split.getByTestId('verteilen-reserve')).toHaveAttribute('data-cents', '0');
@@ -227,19 +228,21 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const y = Math.min(surplus, 600000);
         expect(y).toBeGreaterThan(0);
         await expect(split.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', String(y));
-        expect(Number(await split.getByTestId('verteilen-free').getAttribute('data-cents'))).toBeGreaterThanOrEqual(free0 - y);
+        await tap(split.getByTestId('verteilen-cushion-tick'));
+        await expect(split.getByTestId('verteilen-invested')).toHaveAttribute('data-cents', String(surplus - y));
+        await tap(split.getByTestId('verteilen-invested-tick'));
         // aufraeumen-2, M/N: no „Anderen Betrag“, no „Danach …“
         await expect(page.getByText('Anderen Betrag')).toHaveCount(0);
         await expect(page.getByText(/^Danach ist dein Polster/)).toHaveCount(0);
-        const confirm = split.getByTestId('verteilen-confirm');
-        await expect(confirm).toHaveText('Verteilen');
+        await expect(confirm).toHaveText('2 buchen');
         await shot(page, `${tag}-polster`, page.getByTestId('bottom-sheet'));
         await tap(confirm);
-        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'done');
+        await expect(split.getByTestId('verteilen-cushion')).toHaveAttribute('data-booked', '');
+        await expect(split.getByTestId('verteilen-invested')).toHaveAttribute('data-booked', '');
         await expect.poll(async () => ((await stored(page)).cushionConfirmed as Record<string, number>)?.['2026-11']).toBe(y);
         expect((await stored(page)).cushionBalance).toBe(before + y);
-        await closeSheet(page, 'polster-sheet');
-        // booked: „✓ Verteilt“
+        await closeSheet(page, 'verteilen-sheet');
+        // every row booked: „✓ Verteilt ›“
         await expect(chip).toHaveAttribute('data-kind', 'done');
         await expect(chip).toHaveText('Verteilt');
 

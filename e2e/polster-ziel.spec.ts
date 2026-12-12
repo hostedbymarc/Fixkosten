@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, closePlan, expect, setUpKonto, settled, test, setSpielgeldSetting, openPolsterFold, zeroReserve } from './fixtures';
+import { animationsDone, closePlan, expect, setUpKonto, settled, test, setSpielgeldSetting, openPolsterFold, zeroReserve, bookRows } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // polster-ziel (Design-Canvas „Erbse – Polster-Ziel Mockups“, Screens 1–5; data like yours, rebuilt; „Neuer Monat
@@ -117,17 +117,17 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-4-plan`, page.getByTestId('bottom-sheet'));
         await closePlan(page);
 
-        // Screen 2: the Überschuss of November goes into the Polster (hero-donut: in „Dein Polster“, the chip of the card)
+        // Screen 2: the Überschuss of November goes into the Polster (verteilen-sheet: „November-Überschuss“, the chip)
         const surplus = await centsOf(page.getByTestId('dein-monat-free-value'));
         expect(surplus).toBeGreaterThan(100000);
         await expect(page.getByTestId('dein-monat').getByTestId('cushion-split')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'split');
         await tap(page.getByTestId('dein-monat-chip'));
-        await sheetOpen(page, 'polster-sheet');
+        await sheetOpen(page, 'verteilen-sheet');
         const month = page.getByTestId('bottom-sheet');
-        // aufraeumen-2, K: „November-Überschuss verteilen“ – the Rücklage at 0, the Polster by the rule „Alles“
+        // the Rücklage at 0, the Polster by the rule „Alles“; nothing ticked yet
         const block = page.getByTestId('verteilen');
-        await expect(block).toHaveAttribute('data-kind', 'draft');
+        await expect(page.getByTestId('verteilen-confirm')).toHaveText('Nichts ausgewählt');
         await zeroReserve(page);
         await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', String(Math.min(surplus, 600000)));
         const after = 1400000 + Math.min(surplus, 600000);
@@ -135,27 +135,25 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // N: no „Danach ist dein Polster …“
         await expect(page.getByText(/^Danach ist dein Polster/)).toHaveCount(0);
         await shot(page, `${tag}-2-ueberschuss-verteilen`, month);
-        await tap(page.getByTestId('verteilen-confirm'));
-        await expect(block).toHaveAttribute('data-kind', 'done');
+        await bookRows(page, ['cushion'], tap);
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
         await expect(page.getByTestId('polster-card-bar')).toHaveAttribute('data-percent', String(pct));
         // 75 % crossed: the confetti falls once
         await expect(block.locator('[data-testid=hero-confetti][data-falling]')).toHaveCount(1);
         await expect(page.getByRole('button', { name: 'Rückgängig' }).first()).toBeVisible();
-        // no second booking of the same month
-        await expect(page.getByTestId('verteilen-confirm')).toHaveCount(0);
+        // no second booking of the same row
+        await expect(page.getByTestId('verteilen-cushion-tick')).toBeDisabled();
 
         // „Rückgängig“: back to € 14.000, the proposal again; booking once more celebrates nothing
-        await tap(page.getByTestId('verteilen-undo'));
+        await tap(page.getByTestId('verteilen-cushion-undo'));
         await expect(page.getByTestId('polster-card-balance')).toHaveText('€ 14.000');
-        await expect(block).toHaveAttribute('data-kind', 'draft');
+        await expect(page.getByTestId('verteilen-cushion')).not.toHaveAttribute('data-booked', '');
         await zeroReserve(page);
-        await tap(page.getByTestId('verteilen-confirm'));
-        await expect(block).toHaveAttribute('data-kind', 'done');
+        await bookRows(page, ['cushion'], tap);
         await expect(block.locator('[data-testid=hero-confetti][data-falling]')).toHaveCount(0);
-        await tap(page.getByTestId('verteilen-undo'));
-        await expect(block).toHaveAttribute('data-kind', 'draft');
-        await closeSheet(page, 'polster-sheet');
+        await tap(page.getByTestId('verteilen-cushion-undo'));
+        await expect(page.getByTestId('verteilen-cushion')).not.toHaveAttribute('data-booked', '');
+        await closeSheet(page, 'verteilen-sheet');
 
         // Screen 3: a weak month – the Spielgeld above the Überschuss
         await setSpielgeldSetting(page, String(Math.ceil(surplus / 100) + 500));
@@ -164,7 +162,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const gap = -(await centsOf(page.getByTestId('dein-monat-free-value')));
         await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'out');
         await tap(page.getByTestId('dein-monat-chip'));
-        await sheetOpen(page, 'polster-sheet');
+        await sheetOpen(page, 'verteilen-sheet');
         const split = page.getByTestId('cushion-split');
         await expect(split).toHaveAttribute('data-kind', 'take');
         await expect.poll(() => centsOf(page.getByTestId('cushion-split-amount'))).toBe(Math.min(gap, 1400000));
@@ -175,7 +173,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(1400000 - Math.min(gap, 1400000));
         await tap(page.getByTestId('cushion-split-undo'));
         await expect(page.getByTestId('polster-card-balance')).toHaveText('€ 14.000');
-        await closeSheet(page, 'polster-sheet');
+        await closeSheet(page, 'verteilen-sheet');
 
         // goal reached: „Polster voll · Überschuss frei zum Investieren“ (Spielgeld back off)
         await setSpielgeldSetting(page, '');
@@ -184,13 +182,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await openPolsterFold(page);
         await enter(page.getByTestId('polster-balance-input'), '20000');
         await expect(page.getByTestId('polster-reached')).toHaveText('Polster-Ziel erreicht');
-        // aufraeumen-2, K: the Polster full – no row „Polster“; Frei with the switch „investiert“
-        await expect(page.getByTestId('verteilen')).toHaveAttribute('data-kind', 'draft');
-        await expect(page.getByTestId('verteilen-cushion')).toHaveCount(0);
-        await expect(page.getByTestId('invested-switch')).toBeVisible();
+        // verteilen-sheet, V: no Überschuss block in „Dein Polster“
+        await expect(page.getByTestId('verteilen')).toHaveCount(0);
         await closeSheet(page, 'polster-sheet');
-        // chip-verteilt: the goal reached, the Überschuss still there – „Verteilen ›“ (Frei, „investiert“)
+        // the goal reached, the Überschuss still there – „Verteilen ›“: no row „Polster“, Investiert open
         await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'split');
+        await tap(page.getByTestId('dein-monat-chip'));
+        await sheetOpen(page, 'verteilen-sheet');
+        await expect(page.getByTestId('verteilen-cushion')).toHaveCount(0);
+        await expect(page.getByTestId('verteilen-invested')).toBeVisible();
+        await closeSheet(page, 'verteilen-sheet');
 
         // a later month: a muted preview, no button
         await tap(card);
@@ -205,10 +206,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const chip = page.getByTestId('dein-monat-chip');
         if ((await chip.count()) > 0) {
           await tap(chip);
-          await sheetOpen(page, 'polster-sheet');
+          await sheetOpen(page, 'verteilen-sheet');
           await expect(page.getByTestId('cushion-split')).toHaveAttribute('data-preview', '');
           await expect(page.getByTestId('cushion-split-confirm')).toHaveCount(0);
-          await closeSheet(page, 'polster-sheet');
+          await closeSheet(page, 'verteilen-sheet');
         }
       });
     });
