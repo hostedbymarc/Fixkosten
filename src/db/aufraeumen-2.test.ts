@@ -13,7 +13,7 @@ import { pullSuggestion, reserveSummary } from '../lib/reserveSummary';
 import type { Dataset } from '../lib/types';
 import { splitDraft } from '../lib/verteilen';
 import { FixkostenDB } from './db';
-import { addReservePull, confirmCushion, distributeSurplus, undoDistribution } from './kontoActions';
+import { addReservePull, bookSurplus, confirmCushion, undoCushion, undoReserve } from './kontoActions';
 import { readKonto, writeKonto, type KontoSettings } from './settings';
 
 const TODAY = new Date(2026, 11, 4);
@@ -114,7 +114,7 @@ describe('Verteilen bucht wie die früheren Einzelbuttons', () => {
     other.close();
     await new FixkostenDB(`${name}-einzeln`).delete();
 
-    const r = await distributeSurplus(db, Q_ACTIVE, 125519, 57688, before.left, TODAY);
+    const r = await bookSurplus(db, Q_ACTIVE, { reserve: 125519, cushion: 57688 }, before.left, TODAY);
     const one = await readKonto(db);
     expect(r.pullId).not.toBeNull();
     expect(r.stages).toEqual([100]);
@@ -128,11 +128,12 @@ describe('Verteilen bucht wie die früheren Einzelbuttons', () => {
 
   it('Beträge 0 werden nicht gebucht', async () => {
     const start = await readKonto(db);
-    await distributeSurplus(db, Q_ACTIVE, 0, 57688, 359219, TODAY);
+    await bookSurplus(db, Q_ACTIVE, { reserve: 0, cushion: 57688 }, 359219, TODAY);
     let s = await readKonto(db);
     expect([s.reservePulls.length, s.cushionConfirmed[Q_ACTIVE]]).toEqual([0, 57688]);
-    await undoDistribution(db, Q_ACTIVE, TODAY);
-    await distributeSurplus(db, Q_ACTIVE, 125519, 0, 359219, TODAY);
+    await undoReserve(db, Q_ACTIVE);
+    await undoCushion(db, Q_ACTIVE, TODAY);
+    await bookSurplus(db, Q_ACTIVE, { reserve: 125519, cushion: 0 }, 359219, TODAY);
     s = await readKonto(db);
     expect([s.reservePulls.length, s.cushionConfirmed[Q_ACTIVE], s.cushionMoves]).toEqual([1, undefined, start.cushionMoves]);
   });
@@ -141,8 +142,9 @@ describe('Verteilen bucht wie die früheren Einzelbuttons', () => {
     const ds = dataset();
     const start = await readKonto(db);
     const before = look(ds, start);
-    await distributeSurplus(db, Q_ACTIVE, 125519, 57688, before.left, TODAY);
-    await undoDistribution(db, Q_ACTIVE, TODAY);
+    await bookSurplus(db, Q_ACTIVE, { reserve: 125519, cushion: 57688 }, before.left, TODAY);
+    await undoReserve(db, Q_ACTIVE);
+    await undoCushion(db, Q_ACTIVE, TODAY);
     const back = await readKonto(db);
     expect(back.reservePulls).toEqual([]);
     expect(back.cushionConfirmed[Q_ACTIVE]).toBeUndefined();

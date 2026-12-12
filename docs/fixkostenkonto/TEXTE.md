@@ -270,18 +270,24 @@
 | Hero-Ring | `donut.chip.done` | Verteilt | 1 |
 | Hero-Ring | `donut.chip.out` | {betrag} aus dem Polster | 4 |
 | Polster | `cushion.surplus.title` | {monat}-Überschuss | 1 |
-| Überschuss verteilen | `verteilen.title` | {monat}-Überschuss verteilen | 2 |
 | Überschuss verteilen | `verteilen.reserve` | Rücklage | 1 |
 | Überschuss verteilen | `verteilen.cushion` | Polster | 1 |
-| Überschuss verteilen | `verteilen.free` | Frei | 1 |
-| Überschuss verteilen | `verteilen.invested` | investiert | 1 |
-| Überschuss verteilen | `verteilen.confirm` | Verteilen | 1 |
-| Überschuss verteilen | `verteilen.done` | Verteilt | 1 |
-| Überschuss verteilen | `verteilen.toast` | Überschuss verteilt | 2 |
+| Überschuss verteilen | `verteilen.invested` | Investiert | 1 |
+| Überschuss verteilen | `verteilen.book` | {n} buchen | 2 |
+| Überschuss verteilen | `verteilen.none` | Nichts ausgewählt | 2 |
+| Überschuss verteilen | `verteilen.booked` | Gebucht | 1 |
 | Polster | `cushion.fold` | Ziel & Regel | 2 |
 | Polster | `cushion.fold.summary` | {ziel} · {regel} | 2 |
-| Polster | `cushion.rule.allShort` | Alles | 1 |
-| Polster | `cushion.rule.shareShort` | {prozent} % | 1 |
+| Polster | `cushion.rule.allLong` | Alles in den Polster | 4 |
+| Polster | `cushion.rule.shareLong` | {prozent} % in den Polster | 5 |
+| Polster | `cushion.correct` | Korrigieren | 1 |
+| Polster | `cushion.entry.delete` | Eintrag löschen | 2 |
+| Polster | `cushion.entry.delete.title` | Eintrag löschen? | 2 |
+| Polster | `cushion.entry.delete.text` | Polster danach {betrag}. | 3 |
+| Polster | `cushion.entry.negative` | Geht nicht: Stand würde negativ. | 5 |
+| Polster | `cushion.entry.locked` | Über Korrigieren bzw. im Überschuss-Sheet änderbar. | 6 |
+| Polster | `cushion.entry.locked.label` | Erklärung: Eintrag ändern | 3 |
+| Polster | `cushion.toast.deleted` | Eintrag gelöscht: {betrag} | 3 |
 | Polster | `cushion.pays.info.label` | Erklärung: Damit zahlst du | 4 |
 | Polster | `cushion.bar.in` | Polster | 1 |
 | Polster | `cushion.bar.free` | frei | 1 |
@@ -290,7 +296,6 @@
 | Sparquote | `sparquote.more` | mit Polster und Investiert {q2} % | 5 |
 | Sparquote | `sparquote.info.title` | Sparquote | 1 |
 | Sparquote | `sparquote.info` | Vermögensaufbau plus, was du aus dem Gehalt in den Polster legst und investierst. | 13 |
-| Investiert | `invested.toast` | Investiert: {betrag} | 2 |
 | Polster | `cushion.move.fromSalary` | Vom Gehalt | 2 |
 | Polster | `cushion.move.fromSalary.info` | Aus, wenn das Geld nicht vom Gehalt kommt. | 8 |
 | Polster | `cushion.history.notFromSalary` | nicht vom Gehalt | 3 |
@@ -391,9 +396,6 @@
 | Sheet „Dein Plan“ | `plan2.cushion.short` | {monat}: Dein Polster reicht nicht. Dir fehlen {betrag}. | 5 · 3 |
 | Sheet „Dein Plan“ | `plan2.cushion.reached` | Ziel im {monat} erreicht. | 4 |
 | Sheet „Dein Plan“ | `plan2.cushion.drop` | Bei {betrag} Gehalt sinkt dein Polster ab {monat}. | 8 |
-| Sheet „Dein Plan“ | `plan2.cushion.goal` | Polster-Ziel {betrag} | 2 |
-| Sheet „Dein Plan“ | `plan2.cushion.change` | ändern › | 1 |
-| Sheet „Dein Plan“ | `plan2.cushion.today` | Heute {betrag} · {prozent} % · {n} Monate Fixkosten | 6 |
 | Sheet „Dein Plan“ | `plan2.cushion.box.title` | Ziel im {monat} erreicht | 4 |
 | Sheet „Dein Plan“ | `plan2.cushion.box.text` | wenn dein {gehalt} mindestens {betrag} ist. | 6 |
 | Sheet „Dein Plan“ | `plan2.none` | Leg dein Spielgeld fest. Dann prüft Erbse deinen Plan. | 4 · 5 |

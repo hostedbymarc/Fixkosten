@@ -29,3 +29,16 @@ export async function importQuelle(page: Page, mode: 'even' | 'due' = 'due') {
   await appSettled(page);
   await expandAll(page);
 }
+
+/** aufraeumen-2, verteilen-sheet: the December case with salary 7.715,00 and the Polster 19.423,12 / 20.000,00 */
+export function polsterBackup() {
+  const b = quelleBackup('even');
+  b.data.monthClose = b.data.monthClose.map((m) => (m.period === '2026-12' ? { ...m, netSalary: 7715 } : m));
+  b.settings = {
+    ...b.settings,
+    fixkostenkonto: storedKonto(
+      quelleSettings('even', 142, 859.81, { cushionGoal: 2000000, cushionBalance: 1942312, cushionBalanceDate: '2026-11-20', cushionRule: 'all', cushionShare: 30 }),
+    ),
+  };
+  return b;
+}

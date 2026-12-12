@@ -1,12 +1,12 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, expect, setUpKonto, settled, test, zeroReserve } from './fixtures';
+import { animationsDone, appSettled, bookRows, expect, setUpKonto, settled, test, zeroReserve } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
 // sparquote (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
 // - „So teilt sich dein Gehalt“ open → under „Summe = dein Gehalt“ „Sparquote November q1 %“
 // - „+ Einzahlen“ vom Gehalt → „· mit Polster und Investiert q2 %“
-// - „€ X investiert“ in „November-Überschuss“ → q2 rises; „Rückgängig“ takes it back
+// - the row „Investiert“ in „November-Überschuss“ booked → q2 rises; „Rückgängig“ takes it back
 // - „Verlauf“: an entry „Vom Gehalt“ off → „nicht vom Gehalt“, q2 falls
 // - a restart keeps everything
 // iPhone SE, iPhone 15, iPhone Pro Max, iPad portrait/landscape, desktop 1440 × light/dark; screenshots to
@@ -133,50 +133,49 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         let extra = 100000;
         await expect(card.getByTestId('dein-monat-sparquote-q2')).toHaveText(`mit Polster und Investiert ${pct(permille(wealth + extra, net))}`);
 
-        // „November-Überschuss“: € 500 into the Polster (vom Gehalt), the rest „investiert“
+        // „November-Überschuss“: € 500 into the Polster (vom Gehalt), then the rest „Investiert“
         const chip = card.getByTestId('dein-monat-chip');
         await expect(chip).toHaveAttribute('data-kind', 'split');
         const surplus = await centsOf(card.getByTestId('dein-monat-free-value'));
         await tap(chip);
-        await sheetOpen(page, 'polster-sheet');
-        // aufraeumen-2, K/L: „November-Überschuss verteilen“ – Rücklage 0, Polster € 500, then „investiert“ on the row Frei
-        const split = page.getByTestId('verteilen');
+        await sheetOpen(page, 'verteilen-sheet');
+        // verteilen-sheet, R: Rücklage 0, Polster € 500 (typing ticks the row), „1 buchen“
         await zeroReserve(page);
         await page.getByTestId('verteilen-cushion-input').fill('500');
         await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', '50000');
-        await tap(split.getByTestId('verteilen-confirm'));
-        await expect(split).toHaveAttribute('data-kind', 'done');
+        await expect(page.getByTestId('verteilen-cushion-tick')).toHaveAttribute('aria-checked', 'true');
+        await bookRows(page, ['cushion'], tap);
         extra += 50000;
         const free = surplus - 50000;
-        await expect(split.getByTestId('verteilen-free')).toHaveAttribute('data-cents', String(free));
-        expect(await centsOf(split.getByTestId('verteilen-free-amount'))).toBe(free);
-        // L: no button „€ X investiert“ – the switch
-        await expect(page.getByRole('button', { name: /investiert$/ })).toHaveCount(0);
-        const inv = split.getByTestId('invested-switch');
-        await expect(inv).toHaveAttribute('aria-checked', 'false');
+        const inv = page.getByTestId('verteilen-invested');
+        await expect(inv).toHaveAttribute('data-cents', String(free));
+        expect(await centsOf(page.getByTestId('verteilen-invested-amount'))).toBe(free);
+        // T: no switch „investiert“ any more – the row „Investiert“ is ticked and booked
+        await expect(page.getByTestId('invested-switch')).toHaveCount(0);
+        await expect(page.getByTestId('verteilen-invested-tick')).toHaveAttribute('aria-checked', 'false');
         await shot(page, `${tag}-2-investiert-frage`, page.getByTestId('bottom-sheet'));
-        await tap(inv);
-        await expect(inv).toHaveAttribute('aria-checked', 'true');
+        await bookRows(page, ['invested'], tap);
         await expect.poll(async () => ((await stored(page)).investedConfirmed as Record<string, number>)?.['2026-11']).toBe(free);
         await shot(page, `${tag}-3-investiert`, page.getByTestId('bottom-sheet'));
-        await closeSheet(page, 'polster-sheet');
+        await closeSheet(page, 'verteilen-sheet');
         const withInvest = pct(permille(wealth + extra + free, net));
         await expect(card.getByTestId('dein-monat-sparquote-q2')).toHaveText(`mit Polster und Investiert ${withInvest}`);
 
-        // the switch off: back to the Polster only; on again
-        // booked: the chip „✓ Verteilt“, the Polster card opens the screen
-        await expect(chip).toHaveAttribute('data-kind', 'done');
-        await tap(page.getByTestId('polster-card-open'));
-        await sheetOpen(page, 'polster-sheet');
-        await tap(page.getByTestId('invested-switch'));
-        await expect(page.getByTestId('invested-switch')).toHaveAttribute('aria-checked', 'false');
+        // S: „Rückgängig“ on the row „Investiert“: back to the Polster only; booked again
+        await tap(chip);
+        await sheetOpen(page, 'verteilen-sheet');
+        await tap(page.getByTestId('verteilen-invested-undo'));
+        await expect(inv).not.toHaveAttribute('data-booked', '');
         await expect.poll(async () => ((await stored(page)).investedConfirmed as Record<string, number> | undefined)?.['2026-11']).toBeUndefined();
-        await closeSheet(page, 'polster-sheet');
+        await closeSheet(page, 'verteilen-sheet');
         await expect(card.getByTestId('dein-monat-sparquote-q2')).toHaveText(`mit Polster und Investiert ${pct(permille(wealth + extra, net))}`);
+        await tap(chip);
+        await sheetOpen(page, 'verteilen-sheet');
+        await bookRows(page, ['invested'], tap);
+        await expect.poll(async () => ((await stored(page)).investedConfirmed as Record<string, number>)?.['2026-11']).toBe(free);
+        await closeSheet(page, 'verteilen-sheet');
         await tap(page.getByTestId('polster-card-open'));
         await sheetOpen(page, 'polster-sheet');
-        await tap(page.getByTestId('invested-switch'));
-        await expect(page.getByTestId('invested-switch')).toHaveAttribute('aria-checked', 'true');
 
         // „Verlauf“: „Bonus“ → „Vom Gehalt“ off → „nicht vom Gehalt“
         const bonus = page.getByTestId('polster-history-row').filter({ hasText: 'Bonus' });
@@ -192,8 +191,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(sw).toHaveAttribute('aria-checked', 'true');
         await tap(sw);
         await expect(sw).toHaveAttribute('aria-checked', 'false');
-        // the hint of „investiert“ is gone (5 s)
-        await expect(page.getByText(/^Investiert: /)).toHaveCount(0, { timeout: 10_000 });
         await shot(page, `${tag}-4-verlauf-eintrag`, page.getByTestId('bottom-sheet').last());
         // Esc closes only the entry; „Dein Polster“ stays
         await page.keyboard.press('Escape');
