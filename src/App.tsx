@@ -13,6 +13,7 @@ import { WalkthroughHost } from './components/konto/WalkthroughHost';
 import { PlanHost } from './components/konto/PlanHost';
 import { MonthAmountHost } from './components/konto/MonthAmountSheet';
 import { PolsterHost } from './components/konto/Polster';
+import { VerteilenHost } from './components/konto/VerteilenSheet';
 import { COUNTRY_KEY, toCountry } from './lib/country';
 import { setFormatCountry } from './lib/format';
 import { activeMonth, localToday, MONTH_START_KEY, toMonthStart } from './lib/activeMonth';
@@ -239,6 +240,7 @@ export function App() {
           <TabBar route={route} />
           {ds && <WalkthroughHost ds={ds} active={active} />}
           {ds && <PolsterHost ds={ds} active={active} />}
+          {ds && <VerteilenHost ds={ds} active={active} />}
           {ds && <MonthAmountHost ds={ds} active={active} />}
           {ds && (
             <PlanHost

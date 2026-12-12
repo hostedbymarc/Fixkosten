@@ -501,14 +501,40 @@ export async function setSpielgeldSetting(page: Page, amount: string) {
   await appSettled(page);
 }
 
-/** aufraeumen-2, P: opens „Ziel & Regel“ in „Dein Polster“ (goal, balance and rule live inside), if closed. */
+/**
+ * aufraeumen-2, P / verteilen-sheet, W: opens „Ziel & Regel“ (goal and rule) and „Korrigieren“ (the field „Aktueller
+ * Stand“) in „Dein Polster“, if closed.
+ */
 export async function openPolsterFold(page: Page) {
   const fold = page.getByTestId('polster-fold');
   if ((await fold.getAttribute('data-open')) === null) await page.getByTestId('polster-fold-toggle').click();
   await expect(fold).toHaveAttribute('data-open', '');
+  const correct = page.getByTestId('polster-correct');
+  if ((await correct.getAttribute('aria-expanded')) !== 'true') await correct.click();
+  await expect(page.getByTestId('polster-balance-input')).toBeVisible();
 }
 
-/** aufraeumen-2, K: the row „Rücklage“ of „Verteilen“ set to 0 (if it is there) – the Polster then takes its rule's amount */
+/** verteilen-sheet: the chip of the month card opens „{Monat}-Überschuss“. */
+export async function openVerteilen(page: Page, tap?: (l: Locator) => Promise<void>) {
+  const chip = page.getByTestId('dein-monat-chip');
+  await (tap ? tap(chip) : chip.click());
+  await expect(page.getByTestId('verteilen-sheet')).toBeVisible();
+  await sheetSettled(page);
+}
+
+/** verteilen-sheet, R: ticks the rows (if not ticked), „{n} buchen“, then each shows „✓ Gebucht“. */
+export async function bookRows(page: Page, keys: ('reserve' | 'cushion' | 'invested')[], tap?: (l: Locator) => Promise<void>) {
+  const press = (l: Locator) => (tap ? tap(l) : l.click());
+  for (const key of keys) {
+    const tick = page.getByTestId(`verteilen-${key}-tick`);
+    if ((await tick.getAttribute('aria-checked')) !== 'true') await press(tick);
+    await expect(tick).toHaveAttribute('aria-checked', 'true');
+  }
+  await press(page.getByTestId('verteilen-confirm'));
+  for (const key of keys) await expect(page.getByTestId(`verteilen-${key}`)).toHaveAttribute('data-booked', '');
+}
+
+/** aufraeumen-2, K: the row „Rücklage“ of „{Monat}-Überschuss“ set to 0 (if it is there) – the Polster then takes its rule's amount */
 export async function zeroReserve(page: Page) {
   const row = page.getByTestId('verteilen-reserve');
   if ((await row.count()) === 0) return;

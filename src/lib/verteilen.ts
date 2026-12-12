@@ -1,6 +1,6 @@
-// aufraeumen-2, K: „{Monat}-Überschuss verteilen“ – one block for the Rücklage, the Polster and what stays free.
+// aufraeumen-2, K / verteilen-sheet: „{Monat}-Überschuss“ – the rows Rücklage, Polster and Investiert.
 // Pure: what the rows show before booking. Every amount in cents. Nothing here writes; the booking is
-// distributeSurplus() (src/db/kontoActions.ts), exactly the two bookings of the former single buttons.
+// bookSurplus() (src/db/kontoActions.ts): only the rows ticked, the same bookings as the former single buttons.
 import type { KontoSettings } from '../db/settings';
 import { cushionBefore, distribution, toCents, type Cushion, type CushionRow } from './polster';
 import { pullSuggestion, type ReserveSummary } from './reserveSummary';
@@ -65,9 +65,104 @@ export function splitShares(d: SplitDraft): [number, number, number] {
   return [a, b, Math.max(0, 100 - a - b)];
 }
 
+// ---- verteilen-sheet: „{Monat}-Überschuss“ – three rows with a tick each; only what is ticked is booked ----
+
+export type SheetRowKey = 'reserve' | 'cushion' | 'invested';
+
+export interface SheetRow {
+  key: SheetRowKey;
+  /** cents: the booked amount, else the proposal or what was typed */
+  amount: number;
+  /** booked already (Rückgängig per row) */
+  booked: boolean;
+}
+
+export interface SheetInput {
+  /** the month card's Überschuss now (cents) – a booked Rücklage is in ① already, so it is lower by it */
+  left: number;
+  /** what is missing until H (pullSuggestion().missing); 0: no Rücklage to propose */
+  missing: number;
+  c: Cushion;
+  /** what is booked for the month: Σ reservePulls, the Polster confirmed (> 0), investedConfirmed */
+  booked: { reserve: number; cushion: number; invested: number | undefined };
+  /** the rows ticked (not booked yet) */
+  checked: Partial<Record<SheetRowKey, boolean>>;
+  /** amounts typed into „Rücklage“ / „Polster“; undefined: the proposal */
+  typed?: { reserve?: number; cushion?: number };
+}
+
+export interface SheetDraft {
+  /** the Überschuss before anything was distributed: left + the Rücklage booked */
+  surplus: number;
+  reserve: SheetRow | null;
+  cushion: SheetRow | null;
+  invested: SheetRow;
+  /** rows ticked, not booked, with an amount > 0: „{n} buchen“ */
+  count: number;
+  /** rows not booked with an amount > 0 when nothing is ticked: the chip says „Verteilen ›“ */
+  open: number;
+}
+
 /**
- * chip-verteilt: the chip at the bottom of the month card. An Überschuss → „Verteilen ›“ (the amount stands left of
- * it); distributed → „✓ Verteilt“; a gap → „€ X aus dem Polster ›“ as before; a gap taken already → nothing.
+ * The rows of the sheet. Rücklage: booked, else (something missing until H) min(Überschuss, fehlt bis H) or the typed
+ * amount. Polster: booked, else (goal set, not full) as splitDraft from the rest after the Rücklage row. Investiert:
+ * booked, else the Überschuss minus the rows ticked or booked – never below 0. null: no Überschuss.
+ */
+export function sheetDraft({ left, missing, c, booked, checked, typed = {} }: SheetInput): SheetDraft | null {
+  const surplus = left + booked.reserve;
+  if (surplus <= 0) return null;
+  const cap = surplus - booked.cushion;
+  let reserve: SheetRow | null = null;
+  if (booked.reserve > 0) reserve = { key: 'reserve', amount: booked.reserve, booked: true };
+  else if (missing > 0) reserve = { key: 'reserve', amount: clamp(typed.reserve ?? Math.min(cap, missing), cap), booked: false };
+  const rest = surplus - (reserve?.amount ?? 0);
+  let cushion: SheetRow | null = null;
+  if (booked.cushion > 0) cushion = { key: 'cushion', amount: booked.cushion, booked: true };
+  else {
+    const balance = c.balance ?? 0;
+    if (c.goal !== null && balance < c.goal) {
+      const room = c.goal - balance;
+      let p: number;
+      if (typed.cushion === undefined) {
+        const d = distribution(rest, c);
+        p = d?.kind === 'fill' ? d.amount : 0;
+      } else p = clamp(typed.cushion, Math.min(rest, room));
+      cushion = { key: 'cushion', amount: p, booked: false };
+    }
+  }
+  const counted = (r: SheetRow | null) => (r && (r.booked || checked[r.key]) ? r.amount : 0);
+  const invested: SheetRow =
+    booked.invested !== undefined
+      ? { key: 'invested', amount: booked.invested, booked: true }
+      : { key: 'invested', amount: Math.max(0, surplus - counted(reserve) - counted(cushion)), booked: false };
+  const rows = [reserve, cushion, invested].filter((r): r is SheetRow => r !== null && !r.booked && r.amount > 0);
+  // with nothing ticked: Investiert is the Überschuss minus what is booked
+  const idle = booked.invested !== undefined ? 0 : Math.max(0, surplus - (reserve?.booked ? reserve.amount : 0) - (cushion?.booked ? cushion.amount : 0));
+  const open = rows.filter((r) => r.key !== 'invested').length + (idle > 0 ? 1 : 0);
+  return { surplus, reserve, cushion, invested, count: rows.filter((r) => checked[r.key]).length, open };
+}
+
+/** The bar: whole shares of the Überschuss for Rücklage, Polster and Investiert (widths only). */
+export function sheetShares(d: SheetDraft): [number, number, number] {
+  const part = (r: SheetRow | null) => ((r?.amount ?? 0) * 100) / d.surplus;
+  const a = part(d.reserve);
+  const b = part(d.cushion);
+  return [a, b, Math.max(0, Math.min(100 - a - b, part(d.invested)))];
+}
+
+/** What a month has booked: Σ reservePulls, the Polster confirmed (> 0), investedConfirmed. */
+export function bookedOf(settings: KontoSettings, period: Period): SheetInput['booked'] {
+  const confirmed = settings.cushionConfirmed[period];
+  return {
+    reserve: settings.reservePulls.reduce((a, r) => a + (r.period === period ? r.amount : 0), 0),
+    cushion: confirmed !== undefined && confirmed > 0 ? confirmed : 0,
+    invested: settings.investedConfirmed[period],
+  };
+}
+
+/**
+ * chip-verteilt / verteilen-sheet: the chip at the bottom of the month card. An Überschuss with a row still open →
+ * „Verteilen ›“; everything booked → „✓ Verteilt ›“; a gap → „€ X aus dem Polster ›“ as before; a gap taken → nothing.
  */
 export type SurplusOffer = { kind: 'out'; amount: number } | { kind: 'split' } | { kind: 'done' } | null;
 
@@ -83,28 +178,24 @@ export interface ChipInput {
   left: number | null;
 }
 
+/** What is missing until H for the sheet: only in the active month with the Fixkostenkonto set up. */
+export function sheetMissing(settings: KontoSettings, sum: ReserveSummary, period: Period, active: Period, leftCents: number): number {
+  return period === active && settings.enabled && settings.setupDone ? pullSuggestion(sum, leftCents).missing : 0;
+}
+
 export function chipOffer({ settings, c, proj, sum, period, active, left }: ChipInput): SurplusOffer {
   if (left === null) return null;
   const future = period > active;
-  const confirmed = future ? undefined : c.confirmed[period];
-  if (confirmed !== undefined && confirmed < 0) return null;
-  if (!future && distributed(settings, c, period, active, sum, left)) return { kind: 'done' };
-  if (left > 0) return { kind: 'split' };
-  const base = future ? cushionBefore(proj, period, c) : c.balance;
-  const d = distribution(toCents(left), { ...c, balance: base });
-  return d?.kind === 'take' && d.amount > 0 ? { kind: 'out', amount: d.amount } : null;
-}
-
-/**
- * Distributed: „Verteilen“ booked (the Rücklage of the active month or the Polster), or the block has nothing to book
- * (no Rücklage open until H, the Polster full or without a goal) and „investiert“ is on.
- */
-function distributed(settings: KontoSettings, c: Cushion, period: Period, active: Period, sum: ReserveSummary, left: number): boolean {
+  const cents = toCents(left);
+  if (future) {
+    if (left > 0) return { kind: 'split' };
+    const d = distribution(cents, { ...c, balance: cushionBefore(proj, period, c) });
+    return d?.kind === 'take' && d.amount > 0 ? { kind: 'out', amount: d.amount } : null;
+  }
   const confirmed = c.confirmed[period];
-  if (confirmed !== undefined && confirmed > 0) return true;
-  if (period === active && settings.reservePulls.some((r) => r.period === period)) return true;
-  if (settings.investedConfirmed[period] === undefined || left <= 0) return false;
-  const reserveOpen = period === active && settings.enabled && settings.setupDone && pullSuggestion(sum, toCents(left)).missing > 0;
-  const cushionOpen = c.goal !== null && (c.balance ?? 0) < c.goal;
-  return !reserveOpen && !cushionOpen;
+  if (confirmed !== undefined && confirmed < 0) return null;
+  const draft = sheetDraft({ left: cents, missing: sheetMissing(settings, sum, period, active, cents), c, booked: bookedOf(settings, period), checked: {} });
+  if (draft) return draft.open > 0 ? { kind: 'split' } : { kind: 'done' };
+  const d = distribution(cents, c);
+  return d?.kind === 'take' && d.amount > 0 ? { kind: 'out', amount: d.amount } : null;
 }

@@ -464,38 +464,74 @@ export async function addReservePull(db: FixkostenDB, period: Period, cents: num
 }
 
 /**
- * aufraeumen-2, K: „Verteilen“ – the Rücklage (as „In die Rücklage legen“: a reservePull of the month) and the Polster
- * (as „€ X eingezahlt“: the month's confirmation with its Überschuss after the Rücklage) in one step. 0 is not booked.
+ * verteilen-sheet, R: „{n} buchen“ – only the rows ticked, in one transaction. Rücklage: a reservePull; Polster: the
+ * month's confirmation (its Überschuss after this Rücklage, as with the former buttons); Investiert: investedConfirmed.
+ * `left` is the month card's Überschuss now (cents). 0 or missing is not booked.
  */
-export async function distributeSurplus(
+export async function bookSurplus(
   db: FixkostenDB,
   period: Period,
-  reserve: number,
-  cushion: number,
-  surplus: number,
+  rows: { reserve?: number; cushion?: number; invested?: number },
+  left: number,
   today: Date = localToday(),
 ): Promise<{ pullId: string | null; stages: CushionMilestone[] }> {
   return db.transaction('rw', db.meta, async () => {
+    const reserve = Math.max(0, Math.round(rows.reserve ?? 0));
     const pullId = reserve > 0 ? await addReservePull(db, period, reserve, today) : null;
-    // the month card's Überschuss is lower by the Rücklage already – as the Polster saw it after „Rücklage +“
-    const stages = cushion > 0 ? ((await confirmCushion(db, period, cushion, today, surplus - Math.max(0, Math.round(reserve)))) ?? []) : [];
+    const cushion = Math.round(rows.cushion ?? 0);
+    const stages = cushion > 0 ? ((await confirmCushion(db, period, cushion, today, left - reserve)) ?? []) : [];
+    const invested = Math.round(rows.invested ?? 0);
+    if (invested > 0) await setInvested(db, period, invested);
     return { pullId, stages };
   });
 }
 
-/** „Rückgängig“ of „Verteilen“: every Rücklage of the month and the month's Polster confirmation. */
-export async function undoDistribution(db: FixkostenDB, period: Period, today: Date = localToday()): Promise<void> {
+/** verteilen-sheet, S: „Rückgängig“ of the row Rücklage – every reservePull of the month, nothing else. */
+export async function undoReserve(db: FixkostenDB, period: Period): Promise<void> {
   return db.transaction('rw', db.meta, async () => {
     const s = await readKonto(db);
     if (s.reservePulls.some((r) => r.period === period)) await writeKonto(db, { reservePulls: s.reservePulls.filter((r) => r.period !== period) });
-    await undoCushion(db, period, today);
   });
 }
 
-/** „Rückgängig“ of „Rücklage +€ X“. */
-export async function removeReservePull(db: FixkostenDB, id: string): Promise<void> {
+/** verteilen-sheet, X: only „+ Einzahlen“ / „− Entnehmen“ and a difference can be deleted (start, fix and a month's own move not). */
+export const moveDeletable = (m: Pick<CushionMove, 'id' | 'source'>): boolean => m.source === 'manual' || /^m-\d{4}-\d{2}-diff/.test(m.id);
+
+/** The Polster without the move `id` (cents); null: the move is not there. */
+export function balanceWithout(moves: CushionMove[], id: string): number | null {
+  if (!moves.some((m) => m.id === id)) return null;
+  return moves.reduce((a, m) => a + (m.id === id ? 0 : m.amount), 0);
+}
+
+/**
+ * verteilen-sheet, X: „Eintrag löschen“. 'negative': the Stand would go below 0, nothing is written. 'locked': not a
+ * move that can be deleted. Else the move deleted (for „Rückgängig“).
+ */
+export async function deleteCushionMove(db: FixkostenDB, id: string, today: Date = localToday()): Promise<CushionMove | 'negative' | 'locked' | null> {
   return db.transaction('rw', db.meta, async () => {
     const s = await readKonto(db);
-    await writeKonto(db, { reservePulls: s.reservePulls.filter((r) => r.id !== id) });
+    const move = s.cushionMoves.find((m) => m.id === id);
+    if (!move) return null;
+    if (!moveDeletable(move)) return 'locked';
+    if (balanceWithout(s.cushionMoves, id)! < 0) return 'negative';
+    await removeCushionMove(db, id, today);
+    return move;
+  });
+}
+
+/** „Rückgängig“ of „Eintrag löschen“: the move comes back as it was (with its month's amount for a difference). */
+export async function restoreCushionMove(db: FixkostenDB, move: CushionMove, today: Date = localToday()): Promise<void> {
+  return db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    if (s.cushionMoves.some((m) => m.id === move.id) || s.cushionBalance === null) return;
+    const moves = [...s.cushionMoves, move];
+    const patch: Partial<KontoSettings> = { cushionBalance: moves.reduce((a, m) => a + m.amount, 0), cushionBalanceDate: dayKey(today), cushionMoves: moves };
+    const period = /^m-(\d{4}-\d{2})-/.exec(move.id)?.[1];
+    if (period && s.cushionConfirmed[period] !== undefined) {
+      patch.cushionConfirmed = { ...s.cushionConfirmed, [period]: s.cushionConfirmed[period]! + move.amount };
+      const surplus = s.cushionSurplus[period];
+      if (surplus !== undefined) patch.cushionSurplus = { ...s.cushionSurplus, [period]: surplus + move.amount };
+    }
+    await writeCushion(db, s, patch);
   });
 }
