@@ -133,8 +133,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await appSettled(page);
         expect(await stored(page)).toBe(before);
         await expect.poll(() => centsOf(page.getByTestId('polster-card-balance'))).toBe(after);
-        // confirmed: Investiert still open, so the chip stays „Verteilen ›“; „Dein Polster“ shows the confirmation
-        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', 'split');
+        // confirmed: „Verteilen ›“ only while Investiert still has an amount (> 0), else „✓ Verteilt ›“ (verteilen-sheet, T);
+        // „Dein Polster“ shows the confirmation
+        await expect(page.getByTestId('dein-monat-chip')).toHaveAttribute('data-kind', surplus > 600000 ? 'split' : 'done');
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await openPolsterFold(page);

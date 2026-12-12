@@ -206,7 +206,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         }
 
         // chip-verteilt / verteilen-sheet: the chip „Verteilen ›“ (no amount, the Überschuss stands left of it) →
-        // „November-Überschuss“, nothing ticked; Polster € Y and Investiert ticked, „2 buchen“ → the chip „✓ Verteilt ›“
+        // „November-Überschuss“, nothing ticked; Polster € Y (and Investiert, if > 0) ticked and booked → the chip „✓ Verteilt ›“
         const chip = card.getByTestId('dein-monat-chip');
         await expect(chip).toHaveAttribute('data-kind', 'split');
         await expect(chip).toHaveText('Verteilen');
@@ -229,16 +229,18 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         expect(y).toBeGreaterThan(0);
         await expect(split.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', String(y));
         await tap(split.getByTestId('verteilen-cushion-tick'));
-        await expect(split.getByTestId('verteilen-invested')).toHaveAttribute('data-cents', String(surplus - y));
-        await tap(split.getByTestId('verteilen-invested-tick'));
+        const rest = surplus - y;
+        await expect(split.getByTestId('verteilen-invested')).toHaveAttribute('data-cents', String(rest));
+        // Investiert only counts with an amount (> 0)
+        if (rest > 0) await tap(split.getByTestId('verteilen-invested-tick'));
         // aufraeumen-2, M/N: no „Anderen Betrag“, no „Danach …“
         await expect(page.getByText('Anderen Betrag')).toHaveCount(0);
         await expect(page.getByText(/^Danach ist dein Polster/)).toHaveCount(0);
-        await expect(confirm).toHaveText('2 buchen');
+        await expect(confirm).toHaveText(rest > 0 ? '2 buchen' : '1 buchen');
         await shot(page, `${tag}-polster`, page.getByTestId('bottom-sheet'));
         await tap(confirm);
         await expect(split.getByTestId('verteilen-cushion')).toHaveAttribute('data-booked', '');
-        await expect(split.getByTestId('verteilen-invested')).toHaveAttribute('data-booked', '');
+        if (rest > 0) await expect(split.getByTestId('verteilen-invested')).toHaveAttribute('data-booked', '');
         await expect.poll(async () => ((await stored(page)).cushionConfirmed as Record<string, number>)?.['2026-11']).toBe(y);
         expect((await stored(page)).cushionBalance).toBe(before + y);
         await closeSheet(page, 'verteilen-sheet');
