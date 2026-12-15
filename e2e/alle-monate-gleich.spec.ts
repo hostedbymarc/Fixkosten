@@ -84,7 +84,7 @@ async function shot(page: Page, name: string, target: Locator) {
   await target.screenshot({ path: `${DIR}/${name}.jpg`, type: 'jpeg', quality: 78 });
 }
 
-/** counts every confetti that starts falling (live celebration) from now on */
+/** counts every live celebration from now on (feinschliff-verteilen-konfetti: the overlay over the screen) */
 async function watchFalls(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as { __falls: number; __fallObs?: MutationObserver };
@@ -92,7 +92,7 @@ async function watchFalls(page: Page) {
     w.__fallObs?.disconnect();
     const seen = new WeakSet<Element>();
     const check = () => {
-      for (const el of document.querySelectorAll('[data-testid="hero-confetti"][data-falling]')) {
+      for (const el of document.querySelectorAll('[data-testid="feier-overlay"]')) {
         if (!seen.has(el)) {
           seen.add(el);
           w.__falls++;
@@ -100,7 +100,7 @@ async function watchFalls(page: Page) {
       }
     };
     w.__fallObs = new MutationObserver(check);
-    w.__fallObs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-falling'] });
+    w.__fallObs.observe(document.body, { subtree: true, childList: true });
     check();
   });
 }
