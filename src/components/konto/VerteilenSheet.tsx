@@ -2,7 +2,7 @@
 // from the chip of the month card. Three rows – Rücklage, Polster, Investiert – each with a tick; nothing is ticked
 // when it opens and only what is ticked is booked (bookSurplus, one transaction). „Rückgängig“ per row, in the active
 // month only. A gap and a later month: the Polster block as before (CushionSplit). Every number in cents.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db } from '../../db/db';
 import { bookSurplus, setInvested, undoCushion, undoReserve } from '../../db/kontoActions';
 import { useKonto } from '../../db/useKonto';
@@ -13,20 +13,18 @@ import type { MonthPlan } from '../../lib/monthPlan';
 import { monthName } from '../../lib/period';
 import { cushionOf, toCents } from '../../lib/polster';
 import { closePopover } from '../../lib/popoverBus';
-import { pullSuggestion, reserveSummary } from '../../lib/reserveSummary';
+import { reserveSummary } from '../../lib/reserveSummary';
 import type { Dataset, Period } from '../../lib/types';
 import { useMonthStart } from '../../lib/useToday';
-import { bookedOf, sheetDraft, sheetMissing, sheetShares, type SheetRow, type SheetRowKey } from '../../lib/verteilen';
+import { bookedOf, sheetChanged, sheetDraft, sheetMissing, sheetShares, type SheetRow, type SheetRowKey } from '../../lib/verteilen';
 import { onOpenVerteilen, type OpenVerteilen } from '../../lib/verteilenBus';
 import { BottomSheet } from '../BottomSheet';
 import { Confetti } from '../Confetti';
-import { CheckIcon } from '../Icons';
-import { InfoTip } from '../InfoTip';
+import { CheckIcon, PencilIcon } from '../Icons';
 import { AmountInput } from '../form';
 import { useMonthPlan } from './DeinMonatCard';
 import { ACTION, BUTTON, CushionSplit, SurplusDiff, useCushionWrite } from './Polster';
 
-const eur = (cents: number) => formatEUR(cents / 100);
 const fixed = (cents: number) => formatEUR(cents / 100, { fixed: true });
 
 /** The one place „{Monat}-Überschuss“ lives: opened via openVerteilen() (the chip of the month card). */
@@ -80,9 +78,11 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
     return v === null || v < 0 ? 0 : toCents(v);
   };
   const missing = sheetMissing(settings, sum, period, active, cents);
-  const d = sheetDraft({ left: cents, missing, c, booked, checked, typed: { reserve: parse(typed.reserve), cushion: parse(typed.cushion) } });
+  const input = { left: cents, missing, c, booked, checked, typed: { reserve: parse(typed.reserve), cushion: parse(typed.cushion) } };
+  const d = sheetDraft(input);
   if (!d) return null;
-  const [a, b, f] = sheetShares(d);
+  const [a, b, f] = sheetShares(d, checked);
+  const changed = sheetChanged(input);
   const canUndo = period === active;
   const tick = (key: SheetRowKey, on: boolean) => setChecked((x) => ({ ...x, [key]: on }));
   const book = async () => {
@@ -109,6 +109,9 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
       <span className="num text-[32px] font-bold leading-tight tracking-[-0.02em] text-ink" data-testid="verteilen-surplus">
         {fixed(d.surplus)}
       </span>
+      <p className="-mt-2 text-[13px] leading-snug text-ink-soft" data-testid="verteilen-hint">
+        {t('verteilen.hint')}
+      </p>
       <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-control-track" aria-hidden="true" data-testid="verteilen-bar" data-shares={[a, b, f].map((x) => x.toFixed(1)).join(' ')}>
         <div className="h-full" style={{ width: `${a}%`, background: 'rgb(var(--verteilen-ruecklage))' }} />
         <div className="h-full" style={{ width: `${b}%`, background: 'rgb(var(--verteilen-polster))' }} />
@@ -131,11 +134,8 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
             fieldLabel={t('pull.field')}
             canUndo={canUndo}
             onUndo={() => undo('reserve')}
-            info={
-              <InfoTip label={t('pull.info.label')} title={t('pull.info.title')} className="-my-3 -ml-1 shrink-0" testId="reserve-pull-info">
-                {t('pull.info', { monat: monthName(sum.horizon), betrag: eur(pullSuggestion(sum, cents).missing) })} {t('pull.info.later')}
-              </InfoTip>
-            }
+            changed={changed.reserve}
+            onReset={() => setTyped((x) => ({ ...x, reserve: undefined }))}
           />
         )}
         {d.cushion && (
@@ -152,6 +152,8 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
             }}
             onBlur={() => typed.cushion !== undefined && setTyped((x) => ({ ...x, cushion: amountToInput(d.cushion!.amount / 100) }))}
             fieldLabel={t('cushion.split.amount')}
+            changed={changed.cushion}
+            onReset={() => setTyped((x) => ({ ...x, cushion: undefined }))}
             canUndo={canUndo}
             onUndo={() => undo('cushion')}
             extra={
@@ -194,9 +196,10 @@ function Row({
   onText,
   onBlur,
   fieldLabel,
+  changed = false,
+  onReset,
   canUndo,
   onUndo,
-  info,
   extra,
 }: {
   row: SheetRow;
@@ -209,15 +212,30 @@ function Row({
   onText?: (v: string) => void;
   onBlur?: () => void;
   fieldLabel?: string;
+  changed?: boolean;
+  onReset?: () => void;
   canUndo: boolean;
   onUndo: () => void;
-  info?: ReactNode;
   extra?: ReactNode;
 }) {
   const on = row.booked || checked;
   const tone = on ? 'text-ink' : 'text-ink-soft';
+  const field = useRef<HTMLInputElement>(null);
+  const editable = !row.booked && !!onText;
   return (
-    <li className="flex flex-col py-1.5" data-testid={`verteilen-${row.key}`} data-cents={row.amount} data-checked={on ? '' : undefined} data-booked={row.booked ? '' : undefined}>
+    <li
+      className="flex flex-col py-1.5"
+      data-testid={`verteilen-${row.key}`}
+      data-cents={row.amount}
+      data-checked={on ? '' : undefined}
+      data-booked={row.booked ? '' : undefined}
+      data-changed={changed ? '' : undefined}
+      // a tap anywhere in the row (not on the tick or a button) puts the cursor in the field
+      onClick={(e) => {
+        if (!editable || (e.target as HTMLElement).closest('button, input')) return;
+        field.current?.focus();
+      }}
+    >
       <div className={`num flex min-h-11 items-center gap-2 text-[15px] ${tone}`}>
         <button
           type="button"
@@ -236,16 +254,17 @@ function Row({
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: `rgb(var(${dot}))`, boxShadow: ring ? 'inset 0 0 0 1px rgb(var(--verteilen-frei-rand))' : undefined }} />
           <span className="font-medium">{label}</span>
-          {info}
         </span>
         {row.booked || !onText ? (
           <span className="shrink-0 font-bold" data-testid={`verteilen-${row.key}-amount`}>
             {fixed(row.amount)}
           </span>
         ) : (
-          <span className="flex h-11 w-36 shrink-0 items-center rounded-xl border border-edge bg-field px-2.5 focus-within:ring-2 focus-within:ring-focus/25">
+          <span className="flex h-11 w-40 shrink-0 cursor-text items-center rounded-xl border border-edge bg-field px-2.5 focus-within:ring-2 focus-within:ring-focus/25">
+            <PencilIcon size={14} aria-hidden="true" className="mr-1.5 shrink-0 text-ink-mute" data-testid={`verteilen-${row.key}-pencil`} />
             <span className="mr-1 text-[15px] text-ink-mute">{currencySymbol()}</span>
             <AmountInput
+              ref={field}
               value={text ?? amountToInput(row.amount / 100)}
               onChange={onText}
               onBlur={onBlur}
@@ -256,6 +275,14 @@ function Row({
           </span>
         )}
       </div>
+      {changed && onReset && (
+        <div className="-mt-1 flex items-center justify-end gap-1 text-[13px] text-ink-soft" data-testid={`verteilen-${row.key}-changed`}>
+          <span>{t('verteilen.changed')} ·</span>
+          <button type="button" className="focus-ring -my-2 min-h-11 rounded-lg px-1 font-semibold text-accent-ink" onClick={onReset} aria-label={t('verteilen.reset.label')} data-testid={`verteilen-${row.key}-reset`}>
+            {t('verteilen.reset')}
+          </button>
+        </div>
+      )}
       {row.booked && (
         <div className="flex min-h-11 items-center justify-between gap-2 pl-9">
           <span className="flex items-center gap-1.5 text-[13px] font-semibold text-paid-ink" data-testid={`verteilen-${row.key}-booked`}>

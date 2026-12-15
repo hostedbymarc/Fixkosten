@@ -10,8 +10,8 @@ import { DEC_TODAY, polsterBackup } from './quelle';
 // - Rücklage 1.255,19 + Polster 576,88 → Topf 2.257,00, Polster 20.000,00, Übrig 2.337,00 (golden); Rückgängig per row (S)
 // - „Dein Polster“: no Verteilen block, the order, „Korrigieren“ opens the Stand (V, W)
 // - Verlauf: „Eintrag löschen“ with question and toast; start can't be deleted (X); „− Entnehmen“ not vom Gehalt (Y)
-// - all rows booked → chip „✓ Verteilt“ (T); desktop: Space on the tick, Tab order (the ⓘ of „Rücklage“ sits between
-//   tick and field), visible focus ring
+// - all rows booked → chip „✓ Verteilt“ (T); desktop: Space on the tick, Tab order, visible focus ring
+//   (feinschliff-verteilen-konfetti: no ⓘ at the Rücklage any more)
 // iPhone SE, iPhone 15, iPhone Pro Max, iPad portrait/landscape, desktop 1440 × light/dark; screenshots to
 // docs/screenshots/verteilen-sheet/.
 

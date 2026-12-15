@@ -108,3 +108,47 @@ export function confettiPeas(width: number, height: number, count: number, color
     };
   });
 }
+
+// ---- feinschliff-verteilen-konfetti, Punkt 2: die Feier über dem ganzen Bildschirm ----
+
+/**
+ * „Alle bezahlt“ wie die Ringmitte zählt („x von n“): jede Rechnung und der Vermögensaufbau aus dem Netto.
+ * Nichts fällig: nicht erledigt.
+ */
+export function feierDone(f: { count: number; paidCount: number }): boolean {
+  return f.count > 0 && f.paidCount >= f.count;
+}
+
+/**
+ * Die Feier startet, wenn der AKTIVE Monat von „offen“ zu „alle bezahlt“ wechselt – durch einen Haken
+ * (`ticked`), egal wo. Jedes Mal neu, auch nach Haken weg und wieder dran. Nie beim Laden (`before` null),
+ * nie bei einem neuen aktiven Monat, nie ohne Haken (Import, erstes Laden).
+ */
+export function feierLive(before: { period: Period; done: boolean } | null, active: Period, done: boolean, ticked: boolean): boolean {
+  return ticked && !!before && before.period === active && !before.done && done;
+}
+
+/** Die Erbsen über dem Bildschirm: kurz, ca. 1,8 s vom ersten bis zum letzten Fall. */
+export const FEIER = {
+  count: 70,
+  countSmall: 48,
+  minDuration: 1.1,
+  maxDuration: 1.5,
+  maxDelay: 0.3,
+} as const;
+
+export const FEIER_MS = (FEIER.maxDelay + FEIER.maxDuration) * 1000;
+
+/**
+ * Die Erbsen der Feier über `width` × `height` (der sichtbare Bereich): dieselben Erbsen wie in der Karte,
+ * aber schneller (FEIER) und bis zum unteren Rand. Gleicher Monat → gleiches Bild.
+ */
+export function feierPeas(width: number, height: number, count: number, colors: number, seed: string): ConfettiPea[] {
+  const span = (v: number, a0: number, a1: number, b0: number, b1: number) => Math.round((b0 + ((v - a0) / (a1 - a0)) * (b1 - b0)) * 100) / 100;
+  return confettiPeas(width, height, count, colors, seed).map((p) => ({
+    ...p,
+    endY: Math.round(height - p.size),
+    duration: span(p.duration, CONFETTI.minDuration, CONFETTI.maxDuration, FEIER.minDuration, FEIER.maxDuration),
+    delay: span(p.delay, 0, CONFETTI.maxDelay, 0, FEIER.maxDelay),
+  }));
+}

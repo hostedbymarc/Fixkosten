@@ -93,6 +93,8 @@ export const KONTO_TEXTS = {
   'hero.done.title': '{monat} erledigt',
   'hero.done.sub': 'Alle {n} Rechnungen bezahlt',
   'hero.done.sub.one': 'Deine Rechnung ist bezahlt',
+  // · die Feier über dem Bildschirm (feinschliff-verteilen-konfetti)
+  'feier.toast': '{monat} erledigt ✓',
 
   // · Woraus zahlst du das? (Bearbeiten-Dialog, Positionen-Liste)
   'account.question': 'Woraus zahlst du das?',
@@ -311,8 +313,12 @@ export const KONTO_TEXTS = {
   'donut.chip.out': '{betrag} aus dem Polster',
   'cushion.surplus.title': '{monat}-Überschuss',
   // verteilen-sheet: „{Monat}-Überschuss“ (the title is cushion.surplus.title)
-  'verteilen.reserve': 'Rücklage',
-  'verteilen.cushion': 'Polster',
+  'verteilen.reserve': 'In die Rücklage',
+  'verteilen.cushion': 'In den Polster',
+  'verteilen.hint': 'Vorschlag. Beträge änderbar, der Rest rechnet sich mit.',
+  'verteilen.changed': 'geändert',
+  'verteilen.reset': 'zurücksetzen',
+  'verteilen.reset.label': 'Auf den Vorschlag zurücksetzen',
   'verteilen.invested': 'Investiert',
   'verteilen.book': '{n} buchen',
   'verteilen.none': 'Nichts ausgewählt',
@@ -375,11 +381,7 @@ export const KONTO_TEXTS = {
   'paidFrom.plan.reserve': 'Aus der Rücklage geplant · abweichend',
   // rücklage-quelle-und-ring · Punkt 2: Vorziehen im Schritt „Überschuss verteilen“
   'pull.field': 'Betrag für die Rücklage',
-  'pull.info': 'Bis {monat} fehlen {betrag}. Das legst du jetzt vor.',
-  'pull.info.title': 'Rücklage vorziehen',
-  'pull.info.label': 'Erklärung: Rücklage vorziehen',
-  'pull.info.later': 'Spätere Gehälter brauchen dann weniger.',
-  'spielgeld.title': 'Spielgeld für {monat}',
+    'spielgeld.title': 'Spielgeld für {monat}',
   'month.list.spielgeld': 'Spielgeld für {monat}',
   'settings.cushion': 'Polster',
   // · Sheet „Dein Plan“

@@ -8,7 +8,7 @@ import { CONFETTI, confettiPeas, type ConfettiPea } from '../lib/celebration';
  * tile, without any animation. The positions come from the month (seed): the same picture every time,
  * falling and lying alike. Behind the hero's content, in a strip below every text.
  */
-const COLORS = [
+export const COLORS = [
   'rgb(var(--brand-100))',
   'rgb(var(--brand-200))',
   'rgb(var(--brand-300))',
@@ -33,9 +33,8 @@ export const FALL_TOTAL_MS = (CONFETTI.maxDelay + CONFETTI.maxDuration) * 1000;
  * where it starts (invisible), after its fall it lies where it lands. Each falling keyframe carries the
  * easing, as `animation-timing-function` did for each CSS keyframe.
  */
-export function fallKeyframes(endY: number, sway: number, delayS: number, durationS: number): Keyframe[] {
+export function fallKeyframes(endY: number, sway: number, delayS: number, durationS: number, total: number = CONFETTI.maxDelay + CONFETTI.maxDuration): Keyframe[] {
   const t = (x: number, y: number) => `translate3d(${x}px, ${y}px, 0px)`;
-  const total = CONFETTI.maxDelay + CONFETTI.maxDuration;
   const start = Math.min(delayS / total, 1);
   const end = Math.min((delayS + durationS) / total, 1);
   const at = (f: number) => start + (end - start) * f;
