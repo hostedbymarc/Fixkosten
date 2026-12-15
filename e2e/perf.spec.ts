@@ -230,9 +230,11 @@ test('Tabwechsel (inkl. erster Besuch Analyse): Ø Frame-Zeit < 16 ms, kein Long
 // thread's work per frame (Ø < 16 ms, both devices; the former 22 ms of the iPhone 15 is gone), and that the fall
 // does not need the main thread (fewer than 30 frames in the 2.6 s window; 104 before). The span is still written
 // to the JSON (avgFrameMs). Measured only isolated (project „perf-feier“).
+// feinschliff-verteilen-konfetti: the fall is the overlay over the screen (ca. 1.8 s, 70 peas, iPhone SE 48);
+// the window is 1.3 s while it falls, fewer than 15 main-thread frames.
 for (const [device, viewport, minPeas] of [
-  ['iPhone 15', null, 90],
-  ['iPhone SE', { width: 375, height: 667 }, 60],
+  ['iPhone 15', null, 70],
+  ['iPhone SE', { width: 375, height: 667 }, 48],
 ] as const) {
   const limit = 16;
   test(`Feier „Oktober erledigt“ (${device}): Ø Frame-Zeit < ${limit} ms bei 4× CPU-Drosselung`, async ({ page, browser }) => {
@@ -248,25 +250,23 @@ for (const [device, viewport, minPeas] of [
     const speed = await speedFactor(page);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    // measured: the fall itself. The switch of the month after the tick (hero to „erledigt“, the paid category
-    // collapses) takes the first ~1.5 s and is not part of it (~20 ms Ø normalised with it, see the report);
-    // the peas fall up to 0.9 s delay + 3.2 s, so the 2.6 s window from 1.5 s on still sees them falling
+    // measured: the fall itself (feinschliff-verteilen-konfetti: the peas fall over the screen, feier-overlay,
+    // ca. 1.8 s). The window starts once the peas fall and ends before the overlay goes
     await depot.tap();
-    await page.getByTestId('hero').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('hero-confetti')).toHaveAttribute('data-falling', '');
-    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
+    await page.waitForTimeout(200);
     const fallingNow = () =>
-      page.evaluate(() => [...document.querySelectorAll('[data-testid=hero-confetti] .confetti-pea')].some((p) => p.getAnimations().some((a) => a.playState === 'running')));
+      page.evaluate(() => [...document.querySelectorAll('[data-testid=feier-overlay] .confetti-pea')].some((p) => p.getAnimations().some((a) => a.playState === 'running')));
     expect(await fallingNow(), 'the peas fall when the window opens').toBe(true);
+    const peas = await page.locator('[data-testid=feier-overlay] .confetti-pea').count();
     const m = await frameWork(browser, page, `feier-${device}`, async () => {
-      await page.waitForTimeout(2600);
+      await page.waitForTimeout(1300);
     });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await cdp.detach();
-    const peas = Number(await page.getByTestId('hero-confetti').getAttribute('data-count'));
     results[`Feier ${device}`] = { ...m, ...normalised(m, speed), cpuThrottling: 4, peas };
     expect(peas).toBe(minPeas);
-    expect(m.frames, 'main-thread frames while the peas fall').toBeLessThan(30);
+    expect(m.frames, 'main-thread frames while the peas fall').toBeLessThan(15);
     expect(m.avgFrameWorkMs / speed.factor).toBeLessThan(limit);
   });
 }

@@ -211,8 +211,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(bills).toHaveAttribute('data-done', 'true');
         await expect(page.getByTestId('dein-monat-bills-title')).toHaveText('Oktober erledigt');
         await expect(page.getByTestId('bills-row')).toHaveCount(0);
-        const confetti = bills.getByTestId('hero-confetti');
-        await expect(confetti).toHaveAttribute('data-falling', '');
+        // feinschliff-verteilen-konfetti: the fall is the overlay over the screen, the card's peas lie
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
+        await expect(page.getByTestId('toast')).toHaveText('Oktober erledigt ✓');
+        await expect(bills.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
         // after a reload: lying still in the row (same place), no falling
         await page.reload();
         await appSettled(page);

@@ -697,7 +697,7 @@ function HeroCard({
   onToggleOpenOnly: () => void;
 }) {
   const allPaid = monthDone(figures);
-  const { peas, run } = useCelebration(period, allPaid);
+  const { peas, run, pop } = useCelebration(period, allPaid);
   // a diagonal shimmer once per month change (not when the screen first shows; survives the remount of a swipe)
   // the shimmer element exists only while it runs: removed when its animation ends
   const [shimmer, setShimmer] = useState<Period | null>(() => (heroShown.period !== null && heroShown.period !== period ? period : null));
@@ -725,7 +725,7 @@ function HeroCard({
       </span>
       {peas !== 'none' && <Confetti key={`${period}-${run}`} seed={period} falling={peas === 'falling'} />}
       {allPaid ? (
-        <HeroDone period={period} figures={figures} pop={peas === 'falling'} />
+        <HeroDone period={period} figures={figures} pop={pop} />
       ) : (
       <div className="flex min-w-0 flex-1 items-center gap-4 md:gap-7">
         <ProgressRing

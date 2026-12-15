@@ -142,12 +142,31 @@ export function sheetDraft({ left, missing, c, booked, checked, typed = {} }: Sh
   return { surplus, reserve, cushion, invested, count: rows.filter((r) => checked[r.key]).length, open };
 }
 
-/** The bar: whole shares of the Überschuss for Rücklage, Polster and Investiert (widths only). */
-export function sheetShares(d: SheetDraft): [number, number, number] {
-  const part = (r: SheetRow | null) => ((r?.amount ?? 0) * 100) / d.surplus;
+/**
+ * The bar: shares of the Überschuss for Rücklage, Polster and Investiert (widths only). feinschliff-verteilen-konfetti:
+ * only rows ticked or booked colour it; a row without a tick shows no share.
+ */
+export function sheetShares(d: SheetDraft, checked: Partial<Record<SheetRowKey, boolean>> = {}): [number, number, number] {
+  const part = (r: SheetRow | null) => (r && (r.booked || checked[r.key]) ? (r.amount * 100) / d.surplus : 0);
   const a = part(d.reserve);
   const b = part(d.cushion);
   return [a, b, Math.max(0, Math.min(100 - a - b, part(d.invested)))];
+}
+
+/**
+ * feinschliff-verteilen-konfetti: a field no longer shows the proposal („geändert · zurücksetzen“) when what was
+ * typed differs from what the sheet would propose without it (the other field as it is). Booked rows: never.
+ */
+export function sheetChanged(input: SheetInput): { reserve: boolean; cushion: boolean } {
+  const typed = input.typed ?? {};
+  const now = sheetDraft(input);
+  const without = (key: 'reserve' | 'cushion') => sheetDraft({ ...input, typed: { ...typed, [key]: undefined } });
+  const differs = (key: 'reserve' | 'cushion') => {
+    const row = now?.[key];
+    if (!row || row.booked || typed[key] === undefined) return false;
+    return row.amount !== (without(key)?.[key]?.amount ?? 0);
+  };
+  return { reserve: differs('reserve'), cushion: differs('cushion') };
 }
 
 /** What a month has booked: Σ reservePulls, the Polster confirmed (> 0), investedConfirmed. */

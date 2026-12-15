@@ -171,8 +171,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(confetti()).toHaveCount(0);
         const again = shown(page).locator('[data-testid=position-row][data-status=open] [data-testid=toggle-paid]').first();
         await tap(again);
-        await expect(confetti()).toHaveAttribute('data-falling', '');
-        // once more open and done: lying, no second celebration (celebratedMonths)
+        // feinschliff-verteilen-konfetti: the fall is the overlay over the screen, only in the active month
+        await expect(confetti()).toHaveCount(1);
+        await expect(confetti()).not.toHaveAttribute('data-falling', '');
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
+        // once more open and done: lying
         await tap(shown(page).locator('[data-testid=position-row][data-status=paid] [data-testid=toggle-paid]').first());
         await expect(confetti()).toHaveCount(0);
         await tap(shown(page).locator('[data-testid=position-row][data-status=open] [data-testid=toggle-paid]').first());
@@ -189,7 +192,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tickAll(page);
         // monat-feinschliff-2: in the green card, no white extra card
         await expect(page.getByTestId('bills-row')).toHaveCount(0);
-        await expect(page.getByTestId('dein-monat').getByTestId('hero-confetti')).toHaveAttribute('data-falling', '');
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
+        await expect(page.getByTestId('dein-monat').getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
         await expect(page.getByTestId('dein-monat-bills-title')).toHaveText('November erledigt');
         await page.waitForTimeout(3500);
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -206,6 +210,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await toMonth(page, 'Dezember');
         await tickAll(page);
         await expect(confetti()).toHaveCount(1);
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
         await expect(confetti()).not.toHaveAttribute('data-falling', '');
         await page.reload();
         await appSettled(page);

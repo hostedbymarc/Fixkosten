@@ -258,6 +258,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.id === 'confetti-fall' && a.playState === 'running').length), { timeout: 15_000 })
           .toBe(0);
         await peasClearOfText(card);
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0, { timeout: 5000 });
         await shot(page, `${tag}-alles-bezahlt`, card);
       });
     });

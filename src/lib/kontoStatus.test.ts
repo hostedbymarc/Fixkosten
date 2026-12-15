@@ -54,8 +54,9 @@ describe('Texte: Du-Form, höchstens 12 Wörter je Satz, keine Schote, „zur Se
     it(id, () => {
       if (!DICTATED.has(id)) for (const s of sentences(text)) expect(wordCount(s), s).toBeLessThanOrEqual(12);
       // „{Monat} erledigt“ is the hero's celebration (dictated in ruecklage-spielgeld), not the old checklist;
-      // „Erledigt am {Datum}“ and the bills row „{Monat} erledigt“ are dictated in monat-verdichtet
-      expect(text).not.toMatch(['hero.done.title', 'bills.done', 'month.done.account', 'month.done.aside'].includes(id) ? /Annahme|Checkliste|Kontostand heute|schon eingegangen/i : /Annahme|Checkliste|erledigt|Kontostand heute|schon eingegangen/i);
+      // „Erledigt am {Datum}“ and the bills row „{Monat} erledigt“ are dictated in monat-verdichtet;
+      // the toast „{Monat} erledigt ✓“ in feinschliff-verteilen-konfetti
+      expect(text).not.toMatch(['hero.done.title', 'bills.done', 'month.done.account', 'month.done.aside', 'feier.toast'].includes(id) ? /Annahme|Checkliste|Kontostand heute|schon eingegangen/i : /Annahme|Checkliste|erledigt|Kontostand heute|schon eingegangen/i);
       expect(text).not.toMatch(/Schote|Erbsen?\s*=|\b1 Erbse\b/i);
       expect(text).not.toMatch(/\b(Sie|Ihr|Ihnen)\b/);
       expect(text).not.toMatch(POLSTER_EINZAHLEN.has(id) ? /gedeckt|Fixkostenkonto eröffnen/i : PLAN_GEDECKT.has(id) ? /einzahlen|eingezahlt|Fixkostenkonto eröffnen/i : /einzahlen|eingezahlt|gedeckt|Fixkostenkonto eröffnen/i);

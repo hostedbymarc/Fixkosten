@@ -14,8 +14,8 @@ const heroLast: { period: Period; done: boolean } | { period: null; done: false 
 let seenTicks = tickCount();
 
 /**
- * The confetti of „{Monat} erledigt“ (hero, or the bills row of „Dein Monat“): falls once, live, when the
- * last position of the active month is ticked; else the peas lie still.
+ * The confetti of „{Monat} erledigt“ (hero, or the bills row of „Dein Monat“): the peas lie still at the
+ * bottom of the card. The live fall is FeierHost (over the visible screen).
  */
 export function useCelebration(period: Period, allPaid: boolean) {
   const { settings } = useKonto();
@@ -40,6 +40,8 @@ export function useCelebration(period: Period, allPaid: boolean) {
     setRunFor(period);
     setRun(0);
   }
-  return { peas: confettiState(allPaid, run > 0, reducedMotion()), run };
+  // feinschliff-verteilen-konfetti: the fall itself is the overlay over the screen (FeierHost); in the card
+  // the peas only ever lie (the check still pops at the live moment)
+  return { peas: confettiState(allPaid, false, reducedMotion()), run, pop: run > 0 && !reducedMotion() };
 }
 

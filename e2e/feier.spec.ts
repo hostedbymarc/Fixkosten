@@ -7,7 +7,8 @@ import { differentPixels } from './pixels';
 // € 35). Ticking it is the last one → the peas fall ONCE, live (spielgeld-planer).
 // - the big amount keeps the iPhone hierarchy on every device; no text wraps inside a pill
 // - „Woraus du bezahlst“ under „Abzüge vom Netto“
-// - live: check, „Oktober erledigt“, „Alle 16 Rechnungen bezahlt“, the amount, falling peas; the check pops
+// - live: check, „Oktober erledigt“, „Alle 16 Rechnungen bezahlt“, the amount; the check pops; the peas fall over the
+//   screen (feier-overlay, feinschliff-verteilen-konfetti), the hero's peas lie
 // - opened again (reload): the peas lie still at the bottom, the same place, no animation; the check is no button
 // - set back to open: no peas, the normal hero; 100 % again: they fall once more
 // - only the active month falls; the peas rest in a strip at the bottom, clear of every text
@@ -136,7 +137,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('hero-done-sub')).toHaveText('Alle 16 Rechnungen bezahlt');
         await expect(page.getByText('Alles abgebucht')).toHaveCount(0);
         await expect(page.getByTestId('hero-confetti')).toHaveCount(1);
-        await expect(page.getByTestId('hero-confetti')).toHaveAttribute('data-falling', '');
+        // feinschliff-verteilen-konfetti: the fall is the overlay over the screen, the hero's peas lie at once
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
+        await expect(page.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
         await expect(page.getByTestId('hero-confetti')).toHaveAttribute('data-count', vp === 'iphone-se' ? '60' : '90');
         await expect(page.getByTestId('hero-check')).toHaveAttribute('data-pop', '');
         // the check is no button: nothing replays the celebration

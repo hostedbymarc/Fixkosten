@@ -4,6 +4,7 @@ import { TabVisibleContext } from './components/Screen';
 import { Skeleton } from './components/Skeleton';
 import { SetupDialog } from './components/SetupDialog';
 import { ToastProvider } from './components/Toast';
+import { FeierHost } from './components/FeierHost';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { needsSetup } from './db/backup';
 import { db } from './db/db';
@@ -242,6 +243,7 @@ export function App() {
           {ds && <PolsterHost ds={ds} active={active} />}
           {ds && <VerteilenHost ds={ds} active={active} />}
           {ds && <MonthAmountHost ds={ds} active={active} />}
+          {ds && <FeierHost ds={ds} active={active} />}
           {ds && (
             <PlanHost
               ds={ds}
