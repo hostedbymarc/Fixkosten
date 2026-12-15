@@ -48,6 +48,7 @@ Beide Fälle sind getestet. Ein Minus erscheint nie.
 - src/db/verteilen-sheet.test.ts: Investiert ohne Haken 1.760,12 statt 3.592,19; Rücklage 500 → 2.515,31.
 - src/lib/feinschliff-verteilen-konfetti.test.ts: Investiert = Überschuss − Rücklage − Polster.
 - e2e/verteilen-sheet.spec.ts, e2e/feinschliff-verteilen-konfetti.spec.ts: dieselben Erwartungen.
+- e2e/sparquote.spec.ts: Nach dem Buchen zeigt das Rücklage-Feld wieder den Vorschlag. Vor jedem Investiert-Schritt wird es wieder auf 0 gesetzt.
 
 ## E2E und Screenshots
 

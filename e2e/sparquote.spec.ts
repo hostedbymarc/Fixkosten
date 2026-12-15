@@ -147,6 +147,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await bookRows(page, ['cushion'], tap);
         extra += 50000;
         const free = surplus - 50000;
+        // fix-investiert-rest: after booking the field shows the proposal again – Investiert is the rest after it
+        await zeroReserve(page);
         const inv = page.getByTestId('verteilen-invested');
         await expect(inv).toHaveAttribute('data-cents', String(free));
         expect(await centsOf(page.getByTestId('verteilen-invested-amount'))).toBe(free);
@@ -171,6 +173,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(card.getByTestId('dein-monat-sparquote-q2')).toHaveText(`mit Polster und Investiert ${pct(permille(wealth + extra, net))}`);
         await tap(chip);
         await sheetOpen(page, 'verteilen-sheet');
+        await zeroReserve(page);
         await bookRows(page, ['invested'], tap);
         await expect.poll(async () => ((await stored(page)).investedConfirmed as Record<string, number>)?.['2026-11']).toBe(free);
         await closeSheet(page, 'verteilen-sheet');
