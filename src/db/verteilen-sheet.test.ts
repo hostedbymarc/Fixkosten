@@ -64,19 +64,20 @@ function look(s: KontoSettings, checked: Partial<Record<SheetRowKey, boolean>> =
 
 describe('Zeilen ohne Datenbank (sheetDraft)', () => {
   const s = settings();
-  it('beim Öffnen nichts angehakt: Knopf 0, Vorschläge wie bisher, Investiert = ganzer Überschuss', () => {
+  it('beim Öffnen nichts angehakt: Knopf 0, Vorschläge wie bisher, Investiert = Rest des Vorschlags', () => {
     const { draft } = look(s);
     expect(draft.count).toBe(0);
-    expect([draft.surplus, draft.reserve!.amount, draft.cushion!.amount, draft.invested.amount]).toEqual([359219, 125519, 57688, 359219]);
+    expect([draft.surplus, draft.reserve!.amount, draft.cushion!.amount, draft.invested.amount]).toEqual([359219, 125519, 57688, 176012]);
     expect([draft.reserve!.booked, draft.cushion!.booked, draft.invested.booked]).toEqual([false, false, false]);
   });
   it('Investiert je Kombination; Knopftext n', () => {
     const cases: [Partial<Record<SheetRowKey, boolean>>, number, number][] = [
-      [{}, 359219, 0],
-      [{ reserve: true }, 233700, 1],
-      [{ cushion: true }, 301531, 1],
+      // fix-investiert-rest: Investiert hängt nicht von den Haken ab
+      [{}, 176012, 0],
+      [{ reserve: true }, 176012, 1],
+      [{ cushion: true }, 176012, 1],
       [{ reserve: true, cushion: true }, 176012, 2],
-      [{ invested: true }, 359219, 1],
+      [{ invested: true }, 176012, 1],
       [{ reserve: true, cushion: true, invested: true }, 176012, 3],
     ];
     for (const [checked, invested, n] of cases) {
@@ -84,8 +85,9 @@ describe('Zeilen ohne Datenbank (sheetDraft)', () => {
       expect([draft.invested.amount, draft.count]).toEqual([invested, n]);
     }
   });
-  it('Rücklage 500,00 eingetippt und angehakt: Investiert 3.092,19; Polster dazu angehakt: weniger', () => {
-    expect(look(s, { reserve: true }, { reserve: 50000 }).draft.invested.amount).toBe(309219);
+  it('Rücklage 500,00 eingetippt: Investiert 2.515,31, mit und ohne Haken', () => {
+    expect(look(s, { reserve: true }, { reserve: 50000 }).draft.invested.amount).toBe(309219 - 57688);
+    expect(look(s, {}, { reserve: 50000 }).draft.invested.amount).toBe(309219 - 57688);
     expect(look(s, { reserve: true, cushion: true }, { reserve: 50000 }).draft.invested.amount).toBe(309219 - 57688);
   });
   it('nie negativ; Investiert 0 zählt nicht für den Knopf', () => {
@@ -121,8 +123,8 @@ describe('Buchen und Rückgängig', () => {
     const l = look(s);
     expect(numbers(l)).toEqual([150181, 1942312, 309219, 135981, 37760, 431940, 428940]);
     expect([s.cushionMoves.length, s.investedConfirmed[Q_ACTIVE], cushionBroken(s)]).toEqual([1, undefined, null]);
-    // the row booked, the others open; Investiert = Überschuss − Rücklage (Polster not ticked)
-    expect([l.draft.reserve, l.draft.cushion!.booked, l.draft.invested.amount]).toEqual([{ key: 'reserve', amount: 50000, booked: true }, false, 309219]);
+    // the row booked, the others open; Investiert = Überschuss − Rücklage − Polster (fix-investiert-rest: ticks aside)
+    expect([l.draft.reserve, l.draft.cushion!.booked, l.draft.invested.amount]).toEqual([{ key: 'reserve', amount: 50000, booked: true }, false, 309219 - 57688]);
     expect(look(s, { cushion: true }).draft.invested.amount).toBe(309219 - 57688);
   });
 

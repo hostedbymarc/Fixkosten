@@ -31,9 +31,10 @@ export async function importQuelle(page: Page, mode: 'even' | 'due' = 'due') {
 }
 
 /** aufraeumen-2, verteilen-sheet: the December case with salary 7.715,00 and the Polster 19.423,12 / 20.000,00 */
-export function polsterBackup() {
+/** salary 7.715,00: Überschuss 3.592,19; fix-investiert-rest: 7.615,00 → 3.492,19 (the case seen on the device) */
+export function polsterBackup(salary = 7715) {
   const b = quelleBackup('even');
-  b.data.monthClose = b.data.monthClose.map((m) => (m.period === '2026-12' ? { ...m, netSalary: 7715 } : m));
+  b.data.monthClose = b.data.monthClose.map((m) => (m.period === '2026-12' ? { ...m, netSalary: salary } : m));
   b.settings = {
     ...b.settings,
     fixkostenkonto: storedKonto(

@@ -106,7 +106,7 @@ export interface SheetDraft {
 /**
  * The rows of the sheet. Rücklage: booked, else (something missing until H) min(Überschuss, fehlt bis H) or the typed
  * amount. Polster: booked, else (goal set, not full) as splitDraft from the rest after the Rücklage row. Investiert:
- * booked, else the Überschuss minus the rows ticked or booked – never below 0. null: no Überschuss.
+ * booked, else the Überschuss minus the Rücklage and Polster rows (ticked or not) – never below 0. null: no Überschuss.
  */
 export function sheetDraft({ left, missing, c, booked, checked, typed = {} }: SheetInput): SheetDraft | null {
   const surplus = left + booked.reserve;
@@ -130,11 +130,11 @@ export function sheetDraft({ left, missing, c, booked, checked, typed = {} }: Sh
       cushion = { key: 'cushion', amount: p, booked: false };
     }
   }
-  const counted = (r: SheetRow | null) => (r && (r.booked || checked[r.key]) ? r.amount : 0);
+  // fix-investiert-rest: the rest of the proposal – the Überschuss minus both rows (booked or as shown), ticks aside
   const invested: SheetRow =
     booked.invested !== undefined
       ? { key: 'invested', amount: booked.invested, booked: true }
-      : { key: 'invested', amount: Math.max(0, surplus - counted(reserve) - counted(cushion)), booked: false };
+      : { key: 'invested', amount: Math.max(0, surplus - (reserve?.amount ?? 0) - (cushion?.amount ?? 0)), booked: false };
   const rows = [reserve, cushion, invested].filter((r): r is SheetRow => r !== null && !r.booked && r.amount > 0);
   // with nothing ticked: Investiert is the Überschuss minus what is booked
   const idle = booked.invested !== undefined ? 0 : Math.max(0, surplus - (reserve?.booked ? reserve.amount : 0) - (cushion?.booked ? cushion.amount : 0));
