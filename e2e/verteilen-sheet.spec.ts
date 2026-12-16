@@ -6,7 +6,7 @@ import { DEC_TODAY, polsterBackup } from './quelle';
 // verteilen-sheet (Screens 17 and 18). The December case (tests/fixtures/quelle.ts, „Gleichmäßig“, invented) with
 // salary 7.715,00 and a Polster of 19.423,12 of 20.000,00 (rule „Alles“):
 // - chip „Verteilen ›“ → own sheet „Dezember-Überschuss“, nothing ticked, „Nichts ausgewählt“ disabled (R)
-// - Rücklage field 500 → row ticked → „1 buchen“ → Topf +500, Polster unchanged, Investiert 3.092,19 (R, golden)
+// - Rücklage field 500 → row ticked → „1 buchen“ → Topf +500, Polster unchanged, Investiert 2.515,31 (R, golden; fix-investiert-rest)
 // - Rücklage 1.255,19 + Polster 576,88 → Topf 2.257,00, Polster 20.000,00, Übrig 2.337,00 (golden); Rückgängig per row (S)
 // - „Dein Polster“: no Verteilen block, the order, „Korrigieren“ opens the Stand (V, W)
 // - Verlauf: „Eintrag löschen“ with question and toast; start can't be deleted (X); „− Entnehmen“ not vom Gehalt (Y)
@@ -101,7 +101,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('verteilen-bar')).toBeVisible();
         expect(await data(row('reserve'))).toBe(125519);
         expect(await data(row('cushion'))).toBe(57688);
-        expect(await data(row('invested'))).toBe(359219);
+        // fix-investiert-rest: Investiert is the rest of the proposal, ticks aside
+        expect(await data(row('invested'))).toBe(176012);
         for (const k of ['reserve', 'cushion', 'invested']) {
           await expect(tick(k)).toHaveAttribute('aria-checked', 'false');
           const box = (await tick(k).boundingBox())!;
@@ -141,12 +142,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           expect(at('verteilen-invested-tick')).toBeLessThan(at('verteilen-confirm'));
         }
 
-        // ── R: Rücklage field 500 → row ticked → „1 buchen“; Investiert 3.092,19
+        // ── R: Rücklage field 500 → row ticked → „1 buchen“; Investiert 2.515,31 (3.592,19 − 500,00 − 576,88)
         await page.getByTestId('verteilen-reserve-input').fill('500');
         await expect(tick('reserve')).toHaveAttribute('aria-checked', 'true');
         await expect(confirm).toHaveText('1 buchen');
         await expect(confirm).toBeEnabled();
-        await expect(row('invested')).toHaveAttribute('data-cents', '309219');
+        await expect(row('invested')).toHaveAttribute('data-cents', '251531');
         await shot(page, `${tag}-2-angehakt`, page.getByTestId('bottom-sheet'));
         await tap(confirm);
         await expect(row('reserve')).toHaveAttribute('data-booked', '');
@@ -154,7 +155,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('verteilen-reserve-booked')).toHaveText('Gebucht');
         await expect(tick('reserve')).toBeDisabled();
         await expect(row('cushion')).not.toHaveAttribute('data-booked', '');
-        await expect(row('invested')).toHaveAttribute('data-cents', '309219');
+        await expect(row('invested')).toHaveAttribute('data-cents', '251531');
         await expect(confirm).toHaveText('Nichts ausgewählt');
         await shot(page, `${tag}-3-gebucht`, page.getByTestId('bottom-sheet'));
         await closeSheet(page, 'verteilen-sheet');

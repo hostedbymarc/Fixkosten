@@ -96,8 +96,11 @@ describe('„geändert · zurücksetzen“', () => {
     expect([typed.reserve!.amount, reset.reserve!.amount]).toEqual([74000, 30000]);
   });
   it('Investiert rechnet mit dem geänderten Betrag', () => {
-    const checked = { reserve: true };
-    expect(sheetDraft(input({ checked, typed: { reserve: 74000 } }))!.invested.amount).toBe(26000);
+    // fix-investiert-rest: the rest of the proposal, ticks aside
+    for (const checked of [{}, { reserve: true }]) {
+      const d = sheetDraft(input({ checked, typed: { reserve: 74000 } }))!;
+      expect(d.invested.amount).toBe(100000 - 74000 - d.cushion!.amount);
+    }
   });
   it('gebucht: nie geändert', () =>
     expect(sheetChanged(input({ left: 70000, booked: { reserve: 30000, cushion: 0, invested: undefined }, typed: { reserve: 1 } })).reserve).toBe(false));

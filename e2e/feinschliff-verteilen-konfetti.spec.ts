@@ -100,12 +100,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(row('reserve')).toHaveAttribute('data-cents', '50000');
         await expect(page.getByTestId('verteilen-reserve-changed')).toHaveText('geändert · zurücksetzen');
         await expect(page.getByTestId('verteilen-cushion-changed')).toHaveCount(0);
-        // typing ticks the row: the bar shows its share, Investiert is the rest
+        // typing ticks the row: the bar shows its share, Investiert is the rest of the proposal
         await expect(row('reserve')).toHaveAttribute('data-checked', '');
         const surplus = Number(await sheet.getAttribute('data-surplus'));
         const share = ((50000 * 100) / surplus).toFixed(1);
         await expect(page.getByTestId('verteilen-bar')).toHaveAttribute('data-shares', `${share} 0.0 0.0`);
-        await expect(row('invested')).toHaveAttribute('data-cents', String(surplus - 50000));
+        // fix-investiert-rest: the rest of the proposal – Überschuss − Rücklage − Polster
+        const cushion = Number(await row('cushion').getAttribute('data-cents'));
+        await expect(row('invested')).toHaveAttribute('data-cents', String(surplus - 50000 - cushion));
         await shot(page, `${tag}-02-sheet-geaendert`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('verteilen-reserve-reset'));
         await expect(row('reserve')).toHaveAttribute('data-cents', String(proposal));
