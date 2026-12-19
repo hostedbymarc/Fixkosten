@@ -7,38 +7,31 @@ import { ringAmounts, ringFigures, ringProgress } from './heroDonut';
 import { t } from './kontoTexts';
 import { transferOf } from './monthCard';
 import { monthPlan } from './monthPlan';
-import { afterHorizon, haveSplit, percents, reserveSummary, type ReserveSummary } from './reserveSummary';
+import { haveSplit, setReason, percents, reserveSummary, type ReserveSummary } from './reserveSummary';
 import type { Dataset } from './types';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
-describe('A: „Wegen {H}. Danach ca. € Y.“', () => {
+// texte-naechster-monat, 2: „Wegen {M}. Danach ca. € X.“ – M aus „Wofür?“, X = ① des nächsten Gehalts
+describe('A: „Wegen {M}. Danach ca. € X.“', () => {
   const s = quelleSettings('even');
   const ds = quelleDataset('even');
   const plan = monthPlan(ds, Q_ACTIVE, s, Q_START);
   const sum = reserveSummary({ ds, plan, settings: s, start: Q_START });
 
-  it('Y = ① des ersten Gehalts nach H, auf ganze Euro gerundet', () => {
-    expect(sum.horizon).toBe('2027-02');
-    const next = plan.months.find((m) => m.period > sum.horizon)!;
-    expect(next.period).toBe('2027-03');
-    const y = afterHorizon(ds, plan, sum, Q_START);
-    expect(y).toBe(Math.round(transferOf(ds, next.period, plan, Q_START)) * 100);
-    expect(y! % 100).toBe(0);
-    expect(y).not.toBe(Math.round(sum.toSet / 100) * 100);
+  it('M = spätester Fälligkeitsmonat in „Wofür?“, X = ① des nächsten Gehalts, ganze Euro', () => {
+    const r = setReason(ds, plan, sum, Q_START);
+    const latest = sum.rows.filter((x) => x.key !== 'monthly').map((x) => x.period).sort().at(-1);
+    expect(r.because).toBe(latest);
+    const next = plan.months.find((m) => m.period > sum.salaryPeriod)!;
+    expect(r.after).toBe(Math.round(transferOf(ds, next.period, plan, Q_START)) * 100);
+    expect(r.after! % 100).toBe(0);
     expect(t('plan3.set.because', { monat: 'Februar' })).toBe('Wegen Februar.');
   });
 
-  it('kein Gehalt nach H → kein „Danach …“', () => {
-    const short = { ...plan, months: plan.months.filter((m) => m.period <= sum.horizon) };
-    expect(afterHorizon(ds, short, sum, Q_START)).toBeNull();
-  });
-
-  it('Y gleich dem aktuellen Betrag (ganze Euro) → kein „Danach …“', () => {
-    const y = afterHorizon(ds, plan, sum, Q_START)!;
-    expect(afterHorizon(ds, plan, { ...sum, toSet: y + 40 }, Q_START)).toBeNull();
-    expect(afterHorizon(ds, plan, { ...sum, toSet: y - 49 }, Q_START)).toBeNull();
-    expect(afterHorizon(ds, plan, { ...sum, toSet: y + 51 }, Q_START)).toBe(y);
+  it('kein nächstes Gehalt → kein „Danach …“', () => {
+    const short = { ...plan, months: plan.months.filter((m) => m.period <= sum.salaryPeriod) };
+    expect(setReason(ds, short, sum, Q_START).after).toBeNull();
   });
 });
 

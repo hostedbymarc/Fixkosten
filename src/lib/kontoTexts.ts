@@ -209,6 +209,7 @@ export const KONTO_TEXTS = {
   'big.saved': 'Schon angespart',
   'big.covered': 'Schon gedeckt',
   'big.comes': 'Kommt mit dem {gehalt}',
+  'big.more': '+ {n} weitere',
   'big.spielgeld': 'Dein Gehalt zum Planen reicht nicht fürs volle Spielgeld.',
 
   // · polster-ziel: Sheet „Dein Polster“, die Karte im Monat-Tab, der Block in der grünen Karte

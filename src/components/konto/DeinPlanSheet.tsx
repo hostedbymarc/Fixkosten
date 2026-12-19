@@ -7,7 +7,7 @@ import { t } from '../../lib/kontoTexts';
 import { planRows, type PlanRow } from '../../lib/monthCard';
 import { monthPlan, storedSavings, type BigPayment, type MonthPlan } from '../../lib/monthPlan';
 import { addPeriods, monthName, monthOf, periodLabel, shortMonthName, yearOf } from '../../lib/period';
-import { afterHorizon, extraHint, haveSplit, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
+import { extraHint, setReason, haveSplit, leftMonths, reserveSummary, type LeftMonth, type ReserveSummary } from '../../lib/reserveSummary';
 import { salaryMonth, salaryName } from '../../lib/salaryMonth';
 import type { MonthStart } from '../../lib/activeMonth';
 import { useMonthStart } from '../../lib/useToday';
@@ -51,7 +51,7 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   const rows = useMemo(() => planRows(ds, plan, start), [ds, plan, start]);
   const sum = useMemo(() => reserveSummary({ ds, plan, settings, start }), [ds, plan, settings, start]);
   const left = useMemo(() => leftMonths(ds, plan, start), [ds, plan, start]);
-  const after = useMemo(() => afterHorizon(ds, plan, sum, start), [ds, plan, sum, start]);
+  const reason = useMemo(() => setReason(ds, plan, sum, start), [ds, plan, sum, start]);
   // right after the setup: the recommendation is the plan (an existing choice stays)
   const adopted = useRef(false);
   useEffect(() => {
@@ -65,7 +65,7 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   return (
     <BottomSheet title={t('plan2.title')} subtitle={<span data-testid="plan-sub">{t('plan3.sub', { gehalt: salaryName(sum.salaryPeriod, start) })}</span>} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-4 pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
-        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} after={after} />
+        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} reason={reason} />
         <HaveCard sum={sum} start={start} />
         <LeftCard months={left} warn={warnLeft} />
         <HowSection ds={ds} active={active} plan={plan} rows={rows} />
@@ -120,8 +120,9 @@ function Fold({ label, testId, defaultOpen = false, chevron = true, children }: 
 }
 
 /** ① ZUR SEITE LEGEN */
-function SetCard({ sum, start, warn, even, after }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; after: number | null }) {
+function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; reason: { because: Period; after: number | null } }) {
   const monat = monthName(sum.horizon);
+  const after = reason.after;
   const listed = sum.rows.reduce((a, r) => a + (r.amount ?? 0), 0);
   return (
     <section className={CARD} data-testid="plan-card-set" data-period={sum.salaryPeriod} aria-labelledby="plan-card-set-label">
@@ -151,11 +152,11 @@ function SetCard({ sum, start, warn, even, after }: { sum: ReserveSummary; start
           {t('plan3.set.covered', { monat })}
         </p>
       ) : sum.toSet > 0 ? (
-        // aufraeumen-1, A: why ① is this high and – when it differs – roughly what the salary after H needs
-        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-after={after ?? undefined}>
+        // texte-naechster-monat, 2: the latest due month of „Wofür?“ and roughly what the next salary needs
+        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-after={after ?? undefined} data-because={reason.because}>
           {warn && <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
           <span>
-            {t('plan3.set.because', { monat })}
+            {t('plan3.set.because', { monat: monthName(reason.because) })}
             {after !== null && ` ${t('plan3.set.after', { betrag: formatEUR(after / 100) })}`}
           </span>
         </p>

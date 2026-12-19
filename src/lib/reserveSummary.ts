@@ -174,14 +174,20 @@ export function extraHint(p: PaidPayment, start: MonthStart): string {
 
 /** ② the state line: „Bis {H} gedeckt, € X Vorsprung.“ · „Danach bis {H} alles gedeckt.“ · „€ X kommen mit dem {Monat}-Gehalt.“ · „− € X fehlen bis {H}.“ */
 /**
- * aufraeumen-1, A: „Wegen {H}. Danach ca. € Y.“ – Y = ① of the first salary after H (monthPlan), in whole euros (cents
- * of it, rounded). null: no salary after H, or Y is today's ① (in whole euros).
+ * texte-naechster-monat, 2: „Wegen {M}. Danach ca. € X.“ under ① – in both modes.
+ * M: the due month of the latest payment in „Wofür?“ (the rows of ①; the monthly share of „Gleichmäßig“ aside).
+ * X: ① that monthPlan plans for the NEXT salary, in whole euros (rounded half up). null: no next salary, or
+ * X = 0 and no open payment is due after M within the plan.
+ * (Before: M was H – at least the running month + 2 – and X the ① of the first salary after H.)
  */
-export function afterHorizon(ds: Dataset, plan: MonthPlan, sum: ReserveSummary, start: MonthStart): number | null {
-  const next = plan.months.find((m) => m.period > sum.horizon);
-  if (!next) return null;
-  const y = Math.round(cents(transferOf(ds, next.period, plan, start)) / 100);
-  return y === Math.round(sum.toSet / 100) ? null : y * 100;
+export function setReason(ds: Dataset, plan: MonthPlan, sum: ReserveSummary, start: MonthStart): { because: Period; after: number | null } {
+  const due = sum.rows.filter((r) => r.key !== 'monthly').map((r) => r.period);
+  const because = due.length ? due.reduce((a, b) => (b > a ? b : a)) : sum.horizon;
+  const next = plan.months.find((m) => m.period > sum.salaryPeriod);
+  if (!next) return { because, after: null };
+  const x = Math.round(cents(transferOf(ds, next.period, plan, start)) / 100);
+  const later = plan.payments.some((p) => p.period > because && !ticked(ds, p) && cents(p.amount) > 0);
+  return { because, after: x === 0 && !later ? null : x * 100 };
 }
 
 /** One part of the line of ②: whole percent and its label (null: „da“). */
