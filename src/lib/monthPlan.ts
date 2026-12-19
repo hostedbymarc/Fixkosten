@@ -45,7 +45,7 @@ export const PLAN_MONTHS = 12;
 export const BIG_MONTH_FACTOR = 1.25;
 
 /** One bill on the account in a month of the plan. */
-interface Bill {
+export interface Bill {
   key: string;
   positionId: string | null;
   name: string;
@@ -261,7 +261,7 @@ function dayOf(date: string | undefined): number {
 }
 
 /** Every bill of the account in `period`, ticked or not (as simulateKonto with countPaid). */
-function billsOf(ds: Dataset, period: Period, start: MonthStart = 1): Bill[] {
+export function billsOf(ds: Dataset, period: Period, start: MonthStart = 1): Bill[] {
   const out: Bill[] = [];
   for (const i of dueItems(ds, period, start)) {
     if (!i.due || i.status === 'skipped' || !i.fromNet || !onKonto(ds, i.position, period)) continue;

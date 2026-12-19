@@ -4,6 +4,7 @@ import { formatEUR } from '../../lib/format';
 import { t } from '../../lib/kontoTexts';
 import { monthCard, monthLevel } from '../../lib/monthCard';
 import { bigMonthFrom, type MonthPlan } from '../../lib/monthPlan';
+import { bigMonthRows } from '../../lib/bigMonthRows';
 import { monthName } from '../../lib/period';
 import { bigMonthCover } from '../../lib/reserveSummary';
 import { salaryName } from '../../lib/salaryMonth';
@@ -16,7 +17,8 @@ const money = (v: number) => formatEUR(v, { fixed: true });
 
 /**
  * „Nächster großer Monat“: only when a month of the next 12 is 25 % above their average. The month and its
- * bills, its two largest big payments and whether the plan is ready for it (else: what is missing). A tap opens „Dein Plan“.
+ * bills, its lines (texte-naechster-monat: up to 4 bills all, else the 3 largest and „+ {n} weitere“ – they add up to
+ * the sum) and whether the plan is ready for it (else: what is missing). A tap opens „Dein Plan“.
  * komplett-ansparen: in the active month and every later one, from the month shown (`period`) on. Every big
  * payment of it saved up before: „✓ Schon angespart“.
  * plan-optionen: the two steps of „Dein Plan“ for its month alone (its month card): its fixed costs not covered →
@@ -28,6 +30,7 @@ export function BigMonthCard({ ds, plan, settings, period, start, className = ''
   const button = useRef<HTMLButtonElement>(null);
   const big = bigMonthFrom(plan, period);
   const bigPeriod = big?.period ?? null;
+  const rows = useMemo(() => (bigPeriod ? bigMonthRows(ds, bigPeriod, start) : null), [ds, bigPeriod, start]);
   const card = useMemo(() => (bigPeriod ? monthCard(ds, bigPeriod, plan, start) : null), [ds, bigPeriod, plan, start]);
   // rücklage-quelle-und-ring, Punkt 6: red only when even every planned salary until its due month is not enough
   const cover = useMemo(() => (bigPeriod ? bigMonthCover({ ds, plan, settings, start }, bigPeriod) : null), [ds, bigPeriod, plan, settings, start]);
@@ -59,14 +62,20 @@ export function BigMonthCard({ ds, plan, settings, period, start, className = ''
         <span>{monthName(big.period)}</span>
         <span>{money(big.total)}</span>
       </span>
-      {big.top.length > 0 && (
+      {rows && rows.lines.length > 0 && (
         <span className="num flex w-full flex-col gap-0.5 text-[14px] leading-5 text-ink-soft" data-testid="big-month-top">
-          {big.top.map((p) => (
-            <span key={p.key} className="flex justify-between gap-3">
+          {rows.lines.map((p) => (
+            <span key={p.key} className="flex justify-between gap-3" data-testid="big-month-line" data-cents={p.amount}>
               <span className="min-w-0 truncate">{p.name}</span>
-              <span className="shrink-0">{money(p.amount)}</span>
+              <span className="shrink-0">{money(p.amount / 100)}</span>
             </span>
           ))}
+          {rows.more && (
+            <span className="flex justify-between gap-3" data-testid="big-month-more" data-cents={rows.more.amount}>
+              <span className="min-w-0 truncate">{t('big.more', { n: rows.more.n })}</span>
+              <span className="shrink-0">{money(rows.more.amount / 100)}</span>
+            </span>
+          )}
         </span>
       )}
       <span className={`flex items-start gap-1.5 text-[14px] font-medium leading-snug ${ready ? 'text-paid-ink' : kind === 'short' ? 'text-over' : 'text-warn'}`} data-testid="big-month-status">

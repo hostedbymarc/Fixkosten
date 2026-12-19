@@ -4,7 +4,7 @@ import { animationsDone, expect, row, settled, test } from './fixtures';
 import { importQuelle } from './quelle';
 
 // aufraeumen-1 (the December case, invented: tests/fixtures/quelle.ts, „Gleichmäßig“, today 4.12.2026):
-// - Dein Plan: ① „Wegen {H}. Danach ca. € Y.“; ② one line „a % da · b % … · c % …“, no „Seit …“; ③ without
+// - Dein Plan: ① „Wegen {M}. Danach ca. € X.“ (texte-naechster-monat: M from „Wofür?“, X = ① of the next salary); ② one line „a % da · b % … · c % …“, no „Seit …“; ③ without
 //   „Dein Spielgeld“; „Ansparen · Gleichmäßig ›“ folds the choice open (tap and keyboard)
 // - „Betrag für Dezember“: no note line; the effect line only once „Bezahlt aus“ differs from the start
 // - Hero: no „Rechnungen + Vermögensaufbau“; „x von n bezahlt“ counts what the middle counts
@@ -87,7 +87,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await sheetShot(page, `${tag}-plan-zu`);
         const sheet = page.getByTestId('plan-sheet');
         if (!BEFORE) {
-          await expect(page.getByTestId('plan-set-state')).toHaveText(/^Wegen Februar\.( Danach ca\. €\s[\d.]+\.)?$/);
+          // texte-naechster-monat: M = latest due month in „Wofür?“ – with „Gleichmäßig“ the last payment of the plan (Dezember 2027)
+          await expect(page.getByTestId('plan-set-state')).toHaveText(/^Wegen Dezember\. Danach ca\. €\s[\d.]+\.$/);
           await expect(page.getByTestId('plan-have-split')).toHaveText(/^\d+ % da · \d+ % \S+ · \d+ % \S+$/);
           await expect(page.getByTestId('plan-have-legend')).toHaveCount(0);
           await expect(page.getByTestId('plan-have-since')).toHaveCount(0);
