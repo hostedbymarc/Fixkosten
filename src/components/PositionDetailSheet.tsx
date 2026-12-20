@@ -14,7 +14,8 @@ import { formatDelta, formatAvg, formatEUR } from '../lib/format';
 import { periodLabel } from '../lib/period';
 import type { Dataset, Period, PlanEntry, Position } from '../lib/types';
 import { BottomSheet } from './BottomSheet';
-import { Badge, DeltaChip, formatIsoDate, planChangeLabel, planDescription, visibleNextChange } from './Chips';
+import { Badge, DeltaChip, formatIsoDate, planDescription } from './Chips';
+import { changeNote } from '../lib/onlyMonth';
 import { PencilIcon, TrashIcon } from './Icons';
 import { PrimaryButton, SecondaryButton } from './form';
 
@@ -57,7 +58,7 @@ export function PositionDetailSheet({
   const payments = paymentsOf(ds, position.id, 12);
   const history = planHistory(position);
   const archived = archivedPeriod(position);
-  const next = visibleNextChange(position, today);
+  const next = changeNote(position, today);
 
   return (
     <BottomSheet
@@ -97,7 +98,7 @@ export function PositionDetailSheet({
         {next && (
           <p className="-mt-2" data-testid="detail-next-change">
             <Badge tone="accent">
-              {planChangeLabel(next)}
+              {next}
             </Badge>
           </p>
         )}

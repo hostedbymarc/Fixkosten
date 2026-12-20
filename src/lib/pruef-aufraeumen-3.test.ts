@@ -31,9 +31,9 @@ describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
     expect(planChanges(ds).some((c) => c.position.name === 'ETF Sparplan')).toBe(false);
   });
 
-  it('a) Nebenzeile ETF Sparplan: c) und d)', () => {
+  it('a) Nebenzeile ETF Sparplan (seit fix-nur-monat-anzeige: das Paar)', () => {
     const etf = dueItems(ds, M_ACTIVE, M_START).find((i) => i.position.name === 'ETF Sparplan')!;
-    expect(plain(positionNote(etf, TODAY))).toBe('statt € 400 geplant, ab Jänner € 400');
+    expect(plain(positionNote(etf, TODAY))).toBe('nur im Dezember, sonst € 400');
   });
 
   it('b) Plan: 149,19, Legende 739,81 / 149,19 / 686 = 1.575, Fällig nach Monat, 2 bezahlt', () => {
