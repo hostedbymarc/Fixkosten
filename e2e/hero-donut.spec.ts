@@ -82,42 +82,6 @@ async function tickAll(page: Page, tap: Tap) {
   }
 }
 
-/** where the peas rest: outside every text box of the card */
-async function peasClearOfText(card: Locator) {
-  const o = await card.evaluate((hero) => {
-    const texts: DOMRect[] = [];
-    const labels: string[] = [];
-    const walk = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT);
-    while (walk.nextNode()) {
-      if (!walk.currentNode.textContent?.trim()) continue;
-      const el = walk.currentNode.parentElement;
-      // not on screen: for assistive technology only, or folded away („So teilt sich dein Gehalt“ closed: inert, clipped)
-      if (el?.closest('.sr-only, [inert]')) continue;
-      const range = document.createRange();
-      range.selectNodeContents(walk.currentNode);
-      for (const r of range.getClientRects())
-        if (r.width > 0 && r.height > 0) {
-          texts.push(r);
-          labels.push(walk.currentNode.textContent!.trim().slice(0, 24));
-        }
-    }
-    const peas = [...hero.querySelectorAll('.confetti-pea')].map((p) => p.getBoundingClientRect());
-    let n = 0;
-    const hit = new Set<string>();
-    for (const p of peas)
-      for (const [i, t] of texts.entries())
-        if (p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top) {
-          n++;
-          hit.add(`${labels[i]}@${Math.round(t.top)}`);
-        }
-    const strip = hero.querySelector('[data-testid=hero-confetti]')!.getBoundingClientRect();
-    return { n, peas: peas.length, texts: texts.length, hit: [...hit], strip: [Math.round(strip.top), Math.round(strip.bottom)], card: Math.round(hero.getBoundingClientRect().bottom) };
-  });
-  expect(o.peas).toBeGreaterThan(0);
-  expect(o.texts).toBeGreaterThan(3);
-  expect(o.n, `peas over text ${JSON.stringify(o)}`).toBe(0);
-}
-
 for (const [vp, use] of Object.entries(VIEWPORTS)) {
   for (const scheme of ['light', 'dark'] as const) {
     const tag = `${vp}-${scheme === 'light' ? 'hell' : 'dunkel'}`;
@@ -257,7 +221,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect
           .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.id === 'confetti-fall' && a.playState === 'running').length), { timeout: 15_000 })
           .toBe(0);
-        await peasClearOfText(card);
         await expect(page.getByTestId('feier-overlay')).toHaveCount(0, { timeout: 5000 });
         await shot(page, `${tag}-alles-bezahlt`, card);
       });

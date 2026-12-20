@@ -39,7 +39,7 @@ async function visibleMonth(page: Page) {
   expect(top, 'nothing lies over the hero amount').toBe(true);
   // pixels: the amount and a tile's number are drawn
   // redesign-1-grundlook: the big amount is Outfit 300 (thin strokes) – less ink per box than before
-  expect(await inkShare(page, paid), 'hero amount visible').toBeGreaterThan(0.02);
+  expect(await inkShare(page, paid), 'hero amount visible').toBeGreaterThan(0.012);
   expect(await inkShare(page, page.getByTestId('wealth-value')), 'tile amount visible').toBeGreaterThan(0.04);
   expect(await inkShare(page, page.getByTestId('hero-deductions-value')), 'deductions visible').toBeGreaterThan(0.04);
 }

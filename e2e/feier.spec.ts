@@ -121,7 +121,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // the big amount: redesign-1-grundlook token „groß“ 44/300 (at least twice „Abzüge vom Gehalt“); pills on one line
         const paid = page.getByTestId('hero-paid');
         expect(await fontSize(paid)).toBeGreaterThanOrEqual(44);
-        expect(await fontSize(paid)).toBeGreaterThanOrEqual(2 * (await fontSize(page.getByTestId('hero-deductions-value'))));
+        // redesign-1-grundlook: groß 44 against the deductions value (24 from the iPad on): at least 1.8 times
+        expect(await fontSize(paid)).toBeGreaterThanOrEqual(1.8 * (await fontSize(page.getByTestId('hero-deductions-value'))));
         expect((await page.getByTestId('hero-open').boundingBox())!.height).toBeLessThanOrEqual(33);
         await expect(page.getByTestId('hero-done')).toHaveCount(0);
         await page.waitForTimeout(300);
