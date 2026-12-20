@@ -101,3 +101,16 @@ dazu `iphone-pro-max-monat-dunkel-*`. Vorher: main (a22e1c3) mit denselben Testd
 
 Hinweis: Headless-WebKit unter Linux zeichnet den Glas-Blur (`backdrop-filter`) nicht. In den iPhone- und
 iPad-Bildern scheint der Hintergrund darum durch die Sheets. Auf dem Gerät nicht; vorher und nachher gleich.
+
+## Lauf test:schnell (1×, ohne Wiederholung, 3 Worker, 4 Kerne)
+
+| Teil | Ergebnis | Dauer |
+|---|---|---|
+| Unit | 2039 / 2039 grün, 87 Dateien | 0,8 min |
+| Playwright gesamt | 22 grün, 0 rot, 0 wackelig, 2 übersprungen (Dunkel nur iPhone) | 2,3 min |
+| iphone-pro-max | 8 grün | 2,3 min Testzeit |
+| ipad-pro | 7 grün | 1,9 min Testzeit |
+| desktop | 7 grün | 1,0 min Testzeit |
+| **gesamt** | grün | **3,1 min** (Grenze 20 min) |
+
+Testzeit je Projekt ist die Summe der Tests; die Projekte laufen parallel.
