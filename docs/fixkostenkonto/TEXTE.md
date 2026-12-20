@@ -516,3 +516,10 @@ Neue und geänderte Texte. Alter Text in der letzten Spalte, „neu“ für neue
 | Erklärung | `explain.ts` | {betrag} Vermögensaufbau nicht vom Gehalt, nicht abgezogen | 7 | … nicht vom Netto … |
 | Analyse | `analytics.ts` | Feb 2027: € 4.610 / Wohnen, 42 % | 3 | Feb 2027 · € 4.610 |
 | Überall | `formatEUR` | € 889 / € 149,19 / −€ 442 | – | € 889,00 |
+
+## fix-nur-monat-anzeige
+
+| Bereich | Schlüssel | Text | Wörter je Satz | vorher |
+|---|---|---|---|---|
+| Monat, Positionen, Details | `row.onlyNow` | nur im {monat}, sonst {betrag} | 5 | statt {betrag} geplant, ab {Folgemonat} {betrag} |
+| Monat, Positionen, Details | `row.onlyLater` | im {monat} {betrag} | 3 | ab {monat} {betrag} |

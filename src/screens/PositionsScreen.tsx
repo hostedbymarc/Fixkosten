@@ -5,7 +5,8 @@ import { AmountChangeSheet } from '../components/AmountChangeSheet';
 import { CategoriesSheet } from '../components/CategoriesSheet';
 import { useKonto } from '../db/useKonto';
 import { accountOf } from '../lib/fixkostenkonto';
-import { Badge, formatIsoDate, planChangeLabel, planDescription, visibleNextChange } from '../components/Chips';
+import { Badge, formatIsoDate, planDescription } from '../components/Chips';
+import { changeNote } from '../lib/onlyMonth';
 import { OneOffSheet } from '../components/OneOffSheet';
 import { PositionDetailSheet } from '../components/PositionDetailSheet';
 import { PositionFormSheet } from '../components/PositionFormSheet';
@@ -236,7 +237,7 @@ function PositionListRow({
 }) {
   const plan = currentPlan(position, today)!;
   const startsLater = planForPeriod(position, today) === null && plan.frequency !== 'once';
-  const next = visibleNextChange(position, today);
+  const next = changeNote(position, today);
   return (
     <div
       className="flex items-center gap-1 pl-1 pr-2"
@@ -269,7 +270,7 @@ function PositionListRow({
           {next && (
             <span className="mt-1 block" data-testid="next-change">
               <Badge tone="accent">
-                {planChangeLabel(next)}
+                {next}
               </Badge>
             </span>
           )}

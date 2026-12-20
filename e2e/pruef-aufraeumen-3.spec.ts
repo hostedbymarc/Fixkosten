@@ -62,7 +62,7 @@ test.describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
       expect(plain(await etf.getByTestId('month-deviation').textContent())).toMatch(/^in diesem Monat € 415(,00)? statt € 400(,00)?$/);
       return;
     }
-    await expect(etf.getByTestId('position-note')).toHaveText('statt € 400 geplant, ab Jänner € 400', { useInnerText: true });
+    await expect(etf.getByTestId('position-note')).toHaveText('nur im Dezember, sonst € 400', { useInnerText: true });
   });
 
   test('Vorher-Daten: Positionen und Analyse zum ETF Sparplan @kern', async ({ page }) => {
@@ -72,7 +72,7 @@ test.describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
     await expect(etf).toHaveCount(1);
     expect(plain(await etf.textContent())).toContain('€ 415');
     if (BEFORE) await expect(etf.getByTestId('next-change')).toHaveText(/^ab 01\.01\.2027 · €\s400(,00)?$/);
-    else expect(plain(await etf.textContent())).toContain('ab Jänner € 400');
+    else expect(plain(await etf.textContent())).toContain('nur im Dezember, sonst € 400');
     await goTo(page, 'analyse');
     await expect(page.getByTestId('analyse')).toBeVisible();
     const opt = page.locator('#optimizations, [data-testid="optimizations"]');

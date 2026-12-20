@@ -184,6 +184,9 @@ export const KONTO_TEXTS = {
   'month.deviation': 'in diesem Monat {x} statt {y}',
   // aufraeumen-3, Board 19: parts of the one line under a position row (src/lib/positionNote.ts)
   'row.instead': 'statt {betrag} geplant',
+  // fix-nur-monat-anzeige: an amount for one month only (src/lib/onlyMonth.ts)
+  'row.onlyNow': 'nur im {monat}, sonst {betrag}',
+  'row.onlyLater': 'im {monat} {betrag}',
   'row.skipped': 'entfallen',
   'source.label': 'Bezahlt aus',
   'source.salary': 'Gehalt',
