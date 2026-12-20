@@ -19,23 +19,21 @@ import {
   fixedCostsAvg,
   freeAfterFixedAvg,
   monthFigures,
-  nextPlannedChange,
-  effectiveDate,
   progressPercent,
   reserveNeeded,
   shownOpen,
   sumMonthlyEquivalent,
   sameMoney,
-  upcomingDue,
 } from '../src/lib/calc';
 import { deductionsExplanation } from '../src/lib/explain';
 import { formatAvg, formatDelta, formatEUR, formatEURSet, formatPercent } from '../src/lib/format';
-import { monthName, periodLabel } from '../src/lib/period';
+import { periodLabel } from '../src/lib/period';
 import type { Dataset, Period } from '../src/lib/types';
 import { eur, expect, goTo, test } from './fixtures';
 import { importLive, NOV_TODAY, OKT_TODAY } from './live';
 import { salaryWhen } from '../src/lib/salaryMonth';
 import { monthDeviation } from '../src/lib/monthCard';
+import { positionNote } from '../src/lib/positionNote';
 
 const norm = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -65,14 +63,14 @@ const SOLL: Record<string, Record<string, string>> = {
     'free-average': 'im Ø-Monat € 1.035,83',
     'wealth-value': '€ 1.860',
     'wealth-rate': 'Sparquote 16,7 %',
-    'wealth-not-from-net': '€ 1.060 nicht vom Netto',
+    'wealth-not-from-net': '€ 1.060 nicht vom Gehalt',
     'group:Investieren': '€ 1.860',
   },
   November: {
     'salary-value': '€ 7.819',
     'hero-planned': '€ 5.649',
     'hero-paid': '€ 450',
-    'hero-open': '14 offen · € 5.199',
+    'hero-open': '14 offen, € 5.199',
     'ring': '8%',
     'hero-deductions-value': '€ 6.449',
     'hero-deductions-breakdown': '€ 5.649 Fixkosten + € 800 Vermögensaufbau',
@@ -90,25 +88,25 @@ const SOLL: Record<string, Record<string, string>> = {
     'spread:Immo': 'Ø € 1.034,67',
     'group:Abos': '€ 71',
     'progress:Abos': '0/4 bezahlt',
-    'spread:Abos': 'Ø € 137,00',
+    'spread:Abos': 'Ø € 137',
     'group:Investieren': '€ 800',
-    'progress:Investieren': 'Vermögensaufbau · 1/2 bezahlt',
+    'progress:Investieren': 'Vermögensaufbau, 1/2 bezahlt',
     'group:Sonstiges': '€ 3.015',
     'progress:Sonstiges': '0/2 bezahlt',
-    'spread:Sonstiges': 'Ø € 105,00',
+    'spread:Sonstiges': 'Ø € 105',
   },
   'Analyse (heute = Oktober)': {
     'forecast-period': 'Okt 2026 – Sep 2027',
-    'forecast-headline-value': 'Nov 2026 · € 5.649',
+    'forecast-headline-value': 'Nov 2026: € 5.649',
     'forecast-headline-sub': '€ 2.697 über Ø',
     'distribution-total': 'Summe € 2.952,17 Ø pro Monat',
     'dist:Wohnen & Leben': '€ 1.675,50 56,8 %',
     'dist:Immo': '€ 1.034,67 35,0 %',
-    'dist:Abos': '€ 137,00 4,6 %',
-    'dist:Sonstiges': '€ 105,00 3,6 %',
+    'dist:Abos': '€ 137 4,6 %',
+    'dist:Sonstiges': '€ 105 3,6 %',
     'savings-headline-label': 'Oktober 2026',
-    'savings-headline-value': '38,8 % · € 1.860',
-    'planactual-running': 'Ist € 3.488,50 · Plan € 3.488,00.',
+    'savings-headline-value': '38,8 %, € 1.860',
+    'planactual-running': 'Ist € 3.488,50, Plan € 3.488.',
   },
 };
 
@@ -165,7 +163,7 @@ function allowList(ds: Dataset): string[] {
   ];
 }
 
-async function checkMonth(page: Page, ds: Dataset, period: Period, soll: Record<string, string>) {
+async function checkMonth(page: Page, ds: Dataset, period: Period, soll: Record<string, string>, today: Date) {
   const f = monthFigures(ds, period);
   // the coverage scan works: before the checks it sees the figures
   expect((await uncheckedNumbers(page, allowList(ds))).length, 'scan finds figures').toBeGreaterThan(20);
@@ -173,7 +171,7 @@ async function checkMonth(page: Page, ds: Dataset, period: Period, soll: Record<
   await check(page.getByTestId('hero-paid'), formatEUR(f.paid), s('hero-paid'), 'hero-paid');
   if (f.openCount > 0) {
     await check(page.getByTestId('hero-planned'), formatEUR(f.total), s('hero-planned'), 'hero-planned');
-    await check(page.getByTestId('hero-open'), `${f.openCount} offen · ${formatEUR(shownOpen(f))}`, s('hero-open'), 'hero-open');
+    await check(page.getByTestId('hero-open'), `${f.openCount} offen, ${formatEUR(shownOpen(f))}`, s('hero-open'), 'hero-open');
     await check(page.getByTestId('hero').getByText(/^\d+%$/), `${progressPercent(f)}%`, s('ring'), 'ring');
   } else {
     // everything paid: the done state shows the paid sum (= planned) big, no ring
@@ -197,14 +195,14 @@ async function checkMonth(page: Page, ds: Dataset, period: Period, soll: Record<
   await check(page.getByTestId('wealth-value'), formatEUR(f.wealth), s('wealth-value'), 'Vermögensaufbau');
   const other = Math.round(f.wealthNotFromNet * 100) > 0;
   await check(page.getByTestId('wealth-rate'), `Sparquote ${formatPercent(f.savingsRate!)}`, s('wealth-rate'), 'Sparquote');
-  if (other) await check(page.getByTestId('wealth-not-from-net'), `${formatEUR(f.wealthNotFromNet)} nicht vom Netto`, s('wealth-not-from-net'), 'nicht vom Netto');
+  if (other) await check(page.getByTestId('wealth-not-from-net'), `${formatEUR(f.wealthNotFromNet)} nicht vom Gehalt`, s('wealth-not-from-net'), 'nicht vom Netto');
   else await expect(page.getByTestId('wealth-not-from-net')).toHaveCount(0);
 
   // category headers
   for (const c of f.categories) {
     const group = page.getByRole('region', { name: c.category.name, exact: true });
     const all = c.count > 0 && c.openCount === 0;
-    const status = `${c.category.kind === 'savings' ? 'Vermögensaufbau · ' : ''}${all ? '✓ bezahlt' : `${c.paidCount}/${c.count} bezahlt`}`;
+    const status = `${c.category.kind === 'savings' ? 'Vermögensaufbau, ' : ''}${all ? '✓ bezahlt' : `${c.paidCount}/${c.count} bezahlt`}`;
     await check(group.getByTestId('group-sum'), formatEUR(c.total), s(`group:${c.category.name}`), `Summe ${c.category.name}`);
     await check(group.getByTestId('group-progress'), status, s(`progress:${c.category.name}`), `Status ${c.category.name}`);
     const spread = sumMonthlyEquivalent(ds, period, { categoryId: c.category.id });
@@ -217,28 +215,18 @@ async function checkMonth(page: Page, ds: Dataset, period: Period, soll: Record<
     const row = page.locator(`[data-testid="position-row"][data-position="${i.position.id}"]`);
     const amount = i.status === 'paid' ? i.payment!.actualAmount : i.planned;
     await check(row.getByTestId('position-amount'), formatEUR(amount), undefined, `Zeile ${i.position.name}`);
-    if (i.delta !== null && Math.round(i.delta * 100) !== 0) await check(row.getByTestId('delta-chip'), formatDelta(i.delta), undefined, `Delta ${i.position.name}`);
-    const next = nextPlannedChange(i.position, period);
-    if (next) await check(row.getByTestId('next-change'), `ab ${isoDate(effectiveDate(next))} · ${formatEUR(next.amount)}`, undefined, `Änderung ${i.position.name}`);
-    if (!i.fromNet) await check(row.getByTestId('not-from-net'), 'nicht vom Netto', undefined, `Chip ${i.position.name}`);
+    // aufraeumen-3, Board 19: no chips; one note line (src/lib/positionNote.ts) carries delta, change, rhythm, „nicht vom Gehalt“
+    const note = row.getByTestId('position-note');
+    const text = positionNote(i, today);
+    if (text) await check(note, text, undefined, `Zeile ${i.position.name}`);
+    else await expect(note, `Zeile ${i.position.name}`).toHaveCount(0);
+    if (!i.fromNet) await expect(note).toHaveAttribute('data-not-from-net', /.*/);
     const dev = monthDeviation(i);
-    if (dev) await check(row.getByTestId('month-deviation'), `in diesem Monat ${formatEUR(dev.x)} statt ${formatEUR(dev.y)}`, undefined, `Abweichung ${i.position.name}`);
-    else await expect(row.getByTestId('month-deviation')).toHaveCount(0);
+    if (dev) expect(text, `Abweichung ${i.position.name}`).toContain(`statt ${formatEUR(dev.y)} geplant`);
   }
 
-  // Kommt bald (iPhone: the rest after „Alle anzeigen (n)“)
-  const upcoming = upcomingDue(ds, period, 2);
-  const more = page.getByTestId('upcoming-more');
-  if (await more.isVisible()) {
-    await expect(more).toHaveText(`Alle anzeigen (${upcoming.length})`);
-    await more.click();
-  }
-  await expect(page.getByTestId('upcoming-row')).toHaveCount(upcoming.length);
-  for (const [n, i] of upcoming.entries()) {
-    const row = page.getByTestId('upcoming-row').nth(n);
-    await check(row.locator('.num').last(), formatEUR(i.planned), undefined, `Kommt bald ${i.position.name}`);
-    await check(row.getByText(monthName(i.period), { exact: true }), monthName(i.period), undefined, `Monat ${i.position.name}`);
-  }
+  // „Kommt bald“ is gone since aufraeumen-3 (#82)
+  await expect(page.locator('#upcoming-title')).toHaveCount(0);
   expect(await uncheckedNumbers(page, allowList(ds)), 'every number checked').toEqual([]);
 }
 
@@ -273,7 +261,7 @@ async function checkAnalyse(page: Page, ds: Dataset, today: Period, soll: Record
 
   const card = savingsCard(ds, today)!;
   await check(page.getByTestId('savings-headline-label'), periodLabel(card.period), s('savings-headline-label'), 'Sparquote Monat');
-  await check(page.getByTestId('savings-headline-value'), `${formatPercent(card.rate)} · ${formatEUR(card.wealthFromNet)}`, s('savings-headline-value'), 'Sparquote');
+  await check(page.getByTestId('savings-headline-value'), `${formatPercent(card.rate)}, ${formatEUR(card.wealthFromNet)}`, s('savings-headline-value'), 'Sparquote');
   const [w, net] = formatEURSet(card.wealthFromNet, card.netSalary);
   await check(page.getByTestId('savings-saved'), `${w} aus dem Netto gespart`, undefined, 'gespart');
   await check(page.getByTestId('savings-net'), `Netto ${net}`, undefined, 'Netto');
@@ -289,7 +277,7 @@ async function checkAnalyse(page: Page, ds: Dataset, today: Period, soll: Record
   if (pva.closedMonths === 0) {
     const running = pva.rows[pva.rows.length - 1]!;
     const [ist, plan] = formatEURSet(running.actual, running.planned);
-    await check(page.getByTestId('planactual-running'), `Ist ${ist} · Plan ${plan}.`, s('planactual-running'), 'Plan vs. Ist');
+    await check(page.getByTestId('planactual-running'), `Ist ${ist}, Plan ${plan}.`, s('planactual-running'), 'Plan vs. Ist');
   }
   for (const e of optimizationTimeline(ds, today).entries) {
     const li = page.getByTestId('optimizations').locator('li', { hasText: e.position.name });
@@ -303,19 +291,19 @@ async function checkAnalyse(page: Page, ds: Dataset, today: Period, soll: Record
 test.describe('DOM-Abgleich: jede Zahl = calc = Soll (Live-Export)', () => {
   test('Monat Oktober 2026, Schalter Default', async ({ page }) => {
     await importLive(page, OKT_TODAY);
-    await checkMonth(page, liveDataset(), OKT, SOLL['Oktober (Default)']!);
+    await checkMonth(page, liveDataset(), OKT, SOLL['Oktober (Default)']!, OKT_TODAY);
   });
 
   test('Monat Oktober 2026, „Miete Nord“ nicht vom Netto (nur im Test)', async ({ page }) => {
     await importLive(page, OKT_TODAY, (b) => ({ ...b, data: withMieteNotFromNet(b.data) }));
     const ds = withMieteNotFromNet(liveDataset());
     expect(ds.positions.find((p) => p.id === MIETE_NORD)!.fromNet).toBe(false);
-    await checkMonth(page, ds, OKT, SOLL['Oktober (Miete Nord nicht vom Netto)']!);
+    await checkMonth(page, ds, OKT, SOLL['Oktober (Miete Nord nicht vom Netto)']!, OKT_TODAY);
   });
 
   test('Monat November 2026', async ({ page }) => {
     await importLive(page, NOV_TODAY);
-    await checkMonth(page, liveDataset(), NOV, SOLL.November!);
+    await checkMonth(page, liveDataset(), NOV, SOLL.November!, NOV_TODAY);
   });
 
   test('Analyse, heute = Oktober 2026', async ({ page }) => {
@@ -326,7 +314,7 @@ test.describe('DOM-Abgleich: jede Zahl = calc = Soll (Live-Export)', () => {
   test('Analyse, heute = Oktober 2026, „Miete Nord“ nicht vom Netto', async ({ page }) => {
     await importLive(page, OKT_TODAY, (b) => ({ ...b, data: withMieteNotFromNet(b.data) }));
     await checkAnalyse(page, withMieteNotFromNet(liveDataset()), OKT, {
-      'savings-headline-value': '16,7 % · € 800',
+      'savings-headline-value': '16,7 %, € 800',
     });
     await expect(page.getByTestId('savings-other')).toHaveText(eur('+ € 1.060 aus anderen Quellen'));
   });

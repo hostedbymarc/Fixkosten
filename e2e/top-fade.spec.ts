@@ -187,7 +187,9 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     for (const reduced of [false, true]) {
-      test(`Ruhezustand${reduced ? ' (Transparenz reduzieren)' : ''}: kein Text unter der Ebene der Statusleiste (alle Screens, Safe Area 0 und 59 px)`, async ({ page }) => {
+      test(`Ruhezustand${reduced ? ' (Transparenz reduzieren)' : ''}: kein Text unter der Ebene der Statusleiste (alle Screens, Safe Area 0 und 59 px)`, async ({ page, browserName }) => {
+        // redesign-1-grundlook: test:voll runs every spec in WebKit too; the emulation needs CDP (Chromium only)
+        test.skip(reduced && browserName !== 'chromium', 'prefers-reduced-transparency nur per CDP (Chromium)');
         if (reduced) {
           const cdp = await page.context().newCDPSession(page);
           await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }, { name: 'prefers-color-scheme', value: scheme }] });
@@ -219,7 +221,8 @@ for (const scheme of ['light', 'dark'] as const) {
       });
     }
 
-    test('Transparenz reduzieren: dieselbe deckende Ebene in der Basisfarbe, ohne Verlauf', async ({ page }) => {
+    test('Transparenz reduzieren: dieselbe deckende Ebene in der Basisfarbe, ohne Verlauf', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'prefers-reduced-transparency nur per CDP (Chromium)');
       await page.emulateMedia({ colorScheme: scheme });
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }, { name: 'prefers-color-scheme', value: scheme }] });

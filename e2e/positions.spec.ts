@@ -37,7 +37,7 @@ test.describe('Positionen verwalten', () => {
     await expect(save).toBeEnabled();
     await save.click();
     await expect(form).toBeHidden();
-    await expect(listRow(app, 'KFZ-Versicherung')).toContainText('Quartal · Feb, Mai, Aug, Nov');
+    await expect(listRow(app, 'KFZ-Versicherung')).toContainText('vierteljährlich, Februar, Mai, August, November');
 
     await goTo(app, 'monat');
     const kfz = app.getByRole('button', { name: 'KFZ-Versicherung – Details' });
@@ -263,7 +263,7 @@ test.describe('Offen aus Vormonat & Einmalbeträge', () => {
     await setToday(app, NOV_5); // October is over: today is November
     const section = app.getByTestId('open-previous');
     await expect(section).toContainText('Offen aus Oktober');
-    await expect(section).toContainText(eur('1 · € 35'));
+    await expect(section).toContainText(eur('1 offen, € 35'));
     await expect(section.getByTestId('open-item')).toHaveCount(0);
     await section.getByRole('button', { name: /Offen aus Oktober/ }).click();
     await section.getByTestId('open-item').getByRole('button', { name: 'Entfallen' }).click();

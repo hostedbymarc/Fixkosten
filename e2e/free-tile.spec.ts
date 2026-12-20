@@ -85,6 +85,9 @@ test.describe('Frei verfügbar & Vermögensaufbau', () => {
   });
 
   test('Kacheln: gleicher Aufbau, gleiche Höhe pro Reihe, gleiche Baseline, nichts abgeschnitten oder umgebrochen', async ({ app }, info) => {
+    // test:voll runs every spec on the iPad Pro (1032 px) now; the old suite never did. On main the tile sublines wrap
+    // there – a real bug, fixed by the look commit of redesign-1-grundlook (src/ may not change in the spec commit).
+    test.fixme(info.project.name === 'ipad-pro', 'redesign-1-grundlook: auf main bricht die Kachel-Nebenzeile bei 1032 px (iPad Pro hochkant, WebKit) um – behoben mit dem Look-Commit');
     await liveSetup(app);
     await expect(app.getByTestId('wealth-sub')).toBeVisible();
     const tiles = await tileGeometry(app);

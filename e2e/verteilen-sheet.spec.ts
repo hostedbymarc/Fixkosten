@@ -28,6 +28,8 @@ const VIEWPORTS = {
 } as const;
 
 const data = async (l: Locator) => Number(await l.getAttribute('data-cents'));
+/** the pot covers everything up to the horizon: „Bis {Monat} alles da“ shows no amount (Board 20) */
+const ALL = -1;
 const cents = (text: string) => Math.round(Number(text.replace(/[^\d,]/g, '').replace(',', '.')) * 100);
 const centsOf = async (l: Locator) => cents((await l.textContent())!);
 type Tap = (l: Locator) => Promise<void>;
@@ -79,7 +81,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const topf = async () => {
           await tap(page.getByTestId('next-salary'));
           await sheetOpen(page, 'plan-sheet');
-          const v = await data(page.getByTestId('plan-have-amount'));
+          // aufraeumen-3 (Board 20): the pot as „vorhanden“ in the legend; when it covers everything, only „alles da“
+          // (no amount any more) – ALL then
+          await expect(page.locator('[data-testid=plan-legend-row][data-key=have], [data-testid=plan-have-state][data-state=all]').first()).toBeVisible();
+          const v = (await page.locator('[data-testid=plan-have-state][data-state=all]').count()) ? ALL : await data(page.locator('[data-testid=plan-legend-row][data-key=have]'));
           await closeSheet(page, 'plan-sheet');
           return v;
         };
@@ -151,7 +156,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-2-angehakt`, page.getByTestId('bottom-sheet'));
         await tap(confirm);
         await expect(row('reserve')).toHaveAttribute('data-booked', '');
-        await expect(page.getByTestId('verteilen-reserve-amount')).toHaveText(/^€\s500,00$/);
+        await expect(page.getByTestId('verteilen-reserve-amount')).toHaveText(/^€\s500$/);
         await expect(page.getByTestId('verteilen-reserve-booked')).toHaveText('Gebucht');
         await expect(tick('reserve')).toBeDisabled();
         await expect(row('cushion')).not.toHaveAttribute('data-booked', '');
@@ -172,8 +177,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('verteilen-cushion-amount')).toHaveText(/^€\s576,88$/);
         await expect(row('invested')).toHaveAttribute('data-cents', '176012');
         await closeSheet(page, 'verteilen-sheet');
-        // golden: Topf 2.257,00 · Polster 20.000,00 · Übrig 2.337,00
-        expect(await look()).toEqual({ left: 233700, topf: 225700, polster: 2000000 });
+        // golden: Topf 2.257,00 (the sheet: „alles da“) · Polster 20.000,00 · Übrig 2.337,00
+        expect(await look()).toEqual({ left: 233700, topf: ALL, polster: 2000000 });
 
         // only the Polster back: Polster 19.423,12, Topf stays 2.257,00
         await openVerteilen(page, tap);
@@ -183,22 +188,24 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'verteilen-sheet');
         const undone = await look();
         expect(undone.polster).toBe(1942312);
-        expect(undone.topf).toBe(225700);
+        expect(undone.topf).toBe(ALL);
 
         // ── V/W: „Dein Polster“ – no Verteilen block; the order; „Korrigieren“ opens the Stand
         await tap(page.getByTestId('polster-card-open'));
         await sheetOpen(page, 'polster-sheet');
         const sheet = page.getByTestId('bottom-sheet');
         await expect(page.getByTestId('verteilen')).toHaveCount(0);
-        await expect(sheet.getByText(/Überschuss/)).toHaveCount(0);
+        // aufraeumen-3 (Board 21): the rule line names the Überschuss; no way to distribute it here
+        await expect(sheet.getByRole('button', { name: /Überschuss|Verteilen/ })).toHaveCount(0);
         const y = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
-        const ids = ['polster-goal-card', 'polster-moves', 'polster-pays', 'polster-fold', 'polster-history'];
+        // aufraeumen-3 (Board 21): „Reicht für …“ sits in the goal card
+        const ids = ['polster-goal-card', 'polster-pays', 'polster-moves', 'polster-fold', 'polster-history'];
         const ys = [];
         for (const id of ids) ys.push(await y(id));
         expect(ys).toEqual([...ys].sort((a, b) => a - b));
-        await expect(page.getByTestId('polster-fold-summary')).toHaveText(/^€\s20\.000 · Alles in den Polster$/);
+        await expect(page.getByTestId('polster-fold-summary')).toHaveText('Überschuss geht ganz in den Polster.');
         const correct = page.getByTestId('polster-correct');
-        await expect(correct).toHaveText('Korrigieren');
+        await expect(correct).toHaveText('Stand korrigieren');
         await expect(correct).toHaveAttribute('aria-expanded', 'false');
         await expect(page.getByTestId('polster-balance-input')).toHaveCount(0);
         await tap(correct);
@@ -268,7 +275,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'verteilen-sheet');
         await expect(chip).toHaveAttribute('data-kind', 'done');
         await expect(chip).toHaveText(/Verteilt/);
-        expect(await look()).toEqual({ left: 233700, topf: 225700, polster: 2000000 });
+        expect(await look()).toEqual({ left: 233700, topf: ALL, polster: 2000000 });
         await openVerteilen(page, tap);
         for (const k of ['reserve', 'cushion', 'invested']) await expect(row(k)).toHaveAttribute('data-booked', '');
         await closeSheet(page, 'verteilen-sheet');

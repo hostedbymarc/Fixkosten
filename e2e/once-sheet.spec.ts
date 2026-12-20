@@ -8,8 +8,8 @@ import { importLive, OKT_TODAY } from './live';
 // Sheet „Einmalige Zahlung“: the subtitle says what calc does with the payment, the fields sit on one
 // spacing scale without an empty gap under „Betrag“.
 
-const SUB_SAVINGS = 'für Oktober 2026 · zählt zum Vermögensaufbau';
-const SUB_EXPENSE = 'für Oktober 2026 · zählt zu den Fixkosten dieses Monats';
+const SUB_SAVINGS = 'für Oktober 2026, zählt zum Vermögensaufbau';
+const SUB_EXPENSE = 'für Oktober 2026, zählt zu den Fixkosten dieses Monats';
 
 async function openSheet(page: Page) {
   await page.getByTestId('add-once').click();
@@ -36,7 +36,7 @@ test.describe('Sheet „Einmalige Zahlung“', () => {
     await sheet.getByLabel('Kategorie').selectOption({ label: 'Investieren (Vermögensaufbau)' });
     await expect(sheet.getByText(SUB_SAVINGS, { exact: true })).toBeVisible();
     await sheet.getByLabel('Fällig am').fill('2026-11-03');
-    await expect(sheet.getByText('für November 2026 · zählt zum Vermögensaufbau', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('für November 2026, zählt zum Vermögensaufbau', { exact: true })).toBeVisible();
   });
 
   test('Untertitel stimmt mit calc: Investieren → Vermögensaufbau, Sonstiges → Fixkosten des Monats', async ({ page }) => {

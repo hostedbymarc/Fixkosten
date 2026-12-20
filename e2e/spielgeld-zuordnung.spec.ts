@@ -35,7 +35,7 @@ async function rowUnplanned(page: Page, id: string, category: string) {
   const row = page.locator(`[data-position="${id}"]`).first();
   if (!(await row.getByTestId('toggle-paid').isVisible())) await tap(page.getByRole('region', { name: category }).getByRole('button', { name: new RegExp(`^${category}`) }).first());
   await expect(row).toHaveAttribute('data-unplanned', 'true');
-  await expect(row.getByTestId('unplanned-chip')).toHaveText('nicht eingeplant');
+  await expect(row.locator('[data-testid=position-note][data-unplanned]')).toContainText('nicht eingeplant');
 }
 
 /** everything that shows the assignment: chip, dialogs, month rows, the hero without it (October and November) */

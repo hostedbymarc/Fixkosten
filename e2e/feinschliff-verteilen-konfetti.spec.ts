@@ -98,7 +98,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('verteilen-reserve-changed')).toHaveCount(0);
         await input.fill('500');
         await expect(row('reserve')).toHaveAttribute('data-cents', '50000');
-        await expect(page.getByTestId('verteilen-reserve-changed')).toHaveText('geändert · zurücksetzen');
+        await expect(page.getByTestId('verteilen-reserve-changed')).toHaveText('geändert, zurücksetzen');
         await expect(page.getByTestId('verteilen-cushion-changed')).toHaveCount(0);
         // typing ticks the row: the bar shows its share, Investiert is the rest of the proposal
         await expect(row('reserve')).toHaveAttribute('data-checked', '');

@@ -81,7 +81,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // „Oktober-Gehalt“ paid on 25 October; the next one is the line under the card
         await expect(page.getByTestId('dein-monat-salary-title')).toHaveText('Oktober-Gehalt');
         await expect(page.getByTestId('dein-monat-salary-when')).toHaveText('ausgezahlt am 25. Oktober');
-        await expect(page.getByTestId('next-salary-text')).toHaveText('November-Gehalt · kommt am 25.11.');
+        await expect(page.getByTestId('next-salary-text')).toHaveText('November-Gehalt, kommt am 25.11.');
         await expect(card).not.toContainText('geschätzt');
 
         // folded by default: salary, „Frei für dich“; ① ② ③ hidden; no pill (spielgeld-pille-rechenfehler)
@@ -128,7 +128,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await toMonth(page, 'Dezember');
         await expect(page.getByTestId('dein-monat-salary-title')).toHaveText('November-Gehalt');
         // gehalt-zum-planen: December has no entry – the planned salary
-        await expect(page.getByTestId('dein-monat-salary-when')).toHaveText(/^geplant · kommt am 25\.11\.$/);
+        await expect(page.getByTestId('dein-monat-salary-when')).toHaveText(/^geplant, kommt am 25\.11\.$/);
         await shot(page, `${tag}-dezember`);
 
         // the next salary is its own entry: the card in November keeps the Oktober-Gehalt
@@ -140,7 +140,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('plan-sheet')).toBeVisible();
         await expect(page.getByTestId('bottom-sheet').last()).not.toHaveAttribute('data-animating', '');
         await expect(page.getByTestId('plan-spielgeld')).toHaveCount(0);
-        await expect(page.getByTestId('plan-card-set')).toContainText('Zur Seite legen');
+        await expect(page.getByTestId('plan-card-set')).toContainText('zur Seite legen');
         await openPlanHow(page);
         await expect(page.getByTestId('plan-mode-title')).toHaveCount(0);
         await expect(page.getByTestId('plan-mode-even')).toBeVisible();

@@ -169,9 +169,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(amounts).toHaveAttribute('data-kind', 'open');
         expect(norm(await donut.getByTestId('hero-donut-paid').textContent())).toBe('€ 12.345,67');
         await expect(donut.getByTestId('hero-donut-paid-label')).toHaveText(/^bezahlt$/i);
-        await expect(donut.getByTestId('hero-donut-paid-label')).toHaveCSS('text-transform', 'uppercase');
+        await expect(donut.getByTestId('hero-donut-paid-label')).toHaveCSS('text-transform', 'none'); // aufraeumen-3 (R1): no capitals
         const open = norm(await donut.getByTestId('hero-donut-open').textContent());
-        expect(open).toMatch(/^€ \d{1,3}(\.\d{3})*,\d{2}$/);
+        expect(open).toMatch(/^€ \d{1,3}(\.\d{3})*(,\d{2})?$/);
         await expect(donut.getByTestId('hero-donut-open-label')).toHaveText(/^noch offen$/i);
         expect(norm(await toggle.getAttribute('aria-label'))).toBe(`€ 12.345,67 bezahlt, ${open} noch offen. Tippen zeigt den Anteil.`);
         // the longest amount: inside the inner ring, maybe a step smaller, never wrapped

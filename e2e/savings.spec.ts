@@ -65,7 +65,7 @@ test.describe('Sparquote-Karte', () => {
     const card = page.getByTestId('savings');
     await expect(card.getByRole('heading', { level: 2 })).toHaveText('Sparquote');
     await expect(page.getByTestId('savings-headline-label')).toHaveText('Oktober 2026');
-    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 % · € 1.860'));
+    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 %, € 1.860'));
     await expect(page.getByTestId('savings-headline-sub')).toHaveText(eur('Ø 42,8 % der letzten 3 Monate'));
     await expect(page.getByTestId('savings-saved')).toHaveText(eur('€ 1.860 aus dem Netto gespart'));
     await expect(page.getByTestId('savings-net')).toHaveText(eur('Netto € 4.788'));
@@ -87,7 +87,7 @@ test.describe('Sparquote-Karte', () => {
     await importSavings(page);
     await openAnalyse(page);
     const toggle = page.getByTestId('savings-parts-toggle');
-    await expect(toggle).toHaveText(eur('Zusammensetzung · € 1.860'));
+    await expect(toggle).toHaveText(eur('Zusammensetzung: € 1.860'));
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('savings-parts')).toHaveCount(0);
 
@@ -163,25 +163,25 @@ test.describe('Sparquote-Karte', () => {
 
     if (isTouchProject()) {
       await col('2026-09').tap();
-      await expect(tip).toHaveText(eur('Sep 2026 · 38,8 % · € 1.860 von € 4.788'));
+      await expect(tip).toHaveText(eur('Sep 2026: 38,8 %, € 1.860 von € 4.788'));
       await col('2026-07').tap();
-      await expect(tip).toHaveText(eur('Jul 2026 · 50,8 % · € 2.360 von € 4.650'));
+      await expect(tip).toHaveText(eur('Jul 2026: 50,8 %, € 2.360 von € 4.650'));
       await page.waitForTimeout(400); // stays open without hover
       await expect(tip).toBeVisible();
       await page.getByTestId('savings-headline-label').tap();
       await expect(tip).toHaveCount(0);
     } else {
       await col('2026-07').hover();
-      await expect(tip).toHaveText(eur('Jul 2026 · 50,8 % · € 2.360 von € 4.650'));
+      await expect(tip).toHaveText(eur('Jul 2026: 50,8 %, € 2.360 von € 4.650'));
       await page.getByTestId('savings-headline-label').hover();
       await expect(tip).toHaveCount(0);
       // keyboard: Tab to the first month
       await page.getByTestId('savings-parts-toggle').focus();
       await page.keyboard.press('Tab');
       await expect(col('2026-07')).toBeFocused();
-      await expect(tip).toHaveText(eur('Jul 2026 · 50,8 % · € 2.360 von € 4.650'));
+      await expect(tip).toHaveText(eur('Jul 2026: 50,8 %, € 2.360 von € 4.650'));
       await page.keyboard.press('Tab');
-      await expect(tip).toHaveText(eur('Sep 2026 · 38,8 % · € 1.860 von € 4.788'));
+      await expect(tip).toHaveText(eur('Sep 2026: 38,8 %, € 1.860 von € 4.788'));
     }
     // inside the card, never wider than the chart
     await col('2026-10')[isTouchProject() ? 'tap' : 'hover']();
@@ -202,7 +202,7 @@ test.describe('Sparquote-Karte', () => {
     await importSavings(page, 'fallback');
     await openAnalyse(page);
     await expect(page.getByTestId('savings-headline-label')).toHaveText('September 2026');
-    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 % · € 1.860'));
+    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 %, € 1.860'));
   });
 
   test('Leerzustand: Link „Netto eintragen“ öffnet den Monatsabschluss, danach erscheint die Karte', async ({ page }) => {
@@ -216,7 +216,7 @@ test.describe('Sparquote-Karte', () => {
     await sheet.getByTestId('close-salary').fill('4.788');
     await sheet.getByRole('button', { name: 'Speichern' }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 % · € 1.860'));
+    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 %, € 1.860'));
   });
 });
 

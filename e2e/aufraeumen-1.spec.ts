@@ -88,8 +88,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const sheet = page.getByTestId('plan-sheet');
         if (!BEFORE) {
           // texte-naechster-monat: M = latest due month in „Wofür?“ – with „Gleichmäßig“ the last payment of the plan (Dezember 2027)
-          await expect(page.getByTestId('plan-set-state')).toHaveText(/^Wegen Dezember\. Danach ca\. €\s[\d.]+\.$/);
-          await expect(page.getByTestId('plan-have-split')).toHaveText(/^\d+ % da · \d+ % \S+ · \d+ % \S+$/);
+          // aufraeumen-3 (Board 20): „Deckt alles, was im {M} fällig ist.“; a legend instead of the % line
+          await expect(page.getByTestId('plan-set-state')).toHaveText('Deckt alles, was im Dezember fällig ist.');
+          await expect(page.getByTestId('plan-legend')).toBeVisible();
           await expect(page.getByTestId('plan-have-legend')).toHaveCount(0);
           await expect(page.getByTestId('plan-have-since')).toHaveCount(0);
           await expect(page.getByTestId('plan-spielgeld')).toHaveCount(0);
@@ -97,7 +98,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           await expect(sheet).not.toContainText('Dein Spielgeld');
           await expect(sheet).not.toContainText('Wie zahlst du große Zahlungen');
           await expect(sheet).not.toContainText('Wie wird angespart');
-          await expect(page.getByTestId('plan-card-left')).toContainText('Nach Fixkosten, Rücklage, Vermögensaufbau und Spielgeld.');
+          // aufraeumen-3: „Übrig nach allem“ is gone, „Überschuss der nächsten Monate“ is always open
+          await expect(page.getByTestId('plan-card-left')).toContainText('Überschuss der nächsten Monate');
           const how = page.getByTestId('plan-how-toggle');
           await expect(how).toHaveText(/^Ansparen\s*Gleichmäßig ›$/);
           await expect(how).toHaveAttribute('aria-expanded', 'false');

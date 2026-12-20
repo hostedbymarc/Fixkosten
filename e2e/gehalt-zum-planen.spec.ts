@@ -107,7 +107,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await toMonth(page, 'Dezember', tap);
         const before = await salary(page);
         expect(before.planned).toBe(true);
-        expect(before.when).toBe('geplant · kommt am 25.11.');
+        expect(before.when).toBe('geplant, kommt am 25.11.');
         await expect(page.getByTestId('dein-monat-plan-salary-hint')).toHaveCount(0);
 
         // the hint: only in the active month, while nothing is set; it opens the settings at „Gehalt zum Planen“
@@ -126,7 +126,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // December at once: € 3.000 planned
         await toMonth(page, 'Dezember', tap);
-        await expect.poll(() => salary(page)).toEqual({ text: '€ 3.000,00', planned: true, when: 'geplant · kommt am 25.11.' });
+        await expect.poll(() => salary(page)).toEqual({ text: '€ 3.000', planned: true, when: 'geplant, kommt am 25.11.' });
         const card = page.getByTestId('dein-monat');
         await card.scrollIntoViewIfNeeded();
         await animationsDone(page, 'dein-monat');
@@ -136,15 +136,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // „Dein Plan“ ③ „Nächste Monate“ (plan-drei-antworten): the planned months marked „geplant“
         await openPlan(page, tap);
         const planned = page.locator('[data-testid=plan-left-row][data-planned]').first().getByTestId('plan-left-row-salary');
-        await expect(planned).toHaveText(/^Gehalt €\s3\.000,00 · geplant$/);
+        await expect(planned).toHaveText(/^Gehalt €\s3\.000, geplant$/);
         await closePlan(page);
 
         // another value: December and „Dein Plan“ follow at once
         await setPlanSalary(page, '3500');
         await toMonth(page, 'Dezember', tap);
-        await expect.poll(async () => (await salary(page)).text).toBe('€ 3.500,00');
+        await expect.poll(async () => (await salary(page)).text).toBe('€ 3.500');
         await openPlan(page, tap);
-        await expect(planned).toHaveText(/^Gehalt €\s3\.500,00 · geplant$/);
+        await expect(planned).toHaveText(/^Gehalt €\s3\.500, geplant$/);
         await closePlan(page);
 
         // December: enter a salary – not planned any more; „Gehalt entfernen“ brings the planned one back
@@ -153,12 +153,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat-salary-remove')).toHaveCount(0); // no entry yet
         await input.fill('4200');
         await input.press('Enter');
-        await expect.poll(() => salary(page)).toEqual({ text: '€ 4.200,00', planned: false, when: 'kommt am 25. November' });
+        await expect.poll(() => salary(page)).toEqual({ text: '€ 4.200', planned: false, when: 'kommt am 25. November' });
         await editSalary(page, tap);
         const remove = page.getByTestId('dein-monat-salary-remove');
         await expect(remove).toHaveText('Gehalt entfernen');
         await tap(remove);
-        await expect.poll(() => salary(page)).toEqual({ text: '€ 3.500,00', planned: true, when: 'geplant · kommt am 25.11.' });
+        await expect.poll(() => salary(page)).toEqual({ text: '€ 3.500', planned: true, when: 'geplant, kommt am 25.11.' });
 
         // the same with an empty field, confirmed
         input = await editSalary(page, tap);
@@ -168,13 +168,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         input = await editSalary(page, tap);
         await input.fill('');
         await input.press('Enter');
-        await expect.poll(() => salary(page)).toEqual({ text: '€ 3.500,00', planned: true, when: 'geplant · kommt am 25.11.' });
+        await expect.poll(() => salary(page)).toEqual({ text: '€ 3.500', planned: true, when: 'geplant, kommt am 25.11.' });
 
         // € 0 is an entry
         input = await editSalary(page, tap);
         await input.fill('0');
         await input.press('Enter');
-        await expect.poll(() => salary(page)).toEqual({ text: '€ 0,00', planned: false, when: 'kommt am 25. November' });
+        await expect.poll(() => salary(page)).toEqual({ text: '€ 0', planned: false, when: 'kommt am 25. November' });
         await editSalary(page, tap);
         await tap(page.getByTestId('dein-monat-salary-remove'));
         await expect.poll(async () => (await salary(page)).planned).toBe(true);
@@ -191,7 +191,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(short.first()).toBeVisible();
         expect(Number(await short.first().getAttribute('data-cents'))).toBeLessThan(0);
         await expect(short.first().getByTestId('plan-left-row-cushion')).toHaveText('aus dem Polster');
-        await expect(short.first()).toContainText(/Gehalt €\s1\.000,00 · geplant/);
+        await expect(short.first()).toContainText(/Gehalt €\s1\.000, geplant/);
         await left.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${DIR}/${tag}-plan-fehlt.jpg`, type: 'jpeg', quality: 78 });
         await closePlan(page);
@@ -240,13 +240,13 @@ test.describe('Gehalt zum Planen · Sicherung', () => {
     await toMonth(page, 'Dezember', tap);
     const last = await salary(page);
     expect(last.planned).toBe(true);
-    expect(last.text).not.toBe('€ 3.200,00');
+    expect(last.text).not.toBe('€ 3.200');
 
     // with the field: € 3.200 again
     await importFile(page, file);
     await expect.poll(async () => digits(await page.getByTestId('plan-salary').inputValue())).toBe('3200');
     await toTab(page, 'monat');
     await toMonth(page, 'Dezember', tap);
-    await expect.poll(async () => (await salary(page)).text).toBe('€ 3.200,00');
+    await expect.poll(async () => (await salary(page)).text).toBe('€ 3.200');
   });
 });

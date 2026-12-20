@@ -104,7 +104,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (month === 'Dezember') {
             // € 150 of € 100: no subline under ④ (komplett-ansparen); hero-donut: the line under the Überschuss stays
             await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
-            await expect(page.getByTestId('dein-monat-over')).toHaveText(/^Spielgeld €\s50,00 drüber$/);
+            await expect(page.getByTestId('dein-monat-over')).toHaveText(/^Spielgeld €\s50 drüber$/);
             await expect(page.getByTestId('dein-monat-over')).toHaveClass(/hero-warn/);
             const [before, over] = await Promise.all([page.getByTestId('dein-monat-free-value').boundingBox(), page.getByTestId('dein-monat-over').boundingBox()]);
             expect(over!.y).toBeGreaterThanOrEqual(before!.y + before!.height - 1);

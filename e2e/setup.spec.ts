@@ -113,7 +113,7 @@ test('existing v1 database: no dialog, upgraded to v4, ticks and notes kept', as
     await expect(immos.locator(`[data-position="${id}"]`)).toHaveAttribute('data-paid', 'true');
   }
   await expect(row(page, 'pos-strom')).toContainText('Nachzahlung');
-  await expect(row(page, 'pos-strom')).toContainText(eur('+€ 7,40'));
+  await expect(row(page, 'pos-strom')).toContainText(eur('statt € 64 geplant'));
   await expect(page.getByText('variabel', { exact: true })).toHaveCount(0);
 
   const version = await page.evaluate(

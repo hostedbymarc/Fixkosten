@@ -25,8 +25,6 @@ const VIEWPORTS = {
   'desktop-1440': { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
 } as const;
 
-const plain = (s: string | null) => (s ?? '').replace(/[  ]/g, ' ').trim();
-const textOf = async (l: Locator) => plain(await l.textContent());
 const cents = (text: string) => {
   const negative = /−|-/.test(text);
   const v = Math.round(Number(text.replace(/[^\d,]/g, '').replace(',', '.')) * 100);
@@ -91,12 +89,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 20.000');
         await enter(page.getByTestId('polster-balance-input'), '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
-        await expect(page.getByTestId('polster-progress')).toHaveText('70 % · fehlt € 6.000');
-        await expect(page.getByTestId('polster-next')).toHaveText('Nächstes Etappenziel 75 %');
+        await expect(page.getByTestId('polster-progress')).toHaveText('€ 6.000 bis zum Ziel');
+        // aufraeumen-3 (Board 21): no „Nächstes Etappenziel“ line; the bar marks it
         await expect(page.getByTestId('polster-bar')).toHaveAttribute('data-next', '75');
         // aufraeumen-2, J: no hint box „Noch € X bis …“ – „{p} % · fehlt € X“ stays
         await expect(page.getByTestId('polster-nudge')).toHaveCount(0);
-        const months = await textOf(page.getByTestId('polster-pays-fixed-n'));
+        // aufraeumen-3 (Board 21): one sentence „Reicht für {n} Monate Fixkosten.“; n as on the card
+        const months = Number(await page.getByTestId('polster-pays-sentence').getAttribute('data-months')).toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         expect(months).toMatch(/^\d+,\d$/);
         await shot(page, `${tag}-1-polster`, page.getByTestId('bottom-sheet'));
         await closeSheet(page, 'polster-sheet');
@@ -104,7 +103,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // Screen 5: the card shows the same
         await expect(page.getByTestId('polster-card-balance')).toHaveText('€ 14.000');
         await expect(page.getByTestId('polster-card-goal')).toHaveText('von € 20.000');
-        await expect(page.getByTestId('polster-card-progress')).toHaveText('70 % · fehlt € 6.000');
+        await expect(page.getByTestId('polster-card-progress')).toHaveText('70 %, es fehlen € 6.000');
         await expect(page.getByTestId('polster-card-months')).toHaveText(`${months} Monate Fixkosten`);
         await shot(page, `${tag}-5-monat-polster`);
 
@@ -175,13 +174,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('polster-card-balance')).toHaveText('€ 14.000');
         await closeSheet(page, 'verteilen-sheet');
 
-        // goal reached: „Polster voll · Überschuss frei zum Investieren“ (Spielgeld back off)
+        // goal reached (Spielgeld back off)
         await setSpielgeldSetting(page, '');
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await openPolsterFold(page);
         await enter(page.getByTestId('polster-balance-input'), '20000');
-        await expect(page.getByTestId('polster-reached')).toHaveText('Polster-Ziel erreicht');
+        // aufraeumen-3 (Board 21): the head of the card says it
+        await expect(page.getByTestId('polster-progress')).toHaveText('Ziel erreicht');
+        await expect(page.getByTestId('polster-goal-card')).toHaveAttribute('data-reached', 'true');
         // verteilen-sheet, V: no Überschuss block in „Dein Polster“
         await expect(page.getByTestId('verteilen')).toHaveCount(0);
         await closeSheet(page, 'polster-sheet');

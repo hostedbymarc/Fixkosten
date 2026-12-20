@@ -40,8 +40,11 @@ async function look(page: Page) {
   const left = cents((await card.getByTestId('dein-monat-free-value').textContent())!);
   await page.getByTestId('next-salary').click();
   await expect(page.getByTestId('plan-sheet')).toBeVisible();
-  const have = Number(await page.getByTestId('plan-have-amount').getAttribute('data-cents'));
-  const needed = Number(await page.getByTestId('plan-have-needed').getAttribute('data-cents'));
+  // aufraeumen-3 (Board 20): when the pot covers everything only „Bis {Monat} alles da“, no legend, no amount
+  await expect(page.locator('[data-testid=plan-legend], [data-testid=plan-have-state][data-state=all]').first()).toBeVisible();
+  const all = (await page.locator('[data-testid=plan-have-state][data-state=all]').count()) > 0;
+  const have = all ? 'alles da' : Number(await page.locator('[data-testid=plan-legend-row][data-key=have]').getAttribute('data-cents'));
+  const needed = all ? 'alles da' : Number(await page.getByTestId('plan-legend').getAttribute('data-needed'));
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('plan-sheet')).toHaveCount(0);
   return { left, have, needed };
@@ -69,7 +72,8 @@ test.describe('Rücklage gekoppelt · desktop-1440', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('verteilen-sheet')).toHaveCount(0);
     const now = await look(page);
-    expect([base.left - now.left, now.have, now.needed]).toEqual([125519, 225700, 225700]);
+    // € 2.257,00 in the pot = € 2.257,00 needed: the sheet says „alles da“
+    expect([base.left - now.left, now.have, now.needed]).toEqual([125519, 'alles da', 'alles da']);
 
     await openVerteilen(page);
     await page.getByTestId('verteilen-reserve-undo').click();

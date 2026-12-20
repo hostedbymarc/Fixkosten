@@ -194,7 +194,7 @@ for (const [vp, { use, tap, hover }] of Object.entries(VIEWPORTS)) {
       await exercise(page, info(page, 'im Ø-Monat'), mode, seen);
       // the hero only without „Fixkosten einplanen“ (alle-monate-gleich): its ⓘ in the next month
       await page.getByRole('button', { name: 'Nächster Monat' }).click();
-      await exercise(page, info(page, 'Abzüge vom Netto'), mode, seen);
+      await exercise(page, info(page, 'Abzüge vom Gehalt'), mode, seen);
       await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
       await page.getByTestId('konto-invite-enable').click();
       // setup without an own account, nothing set aside (monat-verdichtet: „Dein Monat“, then „Dein Plan“)
@@ -211,7 +211,7 @@ for (const [vp, { use, tap, hover }] of Object.entries(VIEWPORTS)) {
       // --- Monat: no hero and no tile ⓘ in any month, the active one and the next one (alle-monate-gleich)
       await expect(info(page, 'im Ø-Monat')).toHaveCount(0);
       await page.getByRole('button', { name: 'Nächster Monat' }).click();
-      await expect(info(page, 'Abzüge vom Netto')).toHaveCount(0);
+      await expect(info(page, 'Abzüge vom Gehalt')).toHaveCount(0);
       await expect(info(page, 'im Ø-Monat')).toHaveCount(0);
       await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
 

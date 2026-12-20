@@ -46,7 +46,7 @@ test.describe('Monatsnotiz', () => {
 
     // October: note, saved on „Fertig“
     await openNote(page);
-    await expect(page.getByRole('dialog', { name: 'Notiz · Oktober 2026' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Notiz für Oktober 2026' })).toBeVisible();
     await page.getByTestId('note-field').fill('Bonus kommt im November.\nUrlaub Kopenhagen gebucht.\nStrom-Nachzahlung prüfen.\nAuto-Service im Feb.');
     await tap(page.getByRole('button', { name: 'Fertig' }));
     await expect(page.getByTestId('bottom-sheet')).toHaveCount(0);
@@ -164,8 +164,8 @@ test.describe('Erinnerungen ausgeblendet (FEATURE_REMINDERS = false)', () => {
     await expect(page.getByText('Erinnerungen', { exact: false })).toHaveCount(0);
     await expect(page.locator('#reminders-title')).toHaveCount(0);
     await expect(page.getByText('Jahresabrechnung Strom/Gas/Wiener Netze')).toHaveCount(0);
-    // „Kommt bald“ is the first block of the side column now
-    await expect(page.locator('aside > section').first()).toHaveAttribute('aria-labelledby', 'upcoming-title');
+    // „Kommt bald“ is gone since aufraeumen-3: no reminder block either
+    await expect(page.locator('#upcoming-title')).toHaveCount(0);
     await goTo(page, 'einstellungen');
     await expect(page.getByTestId('app-version')).toBeVisible();
     await expect(page.getByText('Erinnerungen', { exact: false })).toHaveCount(0);

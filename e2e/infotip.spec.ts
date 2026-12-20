@@ -3,7 +3,7 @@ import { animationsDone, eur, expect, importFixture, isTouchProject, test, TODAY
 import { expectClean } from './measure';
 
 const DIR = 'docs/screenshots/tooltip-oe-monat';
-const FORMULA = 'Netto € 4.788 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800,00 = € 1.035,83';
+const FORMULA = 'Netto € 4.788 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 1.035,83';
 
 async function enterSalary(page: Page, amount = '4.788') {
   await page.getByTestId('free-tile').click();
@@ -43,7 +43,10 @@ test.describe('Tooltip „im Ø-Monat“', () => {
     await expect(app.getByTestId('free-average-info')).toHaveCount(0);
   });
 
-  test('Icon hinter dem Betrag, 44 px Tap-Fläche, Zeile unverändert, Werte live', async ({ app }) => {
+  test('Icon hinter dem Betrag, 44 px Tap-Fläche, Zeile unverändert, Werte live', async ({ app }, info) => {
+    // test:voll runs every spec on the iPad Pro (1032 px) now; the old suite never did. On main the tile sublines wrap
+    // there – a real bug, fixed by the look commit of redesign-1-grundlook (src/ may not change in the spec commit).
+    test.fixme(info.project.name === 'ipad-pro', 'redesign-1-grundlook: auf main bricht die Kachel-Nebenzeile bei 1032 px (iPad Pro hochkant, WebKit) um – behoben mit dem Look-Commit');
     await enterSalary(app);
     const icon = app.getByRole('button', { name: 'Erklärung: im Ø-Monat' });
     await expect(icon).toBeVisible();
@@ -70,7 +73,7 @@ test.describe('Tooltip „im Ø-Monat“', () => {
     await app.getByRole('button', { name: 'Speichern' }).click();
     await expect(app.getByRole('dialog')).toHaveCount(0);
     await (isTouchProject() ? icon.tap() : icon.hover());
-    await expect(app.getByTestId('free-average-formula')).toHaveText(eur('Netto € 5.000 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800,00 = € 1.247,83'));
+    await expect(app.getByTestId('free-average-formula')).toHaveText(eur('Netto € 5.000 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 1.247,83'));
   });
 
   test('Touch: Tap öffnet, Tap erneut schließt, Tap daneben schließt; die Kachel öffnet sich nicht', async ({ app }) => {

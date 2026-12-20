@@ -135,7 +135,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           Oktober: ['September-Gehalt', 'ausgezahlt am 25. September', 'past'],
           November: ['Oktober-Gehalt', 'ausgezahlt am 25. Oktober', 'active'],
           // gehalt-zum-planen: no entry for December → the planned salary, „geplant · kommt am …“
-          Dezember: ['November-Gehalt', 'geplant · kommt am 25.11.', 'future'],
+          Dezember: ['November-Gehalt', 'geplant, kommt am 25.11.', 'future'],
         } as const;
         for (const month of ['Oktober', 'November', 'Dezember'] as const) {
           await toMonth(page, month, tap);
@@ -151,7 +151,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (kind === 'active') {
             // one line, down to the iPhone SE
             const line = page.getByTestId('next-salary');
-            expect(plain(await page.getByTestId('next-salary-text').textContent())).toBe('November-Gehalt · kommt am 25.11.');
+            expect(plain(await page.getByTestId('next-salary-text').textContent())).toBe('November-Gehalt, kommt am 25.11.');
             const [scroll, client] = await line.evaluate((e) => [e.scrollWidth, e.clientWidth]);
             expect(scroll).toBeLessThanOrEqual(client);
             const text = (await page.getByTestId('next-salary-text').boundingBox())!;

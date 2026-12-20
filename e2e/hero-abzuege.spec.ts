@@ -29,13 +29,13 @@ test.describe('Hero: Abzüge vom Netto', () => {
     // unchanged: only Fixkosten
     await expect(page.getByTestId('hero-paid')).toHaveText(eur('€ 450'));
     await expect(page.getByTestId('hero-planned')).toHaveText(eur('€ 5.649'));
-    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen · € 5.199'));
+    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen, € 5.199'));
     await expect(page.getByRole('img', { name: '8 Prozent abgebucht' })).toBeVisible();
     // Netto − Abzüge = Frei verfügbar
     await expect(page.getByTestId('salary-value')).toHaveText(eur('€ 7.819'));
     await expect(page.getByTestId('free-value')).toHaveText(eur('€ 1.370'));
 
-    const icon = page.getByRole('button', { name: 'Erklärung: Abzüge vom Netto' });
+    const icon = page.getByRole('button', { name: 'Erklärung: Abzüge vom Gehalt' });
     await (isTouchProject() ? icon.tap() : icon.hover());
     await expect(page.getByTestId('hero-deductions-formula')).toHaveText(eur('Netto € 7.819 − Abzüge € 6.449 = Frei verfügbar € 1.370'));
     const tip = await box(page, 'hero-deductions-info-popover');
@@ -49,7 +49,7 @@ test.describe('Hero: Abzüge vom Netto', () => {
     });
     await expect(page.getByTestId('hero-deductions-value')).toHaveText(eur('€ 6.449'));
     await expect(page.getByTestId('free-value')).not.toHaveText(eur('€ 1.370'));
-    const icon = page.getByRole('button', { name: 'Erklärung: Abzüge vom Netto' });
+    const icon = page.getByRole('button', { name: 'Erklärung: Abzüge vom Gehalt' });
     await (isTouchProject() ? icon.tap() : icon.hover());
     await expect(page.getByTestId('hero-deductions-formula')).toHaveText(eur('€ 5.649 Fixkosten + € 800 Vermögensaufbau = € 6.449'));
   });
@@ -96,7 +96,8 @@ test.describe('Analyse: Jahresvorschau, Plan vs. Ist, Geplante Änderungen', () 
     expect(period.y).toBeGreaterThanOrEqual(title!.y + title!.height - 1);
   });
 
-  test('Plan vs. Ist: Plan und Ist einer Zeile in derselben Genauigkeit', async ({ page }) => {
+  // aufraeumen-3 (R3): no „,00“ any more, real cents stay – plan and Ist of a row no longer share one precision
+  test('Plan vs. Ist: echte Cent bleiben, ganze Euro ohne „,00“', async ({ page }) => {
     // Lebensmittel with cents: Ist € …,50 against a whole-euro plan
     await importNovember(page, (b) => {
       b.data.payments.find((p) => p.id === 'pay-lebensmittel-nov')!.actualAmount = 449.5;
@@ -108,11 +109,8 @@ test.describe('Analyse: Jahresvorschau, Plan vs. Ist, Geplante Änderungen', () 
       .locator('tbody tr')
       .evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent!.replace(/ /g, ' '))));
     expect(rows.length).toBeGreaterThan(0);
-    for (const [, plan, ist] of rows) {
-      const cents = [plan, ist].map((v) => /,\d\d$/.test(v!));
-      expect(cents[0], `${plan} | ${ist}`).toBe(cents[1]);
-    }
-    expect(rows.some(([, plan, ist]) => /,\d\d$/.test(plan!) && /,50$/.test(ist!))).toBe(true);
+    for (const [, plan, ist] of rows) for (const v of [plan, ist]) expect(v, `${plan} | ${ist}`).not.toMatch(/,00$/);
+    expect(rows.some(([, , ist]) => /,50$/.test(ist!))).toBe(true);
   });
 
   test('Überschrift „Geplante Änderungen“', async ({ page }) => {

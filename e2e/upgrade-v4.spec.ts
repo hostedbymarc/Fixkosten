@@ -98,13 +98,14 @@ test('live upgrade aad3d27 (v3) → current (v4) in the same browser profile', a
   await expandAll(page); // fully paid categories open collapsed
   await expect(row(page, 'pos-strom')).toContainText('Abschlag erhöht');
   await expect(shown(page.getByText('Ø pro Monat')).locator('..')).toContainText(eur('€ 2.952,17'));
-  await expect(row(page, 'pos-handy').getByTestId('next-change')).toHaveText(eur('ab 01.11.2026 · € 8'));
+  // aufraeumen-3 (Board 19): the planned change sits in the one note line
+  await expect(row(page, 'pos-handy').getByTestId('position-note')).toContainText(eur('ab November € 8'));
 
   // the migrated change appears in the new timeline and as a planned optimisation
   await goTo(page, 'positionen');
   await page.getByRole('button', { name: 'Handy – Details' }).click();
   await expect(page.getByTestId('history-entry').first()).toContainText('ab 01.11.2026');
-  await expect(page.getByTestId('history-entry').first()).toContainText(eur('−€ 2 / Monat · −€ 24 / Jahr'));
+  await expect(page.getByTestId('history-entry').first()).toContainText(eur('−€ 2 / Monat, −€ 24 / Jahr'));
   await page.keyboard.press('Escape');
   await openAnalyse(page);
   await expect(page.getByTestId('optimizations-planned')).toContainText('Handy'); // one change: listed without the „Geplant“ label

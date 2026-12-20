@@ -83,10 +83,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (UPDATE) written[key] = now;
           else {
             for (const id of GONE) expect(now[id], `${key} · ${id}`).toBeNull();
-            expect(now['dein-monat'], `${key} · dein-monat`).toBeTruthy();
+            expect(now['dein-monat'], `${key}, dein-monat`).toBeTruthy();
             for (const id of KEPT) {
               expect(now[id], `${key} · ${id}`).toBeTruthy();
-              expect({ x: now[id]!.x, width: now[id]!.width }, `${key} · ${id}`).toEqual({ x: active[id]!.x, width: active[id]!.width });
+              expect({ x: now[id]!.x, width: now[id]!.width }, `${key}, ${id}`).toEqual({ x: active[id]!.x, width: active[id]!.width });
             }
           }
           await page.getByRole('button', { name: /Zum aktiven Monat/ }).click();

@@ -79,7 +79,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // the salary at the start of November (25 October), the next one under the card
         await expect(page.getByTestId('dein-monat-salary-title')).toHaveText('Oktober-Gehalt');
         expect(plain(await page.getByTestId('dein-monat-salary-when').textContent())).toBe('ausgezahlt am 25. Oktober');
-        expect(plain(await page.getByTestId('next-salary-text').textContent())).toBe('November-Gehalt · kommt am 25.11.');
+        expect(plain(await page.getByTestId('next-salary-text').textContent())).toBe('November-Gehalt, kommt am 25.11.');
         await expect(page.getByTestId('next-salary')).toContainText('Plan ansehen');
 
         // a Spielgeld of € 300 through „Plan ansehen“ (spielgeld-pille-rechenfehler: no pill)
@@ -123,12 +123,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('source-field')).toBeVisible();
         await tap(form.getByRole('button', { name: 'Zahlung anlegen' }));
         await expect(page.getByTestId('bottom-sheet')).toHaveCount(0);
-        await expect(page.getByTestId('dein-monat-unplanned-value')).toHaveText(/450,00/);
+        await expect(page.getByTestId('dein-monat-unplanned-value')).toHaveText(/€\s450$/);
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(left - (45000 - spielgeld));
         // komplett-ansparen: no subline under ④
         await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
         // over the limit: one muted line in the warn token under the Überschuss
-        expect(plain(await page.getByTestId('dein-monat-over').textContent())).toBe('Spielgeld € 150,00 drüber');
+        expect(plain(await page.getByTestId('dein-monat-over').textContent())).toBe('Spielgeld € 150 drüber');
         await expect(card).toHaveAttribute('data-state', 'short');
         await expect(page.getByTestId('dein-monat-unplanned-list')).toContainText('Konzert');
         await expectListIsRow(page, 'dein-monat-unplanned');
@@ -161,7 +161,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // the categories: Lebensmittel was debited for less this month
         await expandAll(page);
         const food = page.locator('main > :not([data-tab-hidden])').getByTestId('position-row').filter({ hasText: 'Lebensmittel' });
-        expect(plain(await food.getByTestId('month-deviation').textContent())).toBe('in diesem Monat € 450 statt € 480');
+        // aufraeumen-3 (Board 19): one subline, „statt € {geplant} geplant“
+        expect(plain(await food.getByTestId('position-note').textContent())).toContain('statt € 480 geplant');
         await food.scrollIntoViewIfNeeded();
         await appSettled(page);
         await shot(page, `${tag}-04-abweichung`);

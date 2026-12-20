@@ -67,7 +67,9 @@ test.describe('Rebrand „Erbse“: Name und Icons', () => {
     expect(await mark.evaluate((el) => getComputedStyle(el).filter + getComputedStyle(el).boxShadow)).toBe('nonenone');
   });
 
-  test('glass surfaces fall back to opaque with reduced transparency', async ({ app }) => {
+  test('glass surfaces fall back to opaque with reduced transparency', async ({ app, browserName }) => {
+    // redesign-1-grundlook: test:voll runs every spec in WebKit too; the emulation needs CDP (Chromium only)
+    test.skip(browserName !== 'chromium', 'prefers-reduced-transparency nur per CDP (Chromium)');
     const cdp = await app.context().newCDPSession(app);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
     // Luxe 2: the cards are the glass (the hero is an opaque gradient tile)

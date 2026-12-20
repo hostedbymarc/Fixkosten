@@ -151,7 +151,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
             const value = page.getByTestId('plan-set-amount');
             // Serafe 335 / 12 = 27,916… → 27.92; Rundfunkbeitrag / ORF-Beitrag 120 / 3 = 40
             await expect(value).toHaveAttribute('data-cents', country === 'CH' ? '2792' : '4000');
-            await expect(value).toHaveText(country === 'CH' ? /^CHF\s27\.92$/ : country === 'DE' ? /^40,00\s€$/ : /^€\s40,00$/);
+            await expect(value).toHaveText(country === 'CH' ? /^CHF\s27\.92$/ : country === 'DE' ? /^40\s€$/ : /^€\s40$/);
             await shot(page, vp, scheme, `10-onboarding-fertig-${country}`);
           });
         });

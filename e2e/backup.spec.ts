@@ -77,7 +77,7 @@ test.describe('Sicherung', () => {
     await goTo(app, 'monat');
     await expandAll(app); // now fully paid categories open collapsed
     await expect(row(app, 'pos-depotentgelt')).toHaveAttribute('data-paid', 'true');
-    await expect(row(app, 'pos-strom')).toContainText(eur('+€ 7,40'));
+    await expect(row(app, 'pos-strom')).toContainText(eur('statt € 64 geplant'));
     await expect(app.getByTestId('salary-value')).toHaveText(eur('€ 4.700')); // live-only month close kept
     await expect(app.getByTestId('hero-paid')).toHaveText(eur('€ 3.410,40'));
   });
@@ -123,5 +123,5 @@ test.describe('Sicherung', () => {
 
 test('settings show the build version', async ({ app }) => {
   await goTo(app, 'einstellungen');
-  await expect(app.getByTestId('app-version')).toHaveText(/^Version (dev|[0-9a-f]{7}) · \d{2}\.\d{2}\.\d{4}$/);
+  await expect(app.getByTestId('app-version')).toHaveText(/^Version (dev|[0-9a-f]{7}) vom \d{2}\.\d{2}\.\d{4}$/);
 });
