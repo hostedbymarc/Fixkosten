@@ -90,7 +90,7 @@ export function KontoInvite() {
         <button
           type="button"
           onClick={() => void writeKonto(db, { enabled: true })}
-          className="focus-ring h-11 flex-1 rounded-xl bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-hover md:flex-none"
+          className="focus-ring press btn-primary flex-1 md:flex-none"
           data-testid="konto-invite-enable"
         >
           Aktivieren

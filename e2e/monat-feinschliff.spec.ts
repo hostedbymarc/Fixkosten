@@ -154,74 +154,55 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         }
       });
 
-      test('Konfetti in Oktober, November und Dezember: gleiche Komponente, liegt, einmal live, nie beim Öffnen', async ({ page }) => {
+      test('Konfetti in Oktober, November und Dezember: keine ruhenden Erbsen, einmal live, nie beim Öffnen', async ({ page }) => {
         test.skip(scheme === 'dark' && !['iphone-15', 'desktop-1440'].includes(vp), 'Logik, dunkel nur iPhone 15 und Desktop');
         await start(page);
+        // redesign-1-grundlook, C3: the resting pea row is gone – the card shows ONE status line; the celebration stays
+        const peas = () => page.getByTestId('dein-monat').getByTestId('hero-confetti');
+        const status = () => page.getByTestId('dein-monat-status-text');
 
-        // October is done: the peas lie at the bottom of its card when it is opened – no celebration
+        // October is done: the status with a check, no peas – no celebration when it is opened
         await toMonth(page, 'Oktober');
-        const confetti = () => shown(page).getByTestId('hero-confetti');
-        await expect(confetti()).toHaveCount(1);
-        await expect(confetti()).not.toHaveAttribute('data-falling', '');
-        // set one back to open: the peas are gone; ticked again (the first 100 % here): they fall once
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toHaveCount(1);
+        await expect(status()).toHaveText(/^(Alle \d+ bezahlt|Alles bezahlt)/);
+        await expect(peas()).toHaveCount(0);
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
+        // set one back to open and tick it again: a past month never celebrates live
         if (await shown(page).getByRole('button', { name: 'Alle ausklappen' }).isVisible()) await shown(page).getByRole('button', { name: 'Alle ausklappen' }).click();
         const first = shown(page).locator('[data-testid=position-row][data-status=paid] [data-testid=toggle-paid]').first();
         await first.scrollIntoViewIfNeeded();
         await tap(first);
-        await expect(confetti()).toHaveCount(0);
-        const again = shown(page).locator('[data-testid=position-row][data-status=open] [data-testid=toggle-paid]').first();
-        await tap(again);
-        // feinschliff-verteilen-konfetti: the fall is the overlay over the screen, only in the active month
-        await expect(confetti()).toHaveCount(1);
-        await expect(confetti()).not.toHaveAttribute('data-falling', '');
-        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
-        // once more open and done: lying
-        await tap(shown(page).locator('[data-testid=position-row][data-status=paid] [data-testid=toggle-paid]').first());
-        await expect(confetti()).toHaveCount(0);
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toHaveCount(0);
         await tap(shown(page).locator('[data-testid=position-row][data-status=open] [data-testid=toggle-paid]').first());
-        await expect(confetti()).toHaveCount(1);
-        await expect(confetti()).not.toHaveAttribute('data-falling', '');
-        await page.reload();
-        await appSettled(page);
-        await toMonth(page, 'Oktober');
-        await expect(confetti()).not.toHaveAttribute('data-falling', '');
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toHaveCount(1);
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
+        await expect(peas()).toHaveCount(0);
 
-        // November (active): the bills row, the same component; the last tick celebrates once
+        // November (active): the last tick celebrates once over the screen; then only the status line
         await toMonth(page, 'November');
-        await expect(confetti()).toHaveCount(0);
         await tickAll(page);
-        // monat-feinschliff-2: in the green card, no white extra card
         await expect(page.getByTestId('bills-row')).toHaveCount(0);
         await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
-        await expect(page.getByTestId('dein-monat').getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
-        await expect(page.getByTestId('dein-monat-bills-title')).toHaveText('November erledigt');
+        await expect(status()).toHaveText(/^(Alle \d+ bezahlt|Alles bezahlt)/);
         await page.waitForTimeout(3500);
         await page.evaluate(() => window.scrollTo(0, 0));
         await shot(page, `${tag}-november-erledigt-zu`);
+        await expect(peas()).toHaveCount(0);
         await tap(page.getByTestId('dein-monat-split-toggle'));
         await page.evaluate(() => window.scrollTo(0, 0));
         await shot(page, `${tag}-november-erledigt-auf`);
         await tap(page.getByTestId('dein-monat-split-toggle'));
         await page.reload();
         await appSettled(page);
-        await expect(page.getByTestId('dein-monat').getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
+        await expect(peas()).toHaveCount(0);
 
-        // December (future, alle-monate-gleich): the same card; done → the peas only lie, no live celebration
+        // December (future, alle-monate-gleich): the same card; done → no live celebration
         await toMonth(page, 'Dezember');
         await tickAll(page);
-        await expect(confetti()).toHaveCount(1);
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toHaveCount(1);
         await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
-        await expect(confetti()).not.toHaveAttribute('data-falling', '');
-        await page.reload();
-        await appSettled(page);
-        await toMonth(page, 'Dezember');
-        await expect(confetti()).toHaveCount(1);
-        await expect(confetti()).not.toHaveAttribute('data-falling', '');
-        // never over text: the peas lie in the strip below the last line of the card
-        const card = shown(page).getByTestId('dein-monat');
-        const lastText = await card.getByTestId('dein-monat-bills-title').boundingBox();
-        const peas = await confetti().locator('span').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
-        expect(Math.min(...peas)).toBeGreaterThanOrEqual(lastText!.y + lastText!.height - 1);
+        await expect(peas()).toHaveCount(0);
       });
     });
   }

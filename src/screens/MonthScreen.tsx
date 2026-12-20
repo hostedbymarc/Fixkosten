@@ -348,8 +348,10 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
                 ]),
               )}
             >
-            {/* without „Fixkosten einplanen“ only (with it every month shows „Dein Monat“): the four tiles */}
-            <GlassGroup className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+            {/* without „Fixkosten einplanen“ only (with it every month shows „Dein Monat“): the four tiles. Beside the
+                sidebar (lg up to xl, e.g. iPad Pro portrait 1032 px) four in a row leave ~130 px per tile and the
+                sublines wrap or are cut – 2 × 2 there (redesign-1-grundlook) */}
+            <GlassGroup className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 lg:grid-cols-2 xl:grid-cols-4">
               <SalaryTile
                 ref={salaryTile}
                 view={salaryView(ds, period, monthStart)}

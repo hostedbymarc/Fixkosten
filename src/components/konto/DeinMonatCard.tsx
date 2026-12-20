@@ -7,14 +7,12 @@ import { useKonto } from '../../db/useKonto';
 import { localToday } from '../../lib/activeMonth';
 import { amountToInput, currencySymbol, formatEUR, parseAmount } from '../../lib/format';
 import { t } from '../../lib/kontoTexts';
-import { dayLabel } from '../../lib/kontoWords';
 import { inclLine, monthPlan, type MonthPlan } from '../../lib/monthPlan';
 import { monthCard, type CardItem, type CardRow } from '../../lib/monthCard';
 import { monthFigures, monthItems } from '../../lib/calc';
 import { monthDone } from '../../lib/celebration';
 import { reducedMotion } from '../../lib/entrance';
 import { salaryWhen } from '../../lib/salaryMonth';
-import { Confetti } from '../Confetti';
 import { useCelebration } from '../useCelebration';
 import { monthName } from '../../lib/period';
 import { openPlan } from '../../lib/planBus';
@@ -26,7 +24,7 @@ import { AmountInput } from '../form';
 import { KontoSetup, useKontoEffects } from './KontoTile';
 import { FehlbetragSwatch, HeroDonut, segmentColor, segmentName } from './HeroDonut';
 import { SurplusChip } from './Polster';
-import { donut, pct1, ringAmounts, ringFigures, ringProgress, type RingFigures, type Segment, type SegmentKey } from '../../lib/heroDonut';
+import { donut, pct1, ringAmounts, ringFigures, ringProgress, type RingAmounts, type RingFigures, type Segment, type SegmentKey } from '../../lib/heroDonut';
 import { quoteText, sparquote } from '../../lib/sparquote';
 import { InfoTip } from '../InfoTip';
 
@@ -76,8 +74,8 @@ export function DeinMonatCard({ ds, period, onOpenSalary }: { ds: Dataset; perio
   );
 }
 
-const ACTION =
-  'focus-ring press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-100 px-5 text-center text-[15px] font-semibold leading-snug text-brand-700 shadow-card';
+/** the one main action of the card: the filled button (redesign-1-grundlook, B5) */
+const ACTION = 'focus-ring press btn-primary';
 
 /** the value in a muted line, bright (as the amounts of the card) */
 function bright(text: string, value: string) {
@@ -99,7 +97,8 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const card = useMemo(() => monthCard(ds, period, plan, start), [ds, period, plan, start]);
   const figures = useMemo(() => monthFigures(ds, period, start), [ds, period, start]);
   const allPaid = monthDone(figures);
-  const { peas, run } = useCelebration(period, allPaid);
+  // the live fall is FeierHost (over the screen); the hook still remembers the celebrated month
+  useCelebration(period, allPaid);
   useKontoEffects(plan.state);
   const isActive = period === active;
   const current = plan.current;
@@ -133,8 +132,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       data-state={noSalary ? 'no-salary' : status === 'over' ? 'short' : status}
       aria-labelledby="dein-monat-title"
     >
-      {/* the confetti of „{Monat} erledigt“: lying at the bottom of this card, in every month */}
-      {peas !== 'none' && <Confetti key={`${period}-${run}`} seed={period} falling={peas === 'falling'} />}
+      {/* redesign-1-grundlook, C3: no resting row of peas at the card's edge any more (the celebration is unchanged) */}
       <h2 id="dein-monat-title" className="sr-only">
         {t('month.title')}
       </h2>
@@ -154,7 +152,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       {isActive && settings.planSalary === null && !settings.planSalaryHintSeen && <PlanSalaryHint />}
 
       {/* hero-donut: where the salary goes (outside) and how many bills are paid (inside) */}
-      <HeroDonut donut={ring} progress={progress} amounts={amounts} selected={selected} onSelect={setSelected} />
+      <HeroDonut donut={ring} progress={progress} planned={amounts.kind === 'planned'} selected={selected} onSelect={setSelected} />
 
       {noSalary ? (
         <div className="flex flex-col items-center gap-2" data-testid="dein-monat-no-salary">
@@ -237,8 +235,11 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
         </>
       )}
 
-      {/* monat-feinschliff-2: the bills of the month (a tap scrolls to the categories) */}
-      <BillsLine figures={rf} period={period} />
+      {/* redesign-1-grundlook, C2: what page 2 of the ring showed – paid / still open (or planned) – folded away */}
+      {!noSalary && amounts.kind !== 'none' && <AmountsFold amounts={amounts} />}
+
+      {/* the status of the month in one line (C1): the bills, and once confirmed the Rücklage */}
+      <BillsLine figures={rf} period={period} reserve={check ? (account ? 'account' : 'aside') : null} />
 
       {/* the one action of the month: the transfer (replaces the monthly check) */}
       {canConfirm && current.transfer > 0 && (
@@ -250,14 +251,6 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
         >
           {t(account ? 'month.confirm.account' : 'month.confirm.aside', { betrag: money(current.transfer) })}
         </button>
-      )}
-      {check && (
-        <p className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-ink" data-testid="dein-monat-done">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700" aria-hidden="true">
-            <CheckIcon size={16} strokeWidth={2.8} />
-          </span>
-          {t(account ? 'month.done.account' : 'month.done.aside', { datum: dayLabel(new Date(check.answeredAt)) })}
-        </p>
       )}
 
       {/* hero-donut: the Überschuss steps back to the bottom; the chip leads to „Dein Polster“ */}
@@ -640,28 +633,24 @@ function ItemLine({ item, testId, target }: { item: CardItem; testId: string; ta
 }
 
 /**
- * „{x} von {n} bezahlt“ (a tap scrolls to the categories) or, when everything is paid, a check, „{Monat} erledigt“ and
- * „Alle {n} bezahlt“ – after a line, under the Überschuss. aufraeumen-1, I: it counts what the ring's middle counts
- * (bills + Vermögensaufbau from the net salary).
+ * The status of the month in ONE line (redesign-1-grundlook, C1): „{x} von {n} bezahlt“ (a tap scrolls to the
+ * categories) or, when everything is paid, a check and „Alle {n} bezahlt“ – with „, Rücklage überwiesen“ (or „zur
+ * Seite gelegt“) once the Rücklage of the month is confirmed. It counts what the ring's middle counts (bills +
+ * Vermögensaufbau from the net salary).
  */
-function BillsLine({ figures: rf, period }: { figures: RingFigures; period: Period }) {
-  const figures = { count: rf.count };
+function BillsLine({ figures: rf, reserve }: { figures: RingFigures; period: Period; reserve: 'account' | 'aside' | null }) {
   const paid = rf.paidCount;
   const allPaid = rf.count > 0 && rf.paidCount >= rf.count;
+  const tail = reserve === null ? '' : `, ${t(reserve === 'account' ? 'status.reserve.account' : 'status.reserve.aside')}`;
   return (
-    <div className="mt-4 border-t border-edge pt-3" data-testid="dein-monat-bills" data-done={allPaid || undefined}>
+    <div className="mt-4 border-t border-edge pt-3" data-testid="dein-monat-bills" data-done={allPaid || undefined} data-reserve={reserve ?? undefined}>
       {allPaid ? (
-        <p className="flex items-center gap-3" data-testid="dein-monat-bills-done">
-          <span className="hero-check flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700" aria-hidden="true">
-            <CheckIcon size={20} strokeWidth={2.8} />
+        <p className="flex min-h-11 items-center gap-2.5 text-[15px] text-ink" data-testid="dein-monat-status">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-btn text-btn-on" aria-hidden="true">
+            <CheckIcon size={12} strokeWidth={3} />
           </span>
-          <span className="min-w-0">
-            <span className="block text-[17px] font-semibold leading-snug text-ink" data-testid="dein-monat-bills-title">
-              {t('bills.done', { monat: monthName(period) })}
-            </span>
-            <span className="block text-[13px] leading-5 text-ink-mute">
-              {figures.count === 1 ? t('bills.done.sub.one') : t('bills.done.sub', { n: figures.count })}
-            </span>
+          <span className="min-w-0" data-testid="dein-monat-status-text">
+            {(rf.count === 1 ? t('status.done.one') : t('status.done', { n: rf.count })) + tail}
           </span>
         </p>
       ) : (
@@ -671,10 +660,68 @@ function BillsLine({ figures: rf, period }: { figures: RingFigures; period: Peri
           className="focus-ring -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-xl px-2 text-left text-[15px] text-ink hover:bg-white/5"
           data-testid="dein-monat-bills-open"
         >
-          <span className="num">{figures.count === 0 ? t('bills.none') : t('bills.count', { x: paid, n: figures.count })}</span>
+          <span className="num" data-testid="dein-monat-status-text">
+            {(rf.count === 0 ? t('bills.none') : t('bills.count', { x: paid, n: rf.count })) + tail}
+          </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
         </button>
       )}
     </div>
   );
+}
+
+/**
+ * redesign-1-grundlook, C2: page 2 of the ring as a fold, closed by default (kept per device like „So teilt sich dein
+ * Gehalt“): „Bezahlt € X / Noch offen € Y“; a later month with nothing paid: „Geplant € X / davon Vermögensaufbau € Y“.
+ */
+function AmountsFold({ amounts }: { amounts: RingAmounts }) {
+  const [open, setOpen] = useAmountsOpen();
+  const planned = amounts.kind === 'planned';
+  const rows: [string, number][] =
+    amounts.kind === 'planned'
+      ? [
+          [t('amounts.planned'), amounts.total],
+          [t('amounts.wealth'), amounts.wealth],
+        ]
+      : amounts.kind === 'open'
+        ? [
+            [t('amounts.paid'), amounts.paid],
+            [t('amounts.open'), amounts.open],
+          ]
+        : amounts.kind === 'all'
+          ? [[t('amounts.paid'), amounts.paid]]
+          : [];
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="dein-monat-amounts"
+        className="focus-ring -mx-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-left text-[14px] font-medium text-ink-soft hover:bg-white/5"
+        data-testid="dein-monat-amounts-toggle"
+      >
+        {t(planned ? 'month.amounts.planned' : 'month.amounts')}
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      <div id="dein-monat-amounts" className="fold grid" data-open={open || undefined} data-testid="dein-monat-amounts" aria-hidden={!open} {...(!open ? { inert: '' } : {})}>
+        <div className="min-h-0 overflow-hidden">
+          <ul className="num flex flex-col">
+            {rows.map(([name, value]) => (
+              <li key={name} className="flex min-h-12 items-center justify-between gap-3 border-t border-edge text-[15px] first:border-t-0" data-testid="dein-monat-amounts-row">
+                <span className="min-w-0 text-ink-soft">{name}</span>
+                <span className="whitespace-nowrap text-ink">{money(value)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
+
+const AMOUNTS_KEY = 'heroAmountsOpen';
+function useAmountsOpen(): [boolean, (open: boolean) => Promise<void>] {
+  const stored = useLiveQuery(() => db.meta.get(AMOUNTS_KEY), []);
+  return [stored?.value === true, async (open) => void (await db.meta.put({ key: AMOUNTS_KEY, value: open }))];
 }

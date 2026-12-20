@@ -85,9 +85,6 @@ test.describe('Frei verfügbar & Vermögensaufbau', () => {
   });
 
   test('Kacheln: gleicher Aufbau, gleiche Höhe pro Reihe, gleiche Baseline, nichts abgeschnitten oder umgebrochen', async ({ app }, info) => {
-    // test:voll runs every spec on the iPad Pro (1032 px) now; the old suite never did. On main the tile sublines wrap
-    // there – a real bug, fixed by the look commit of redesign-1-grundlook (src/ may not change in the spec commit).
-    test.fixme(info.project.name === 'ipad-pro', 'redesign-1-grundlook: auf main bricht die Kachel-Nebenzeile bei 1032 px (iPad Pro hochkant, WebKit) um – behoben mit dem Look-Commit');
     await liveSetup(app);
     await expect(app.getByTestId('wealth-sub')).toBeVisible();
     const tiles = await tileGeometry(app);
@@ -106,8 +103,8 @@ test.describe('Frei verfügbar & Vermögensaufbau', () => {
       expect(new Set(row.map((t) => t.height)).size, 'same height in a row').toBe(1);
       expect(new Set(row.map((t) => t.valueBottom)).size, 'same baseline in a row').toBe(1);
     }
-    // phone 2 × 2, tablet/desktop one row of four
-    expect(rows.size).toBe(info.project.name.startsWith('iphone') ? 2 : 1);
+    // phone 2 × 2, iPad Pro portrait (beside the sidebar) 2 × 2 as well, desktop one row of four
+    expect(rows.size).toBe(info.project.name === 'desktop' ? 1 : 2);
     // every tile: label, value, at most one subline
     for (const t of tiles) expect(t.subLines.length).toBeLessThanOrEqual(1);
     // one subline per tile, at most two lines (2 × 2 on phones, 4 in a row on tablets); amounts never split (above)

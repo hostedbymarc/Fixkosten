@@ -82,9 +82,6 @@ test.describe('Schalter „Von ‚Frei verfügbar‘ abziehen“ (Einmalige im V
     await expect(row.locator('[data-testid=position-note][data-not-from-net]')).toHaveCount(0);
   });
   test('VA-Kachel: „Sparquote 16,7 %“ und „€ 1.060 nicht vom Netto“ je eine Zeile, ohne Umbruch (auch iPhone SE)', async ({ page }, info) => {
-    // test:voll runs every spec on the iPad Pro (1032 px) now; the old suite never did. On main the tile sublines wrap
-    // there – a real bug, fixed by the look commit of redesign-1-grundlook (src/ may not change in the spec commit).
-    test.fixme(info.project.name === 'ipad-pro', 'redesign-1-grundlook: auf main bricht die Kachel-Nebenzeile bei 1032 px (iPad Pro hochkant, WebKit) um – behoben mit dem Look-Commit');
     await importLive(page, OKT_TODAY, (b) => {
       b.data = withMieteNotFromNet(b.data);
     });

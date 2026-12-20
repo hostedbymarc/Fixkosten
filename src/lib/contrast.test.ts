@@ -48,6 +48,9 @@ function color(vars: Record<string, string>, name: string): RGBA {
   if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), 1];
   m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(v);
   if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+  // redesign-1-grundlook: the tab pill is opaque – rgb(r, g, b)
+  m = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(v);
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3]), 1];
   throw new Error(`cannot read ${name}: ${v}`);
 }
 
@@ -171,7 +174,8 @@ const PAIRS: Pair[] = [
   { fg: '--chart-paid-text', on: GLASSY, min: 4.5 },
   { fg: '--chart-over', on: GLASSY, min: 4.5 },
   { fg: '--c-on-paid', on: ['Brand-Fläche'], min: 4.5 }, // white button text = same pair
-  { fg: '--c-on-paid', on: ['Danger-Fläche'], min: 4.5 },
+  // redesign-1-grundlook: --c-on-paid is the inverted text colour now (dark in dark); the danger buttons keep white
+  { fg: '--c-on-danger', on: ['Danger-Fläche'], min: 4.5 },
   // large figures, icons, rings, focus ≥ 3
   { fg: '--c-accent', on: GLASSY, min: 3 },
   { fg: '--c-focus', on: ['Nebel', ...GLASSY], min: 3 },

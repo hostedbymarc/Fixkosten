@@ -5,7 +5,7 @@ import { DEC_TODAY, polsterBackup } from './quelle';
 
 // verteilen-sheet (Screens 17 and 18). The December case (tests/fixtures/quelle.ts, „Gleichmäßig“, invented) with
 // salary 7.715,00 and a Polster of 19.423,12 of 20.000,00 (rule „Alles“):
-// - chip „Verteilen ›“ → own sheet „Dezember-Überschuss“, nothing ticked, „Nichts ausgewählt“ disabled (R)
+// - chip „Verteilen ›“ → own sheet „Dezember-Überschuss“, nothing ticked, „Haken setzen, was du überwiesen hast“ disabled (R; redesign-1-grundlook C4)
 // - Rücklage field 500 → row ticked → „1 buchen“ → Topf +500, Polster unchanged, Investiert 2.515,31 (R, golden; fix-investiert-rest)
 // - Rücklage 1.255,19 + Polster 576,88 → Topf 2.257,00, Polster 20.000,00, Übrig 2.337,00 (golden); Rückgängig per row (S)
 // - „Dein Polster“: no Verteilen block, the order, „Korrigieren“ opens the Stand (V, W)
@@ -115,7 +115,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         }
         await expect(page.getByTestId('verteilen-invested-input')).toHaveCount(0);
         await expect(confirm).toBeDisabled();
-        await expect(confirm).toHaveText('Nichts ausgewählt');
+        await expect(confirm).toHaveText('Haken setzen, was du überwiesen hast');
         await shot(page, `${tag}-1-leer`, page.getByTestId('bottom-sheet'));
 
         // Desktop: Space on the tick, Tab order tick → field → next row → button, visible focus ring
@@ -161,7 +161,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(tick('reserve')).toBeDisabled();
         await expect(row('cushion')).not.toHaveAttribute('data-booked', '');
         await expect(row('invested')).toHaveAttribute('data-cents', '251531');
-        await expect(confirm).toHaveText('Nichts ausgewählt');
+        await expect(confirm).toHaveText('Haken setzen, was du überwiesen hast');
         await shot(page, `${tag}-3-gebucht`, page.getByTestId('bottom-sheet'));
         await closeSheet(page, 'verteilen-sheet');
         // golden: Topf 1.501,81 · Polster unchanged · Übrig 3.092,19

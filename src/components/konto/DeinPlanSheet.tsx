@@ -23,7 +23,7 @@ const money = (v: number) => formatEUR(v, { fixed: true });
 /** cents → „€ 461,00“ */
 const eur = (c: number) => formatEUR(c / 100, { fixed: true });
 const BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[15px] font-semibold';
-const PRIMARY = `${BUTTON} bg-accent text-white hover:bg-accent-hover`;
+const PRIMARY = 'focus-ring press btn-primary';
 
 interface Props {
   ds: Dataset;
@@ -75,17 +75,17 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
 const CARD = 'glass glass-tile surface flex flex-col gap-2 p-4';
 
 /** 28 px / 700, the cents 16 px; with its sign (+, −) when asked */
-function Amount({ cents, sign = false, className = '', testId }: { cents: number; sign?: boolean; className?: string; testId: string }) {
+function Amount({ cents, sign = false, big = false, className = '', testId }: { cents: number; sign?: boolean; big?: boolean; className?: string; testId: string }) {
   const text = eur(Math.abs(cents));
   const i = text.lastIndexOf(',');
   const prefix = sign ? (cents < 0 ? '−' : '+') : '';
   return (
-    <span className={`num whitespace-nowrap font-bold leading-none tabular-nums ${className}`} data-testid={testId} data-cents={cents}>
-      <span className="text-[28px]">
+    <span className={`num whitespace-nowrap font-light leading-none tabular-nums ${className}`} data-testid={testId} data-cents={cents}>
+      <span className={big ? 't-big-sheet' : 'text-[28px]'}>
         {prefix}
         {i < 0 ? text : text.slice(0, i)}
       </span>
-      {i >= 0 && <span className="text-[16px]">{text.slice(i)}</span>}
+      {i >= 0 && <span className={big ? 'text-[24px]' : 'text-[16px]'}>{text.slice(i)}</span>}
     </span>
   );
 }
@@ -159,7 +159,7 @@ function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; star
           <CheckIcon size={18} strokeWidth={2.6} className="shrink-0 text-paid-ink" aria-hidden="true" />
         </p>
       ) : (
-        <Amount cents={sum.toSet} className="text-ink" testId="plan-set-amount" />
+        <Amount cents={sum.toSet} big className="text-ink" testId="plan-set-amount" />
       )}
       {sum.extra && even && (
         <p className="num text-[13px] text-ink-soft" data-testid="plan-set-extra">

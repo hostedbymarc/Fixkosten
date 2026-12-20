@@ -227,7 +227,7 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     // ticking December completely: the bills row says done, the peas lie – no live celebration
     await watchFalls(page);
     await tickAll(page, tap);
-    await expect(page.getByTestId('dein-monat-bills-done')).toBeVisible();
+    await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toBeVisible();
     await expect(page.getByTestId('hero-confetti')).toHaveCount(1);
     await page.waitForTimeout(500);
     expect(await falls(page), 'no live celebration in a future month').toBe(0);
@@ -237,7 +237,7 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     await toMonth(page, 'November', tap);
     await watchFalls(page);
     await tickAll(page, tap);
-    await expect(page.getByTestId('dein-monat-bills-done')).toBeVisible();
+    await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toBeVisible();
     await expect.poll(() => falls(page)).toBe(1);
     await page.waitForTimeout(1500);
     expect(await falls(page)).toBe(1);

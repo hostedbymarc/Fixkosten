@@ -23,8 +23,8 @@ import { BottomSheet } from '../BottomSheet';
 import { AmountInput, DateField } from '../form';
 
 const PRIMARY =
-  'focus-ring press inline-flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-accent px-5 text-[16px] font-semibold text-white hover:bg-accent-hover disabled:opacity-40';
-const TEXT_BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[15px] font-semibold text-ink-soft';
+  'focus-ring press btn-primary min-h-12 flex-1';
+const TEXT_BUTTON = 'focus-ring btn-text';
 
 /** The one place „Betrag für {Monat}“ lives (mounted once in the app). */
 export function MonthAmountHost({ ds, active }: { ds: Dataset; active: Period }) {

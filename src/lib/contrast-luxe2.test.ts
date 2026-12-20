@@ -54,6 +54,7 @@ const contrast = (a: RGB, b: RGB) => {
 };
 const brighter = (c: RGB): RGB => c.map((x) => Math.min(255, x * 1.05)) as RGB;
 
+const HUES = ['sky', 'peach', 'lilac', 'mint', 'lime'] as const;
 const VIEWPORTS = [
   { name: 'iPhone', width: 393, height: 852, safeTop: 0 },
   { name: 'Desktop', width: 1440, height: 900, safeTop: 0 },
@@ -63,19 +64,20 @@ const VIEWPORTS = [
 function extremes(v: Record<string, string>, route: keyof typeof COMPOSITIONS): [RGB, RGB] {
   const cols = {
     base: rgb(v, '--mesh-base'),
-    brand: rgb(v, '--mesh-brand'),
-    butter: rgb(v, '--mesh-butter'),
-    peach: rgb(v, '--mesh-peach'),
     sky: rgb(v, '--mesh-sky'),
+    peach: rgb(v, '--mesh-peach'),
     lilac: rgb(v, '--mesh-lilac'),
+    mint: rgb(v, '--mesh-mint'),
+    lime: rgb(v, '--mesh-lime'),
   };
   const scale = Number(resolve(v, '--mesh-alpha'));
+  const alphas = Object.fromEntries(HUES.map((h) => [h, Number(resolve(v, `--mesh-a-${h}`))]));
   let lo: RGB = [255, 255, 255];
   let hi: RGB = [0, 0, 0];
   for (const vp of VIEWPORTS)
     for (let i = 0; i <= 24; i++)
       for (let j = 0; j <= 24; j++) {
-        const c = meshColour(COMPOSITIONS[route], { x: (i / 24) * vp.width, y: (j / 24) * vp.height }, vp, cols, scale);
+        const c = meshColour(COMPOSITIONS[route], { x: (i / 24) * vp.width, y: (j / 24) * vp.height }, vp, cols, scale, alphas);
         if (lum(c) < lum(lo)) lo = c;
         if (lum(c) > lum(hi)) hi = c;
       }
@@ -97,12 +99,30 @@ function measure(theme: string, v: Record<string, string>): Row[] {
   const rows: Row[] = [];
   for (const screen of Object.keys(COMPOSITIONS) as (keyof typeof COMPOSITIONS)[]) {
     const points = extremes(v, screen).map(brighter);
-    const glass = points.map((p) => over(colour(v, '--glass-bg'), p));
-    for (const fg of GLASS_TEXT) {
-      // the amber chip text sits on its own chip, measured below
-      if (fg === '--c-warn') continue;
-      rows.push({ theme, screen, what: 'Text auf Glas', fg, ratio: Math.min(...glass.map((g) => contrast(rgb(v, fg), g))) });
+    // Grundlook: every glass surface (card, hero, sheet, tab bar), each over the worst shimmer point
+    const surfaces: [string, string][] = [
+      ['Text auf Glas', '--glass-bg'],
+      ['Text auf Karte', '--card-bg'],
+      ['Text im Hero', '--hero-bg'],
+      ['Text im Sheet', '--glass-strong-bg'],
+      ['Text in der Tab-Leiste', '--glass-clear-bg'],
+    ];
+    for (const [what, bg] of surfaces) {
+      let glass = points.map((p) => over(colour(v, bg), p));
+      // the hero's three tinted corners (inset sheen at full strength = the worst point)
+      if (bg === '--hero-bg')
+        glass = glass.flatMap((g) => [g, ...['--hero-sheen-amber', '--hero-sheen-mint', '--hero-sheen-peach'].map((t) => over(colour(v, t), g))]);
+      for (const fg of GLASS_TEXT) {
+        // the amber chip text sits on its own chip, measured below
+        if (fg === '--c-warn') continue;
+        // inside the hero a negative amount reads --hero-over (src/index.css .hero)
+        const ink = bg === '--hero-bg' && fg === '--c-over' ? '--hero-over' : fg;
+        rows.push({ theme, screen, what, fg: ink, ratio: Math.min(...glass.map((g) => contrast(rgb(v, ink), g))) });
+      }
     }
+    // active tab: ink on the green pill; main button: its text on the filled pill
+    rows.push({ theme, screen, what: 'aktiver Tab auf der Pille', fg: '--c-ink', ratio: contrast(rgb(v, '--c-ink'), rgb(v, '--c-tab-on')) });
+    rows.push({ theme, screen, what: 'gefüllter Knopf', fg: '--c-on-btn', ratio: contrast(rgb(v, '--c-on-btn'), rgb(v, '--c-btn')) });
     // amber chip (warn-soft) on glass
     rows.push({ theme, screen, what: 'Amber-Chip „Kommt bald“', fg: '--c-warn', ratio: contrast(rgb(v, '--c-warn'), rgb(v, '--c-warn-soft')) });
     for (const fg of MESH_TEXT) {

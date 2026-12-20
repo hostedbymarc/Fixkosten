@@ -217,7 +217,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const split = page.getByTestId('verteilen');
         await expect(page.getByRole('heading', { name: 'November-Überschuss' })).toBeVisible();
         const confirm = split.getByTestId('verteilen-confirm');
-        await expect(confirm).toHaveText('Nichts ausgewählt');
+        await expect(confirm).toHaveText('Haken setzen, was du überwiesen hast');
         await expect(confirm).toBeDisabled();
         // the Rücklage first (until H); set to 0, the Polster takes the chip's € Y and Investiert follows live
         if ((await split.getByTestId('verteilen-reserve').count()) > 0) {

@@ -73,7 +73,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       await expect(invested).toHaveText(euro('1.660,12'));
 
       // nothing was booked
-      await expect(page.getByTestId('verteilen-confirm')).toHaveText(/buchen|Nichts ausgewählt/);
+      await expect(page.getByTestId('verteilen-confirm')).toHaveText(/buchen|Haken setzen, was du überwiesen hast/);
       for (const k of ['reserve', 'cushion', 'invested']) await expect(row(k)).not.toHaveAttribute('data-booked', '');
     });
   });

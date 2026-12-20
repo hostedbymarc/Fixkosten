@@ -166,7 +166,7 @@ export function MonthNoteSheet({ period, note, onClose, onDeleted, returnFocusTo
           <button
             type="button"
             onClick={close}
-            className="focus-ring h-12 flex-[2] rounded-2xl bg-accent text-[16px] font-semibold text-white hover:bg-accent-hover"
+            className="focus-ring press btn-primary h-12 flex-[2]"
           >
             Fertig
           </button>

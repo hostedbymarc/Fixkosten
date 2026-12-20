@@ -207,6 +207,19 @@ export const KONTO_TEXTS = {
   'bills.done.sub.one': 'Alles bezahlt',
   'bills.done': '{monat} erledigt',
   'bills.none': 'Nichts fällig',
+  // redesign-1-grundlook, C1: the status in ONE line with a check (replaces „{Monat} erledigt / Alle n bezahlt“ and
+  // „Zur Seite gelegt. Erledigt am …“); the second part only once the Rücklage of the month is confirmed
+  'status.done': 'Alle {n} bezahlt',
+  'status.done.one': 'Alles bezahlt',
+  'status.reserve.account': 'Rücklage überwiesen',
+  'status.reserve.aside': 'Rücklage zur Seite gelegt',
+  // C2: what page 2 of the ring showed, now a fold in the hero (closed by default)
+  'month.amounts': 'Bezahlt und offen',
+  'month.amounts.planned': 'Geplant',
+  'amounts.paid': 'Bezahlt',
+  'amounts.open': 'Noch offen',
+  'amounts.planned': 'Geplant',
+  'amounts.wealth': 'davon Vermögensaufbau',
 
   // · Nächster großer Monat
   'big.title': 'Nächster großer Monat',
@@ -342,7 +355,8 @@ export const KONTO_TEXTS = {
   'verteilen.reset.label': 'Auf den Vorschlag zurücksetzen',
   'verteilen.invested': 'Investiert',
   'verteilen.book': '{n} buchen',
-  'verteilen.none': 'Nichts ausgewählt',
+  // redesign-1-grundlook, C4: the button without a choice (greyed)
+  'verteilen.none': 'Haken setzen, was du überwiesen hast',
   'verteilen.booked': 'Gebucht',
   'cushion.fold': 'Ziel & Regel',
   'cushion.fold.summary': '{ziel}, {regel}',

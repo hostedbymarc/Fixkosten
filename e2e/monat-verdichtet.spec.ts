@@ -208,18 +208,18 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await depot.scrollIntoViewIfNeeded();
         await tap(depot);
         await expect(bills).toHaveAttribute('data-done', 'true');
-        await expect(page.getByTestId('dein-monat-bills-title')).toHaveText('Oktober erledigt');
+        // redesign-1-grundlook, C1: ONE status line with a check
+        await expect(page.getByTestId('dein-monat-status-text')).toHaveText(/^Alle 18 bezahlt/);
         await expect(page.getByTestId('bills-row')).toHaveCount(0);
         // feinschliff-verteilen-konfetti: the fall is the overlay over the screen, the card's peas lie
         await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
         await expect(page.getByTestId('toast')).toHaveText('Oktober erledigt ✓');
-        await expect(bills.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
-        // after a reload: lying still in the row (same place), no falling
+        // redesign-1-grundlook, C3: no resting pea row in the card – also not after a reload
+        await expect(bills.getByTestId('hero-confetti')).toHaveCount(0);
         await page.reload();
         await appSettled(page);
-        await expect(bills.getByTestId('hero-confetti')).toBeVisible();
-        await expect(bills.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
-        expect(Number(await bills.getByTestId('hero-confetti').getAttribute('data-count'))).toBeGreaterThan(0);
+        await expect(bills.getByTestId('hero-confetti')).toHaveCount(0);
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
         await shot(page, `${tag}-04-monat-erledigt`);
 
         // November: this month's transfer is open – the button replaces the monthly check
@@ -231,7 +231,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const confirm = page.getByTestId('dein-monat-confirm');
         await expect(confirm).toHaveText(/^€\s[\d.]+,\d{2} aufs Fixkostenkonto überwiesen$/);
         await tap(confirm);
-        await expect(page.getByTestId('dein-monat-done')).toHaveText('Überwiesen. Erledigt am 5. November.');
+        // redesign-1-grundlook, C1: the Rücklage joins the status line once confirmed
+        await expect(page.getByTestId('dein-monat-status-text')).toHaveText(/, Rücklage überwiesen$/);
         await expect(confirm).toHaveCount(0);
       });
 

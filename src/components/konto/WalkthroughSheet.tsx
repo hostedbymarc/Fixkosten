@@ -13,9 +13,9 @@ import { BottomSheet } from '../BottomSheet';
 import { ChevronRight } from '../Icons';
 import { Pea } from '../Pea';
 
-const BIG = 'focus-ring flex min-h-12 flex-1 items-center justify-center rounded-2xl px-5 py-2.5 text-center text-[17px] font-semibold';
-const PRIMARY = `${BIG} bg-accent text-white hover:bg-accent-hover`;
-const SECONDARY = `${BIG} border border-control-edge bg-control text-ink hover:bg-control-track`;
+const BIG = 'focus-ring flex min-h-12 flex-1 items-center justify-center rounded-full px-5 py-2.5 text-center text-[17px] font-medium';
+const PRIMARY = `${BIG} btn-primary`;
+const SECONDARY = `${BIG} btn-outline`;
 /** a swipe of at least this many pixels turns the card */
 const SWIPE = 48;
 

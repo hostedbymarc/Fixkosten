@@ -37,8 +37,8 @@ body {
   isolation: isolate;
   min-height: 100vh;
   color: rgb(var(--c-ink));
-  font-family: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
-  font-feature-settings: 'cv11', 'ss01';
+  font-family: Outfit, system-ui, -apple-system, sans-serif;
+  font-size: var(--fs-text);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
@@ -136,20 +136,10 @@ body::after {
   }
 }
 
-/* Glass 2.0: the coloured shadow follows the screen (src/lib/aurora.ts sets data-aurora on <html>) */
+/* redesign-1-grundlook: one soft shadow for every glass surface and the hero (Board 28/29), from the tokens */
 :root {
-  --glass-tint: var(--mesh-butter);
-  --glass2-shadow: 0 10px 40px -12px color-mix(in oklch, color-mix(in oklch, var(--mesh-brand), var(--glass-tint)) 25%, transparent);
-  --hero-glow: 0 14px 44px -14px color-mix(in oklch, color-mix(in oklch, var(--mesh-brand) 70%, var(--glass-tint)) 45%, transparent);
-}
-:root[data-aurora='positionen'] {
-  --glass-tint: var(--mesh-sky);
-}
-:root[data-aurora='analyse'] {
-  --glass-tint: var(--mesh-lilac);
-}
-:root[data-aurora='einstellungen'] {
-  --glass-tint: var(--mesh-brand);
+  --glass2-shadow: var(--glass-shadow);
+  --hero-glow: var(--hero-shadow);
 }
 
 /* Oberer Rand – the one place for the status bar area (no per-screen copies).
@@ -311,12 +301,13 @@ body::after {
   .glass-tile {
     --glass-r: var(--r-sm);
   }
+  /* redesign-1-grundlook: the blurred background ONLY for the hero, the sheets (and dialogs) and the tab bar /
+     sidebar – every other card is half-transparent without blur (performance on the iPhone). glassBudget's
+     [data-blur] no longer blurs a card. */
   .glass-strong,
-  .glass-clear,
-  .glass[data-blur],
-  .glass-group-blur[data-blur] {
-    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%) brightness(1.05);
-    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(180%) brightness(1.05);
+  .glass-clear {
+    -webkit-backdrop-filter: blur(var(--glass-blur, 24px)) saturate(160%);
+    backdrop-filter: blur(var(--glass-blur, 24px)) saturate(160%);
   }
   /* getöntes Glas (KPI tiles, note): the family's pastel at --glass2-tile-alpha, the second tone of
      the family as a soft inset glow from the bottom right (reads as a two-tone gradient) */
@@ -335,11 +326,12 @@ body::after {
   }
   /* Selection indicator of tab bar and sidebar: the same rim (no specular), a brighter fill, never blurred
      (it moves; the blur stays on the resting container). */
+  /* the active tab: a light green (light) / dark green (dark) pill, flat (Board 28/29) */
   .glass-pill {
     position: absolute;
-    border: 1px solid var(--glass-edge-clear);
+    border: 0;
     background: var(--glass-pill-bg);
-    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    box-shadow: none;
   }
   /* one blur surface behind a group of tiles (src/components/GlassGroup.tsx): masked to the tiles */
   .glass-group-blur {
@@ -523,25 +515,40 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
    (tab bar, sheets, dialogs, toasts). Every surface carries .surface, the marker the screen
    entrance (src/lib/entrance.ts) animates. Colours only from src/styles/tokens.css. */
 
-/* Inter Display, semibold, only the characters of an amount (2.7 KB, self-hosted): the large numbers */
-@font-face {
-  font-family: 'Inter Display';
-  src: url('./assets/fonts/inter-display-600-numerals.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0020, U+0025, U+002C-002E, U+0030-0039, U+0043, U+0046, U+0048, U+00A0, U+2009, U+202F, U+20AC, U+2212;
-}
-
 @layer components {
   .num-display {
-    font-family: 'Inter Display', 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
-    font-weight: 600;
-    letter-spacing: -0.045em;
+    font-weight: var(--fw-big);
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum';
     line-height: 1.05;
     white-space: nowrap;
+  }
+  /* redesign-1-grundlook: the type steps (the --fs- and --fw- tokens in tokens.css) */
+  .t-big {
+    font-size: var(--fs-big);
+    font-weight: var(--fw-big);
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .t-big-sheet {
+    font-size: var(--fs-big-sheet);
+    font-weight: var(--fw-big);
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+  .t-head {
+    font-size: var(--fs-head);
+    font-weight: var(--fw-head);
+    line-height: 1.3;
+  }
+  .t-text {
+    font-size: var(--fs-text);
+    font-weight: var(--fw-text);
+  }
+  .t-sub {
+    font-size: var(--fs-sub);
+    font-weight: var(--fw-sub);
   }
   /* a number that shrinks to its box (src/components/fitText.ts sets --fit-em): never cut, never „…“ */
   .fit-box {
@@ -552,7 +559,7 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     font-size: min(var(--fit-max, 28px), calc(100cqi / var(--fit-em, 6)));
   }
   .fit-hero {
-    --fit-max: clamp(56px, 16vw, 112px);
+    --fit-max: var(--fs-big);
   }
   .fit-tile {
     --fit-max: 28px;
@@ -563,16 +570,19 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     }
   }
 
+  /* redesign-1-grundlook: the hero is light glass (dark glass in dark) with a soft colour sheen in three corners –
+     lime top left, sky bottom right, peach top right (Board 28/29). The sheen is inset shadows on the surface itself,
+     never a gradient into transparency (scripts/check-glass-layers.mjs). No 3D shape. Blurred, as one of the three. */
   .hero {
     position: relative;
-    border-radius: var(--r-lg);
-    background-color: var(--hero-to);
-    background-image: linear-gradient(135deg, var(--hero-from), var(--hero-to));
-    /* Luxe 2: light edge (bright top left → dim bottom right, solid colours) + coloured shadow */
+    border-radius: 28px;
+    background-color: var(--hero-bg);
     border: 1px solid;
     border-color: var(--hero-rim-light) var(--hero-rim-dim) var(--hero-rim-dim) var(--hero-rim-light);
-    box-shadow: var(--hero-inner), var(--glass2-contact), var(--hero-glow);
+    box-shadow: var(--hero-inner), var(--hero-glow);
     color: rgb(var(--hero-ink));
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
     /* everything inside reads the hero's inks (ring, InfoTip, divider) */
     --c-ink: var(--hero-ink);
     --c-ink-soft: var(--hero-ink-soft);
@@ -581,17 +591,25 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     --c-accent: var(--hero-ring);
     --c-accent-ink: var(--hero-ink);
     --c-focus: var(--hero-ink);
+    --c-over: var(--hero-over);
     --edge: var(--hero-rule);
   }
-  /* hero-donut: a soft sheen on the card – mint top right, amber bottom left (inset shadows, no gradient into
-     transparency: scripts/check-glass-layers.mjs) */
   .hero-sheen {
     box-shadow:
-      inset -72px 72px 96px -56px var(--hero-sheen-mint),
-      inset 72px -72px 96px -56px var(--hero-sheen-amber),
+      inset 96px 96px 120px -80px var(--hero-sheen-amber),
+      inset -96px -96px 120px -80px var(--hero-sheen-mint),
+      inset -84px 84px 110px -80px var(--hero-sheen-peach),
       var(--hero-inner),
-      var(--glass2-contact),
       var(--hero-glow);
+  }
+  body[data-sheets] #root .hero {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Polster progress: the one green bar, a gradient between two opaque greens (safe in iOS „Ganze Seite“) */
+  .fill-green {
+    background-color: rgb(var(--c-green));
+    background-image: linear-gradient(90deg, var(--c-green-from), var(--c-green-to));
   }
   /* the ring fades in once; „Bewegung reduzieren“: it is simply there */
   .donut-ring {
@@ -641,14 +659,6 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     color: rgb(var(--c-warn));
   }
   /* a negative „Überschuss“ and the line „Spielgeld € X drüber“ – the card's warn ink */
-  /* aufraeumen-3, Board 21: „Stand korrigieren“ – a light outline button on the green card */
-  .hero-outline {
-    border: 1.5px solid rgb(var(--hero-ink) / 0.8);
-    color: rgb(var(--hero-ink));
-  }
-  .hero-outline:hover {
-    background-color: rgb(var(--hero-ink) / 0.12);
-  }
   .hero-warn {
     color: rgb(var(--hero-warn));
   }
@@ -709,6 +719,50 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     background-color: var(--card-bg);
     box-shadow: var(--card-ring), var(--shadow-card);
   }
+  /* redesign-1-grundlook: the three kinds of buttons, at least 44 px. Filled: the ONE main action of a screen, a
+     pill in the text colour with inverted text. Outline: the second action. Text: everything else. */
+  /* redesign-1-grundlook: list rows are alike everywhere – name left, amount right, subline below, at least 48 px,
+     a fine line between (divide-line = --c-line) */
+  ul.divide-y > li,
+  dl.divide-y > div {
+    min-height: 48px;
+  }
+  .btn-primary,
+  .btn-outline,
+  .btn-text {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0 20px;
+    font-size: var(--fs-text);
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .btn-primary {
+    background-color: rgb(var(--c-btn));
+    color: rgb(var(--c-on-btn));
+  }
+  .btn-primary:disabled,
+  .btn-primary[aria-disabled='true'] {
+    background-color: rgb(var(--c-btn) / 0.35);
+  }
+  .btn-outline {
+    border: 1px solid var(--btn-outline);
+    background-color: transparent;
+    color: rgb(var(--c-ink));
+  }
+  .btn-text {
+    padding: 0 8px;
+    background-color: transparent;
+    color: rgb(var(--c-ink));
+    text-decoration: underline;
+    text-decoration-color: var(--btn-outline);
+    text-underline-offset: 3px;
+  }
 
   /* Soft-3D-Erbse: glint top left → body → slightly deeper rim, all stops opaque */
   .pea-dot {
@@ -744,10 +798,15 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     filter: brightness(0.985);
   }
 }
-/* Transparenz reduzieren: cards opaque */
+/* Transparenz reduzieren: cards and the hero opaque, no blur */
 @media (prefers-reduced-transparency: reduce) {
   .card {
     background-color: rgb(var(--card-solid));
+  }
+  .hero {
+    background-color: var(--glass-opaque);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .hero-chip:not([data-on]) {
     background-color: rgb(var(--hero-chip-solid));

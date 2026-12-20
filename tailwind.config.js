@@ -11,8 +11,11 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Outfit', 'system-ui', '-apple-system', 'sans-serif'],
       },
+      // redesign-1-grundlook: Outfit is wider and heavier than Inter – „semibold“ is the heading weight (500),
+      // „bold“ the emphasis (600); the big numbers are light (300)
+      fontWeight: { light: '300', normal: '400', medium: '500', semibold: '500', bold: '600' },
       colors: {
         brand: {
           50: v('brand-50'),
@@ -44,6 +47,10 @@ export default {
           strong: c('accent-strong'),
         },
         focus: c('focus'),
+        // redesign-1-grundlook: green only for Rücklage, Polster progress and the active tab
+        green: c('green'),
+        'tab-on': c('tab-on'),
+        btn: { DEFAULT: c('btn'), on: c('on-btn') },
         mark: c('mark'),
         'track-edge': c('track-edge'),
         paid: { DEFAULT: c('paid'), soft: c('paid-soft'), ink: c('paid-ink'), on: c('on-paid') },
@@ -59,7 +66,7 @@ export default {
           900: c('zinc-900'),
         },
       },
-      borderRadius: { card: '24px', tile: '20px' },
+      borderRadius: { card: '26px', tile: '22px' },
       boxShadow: {
         card: 'var(--glass-shadow)',
         sheet: 'var(--shadow-sheet)',

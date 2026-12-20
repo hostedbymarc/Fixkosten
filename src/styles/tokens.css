@@ -21,22 +21,22 @@
   --brand-700: 60 82 31;
   --brand-900: 34 47 18;
 
-  --c-canvas: 244 245 241;
+  --c-canvas: 243 244 241;
   --c-surface: 255 255 255;
   --c-raised: 255 255 255;
-  --c-ink: 31 39 36;
-  --c-ink-soft: 58 68 64;
-  --c-ink-mute: 72 83 78;
-  --c-ink-faint: 94 107 102;
+  --c-ink: 20 32 15;
+  --c-ink-soft: 78 90 71;
+  --c-ink-mute: 78 90 71;
+  --c-ink-faint: 78 90 71;
 
   /* accent = filled surfaces with white text; accent-ink = text, links, borders */
-  --c-accent: var(--brand-500);
-  --c-accent-hover: var(--brand-600);
-  --c-accent-ink: var(--brand-700); /* Luxe 2: brand-700, links lie directly on the mesh */
-  --c-accent-soft: var(--brand-100);
-  --c-accent-soft-hover: var(--brand-200);
-  --c-accent-strong: var(--brand-700);
-  --c-focus: var(--brand-600);
+  --c-accent: 20 32 15;
+  --c-accent-hover: 44 58 37;
+  --c-accent-ink: 20 32 15; /* Luxe 2: brand-700, links lie directly on the mesh */
+  --c-accent-soft: 232 236 228;
+  --c-accent-soft-hover: 220 226 214;
+  --c-accent-strong: 20 32 15;
+  --c-focus: 20 32 15;
   /* brand mark in the sidebar (three overlapping peas) and the progress bar of „Fixkosten einplanen“:
      the track is always visible (brand-100), its 1 px edge has ≥ 3:1 against the tile (contrast.test.ts) */
   --c-mark: var(--brand-500);
@@ -44,10 +44,11 @@
   --track-rgb: var(--brand-100);
   --track-alpha: 1;
 
-  --c-paid: var(--brand-500);
-  --c-paid-soft: var(--brand-100);
-  --c-paid-ink: var(--brand-700);
+  --c-paid: 20 32 15;
+  --c-paid-soft: 232 236 228;
+  --c-paid-ink: 20 32 15;
   --c-on-paid: 255 255 255;
+  --c-on-danger: 255 255 255; /* text on the danger buttons (text-white), both themes */
   --c-check-open: var(--c-ink-faint);
 
   /* "kommt bald": orange-amber, clearly apart from the olive-ish brand (ΔE2000 38.6) */
@@ -72,55 +73,55 @@
   --c-control: 255 255 255;
   --c-control-edge: 128 140 134;
   --c-control-track: 236 239 234;
-  --c-control-on: var(--brand-500);
+  --c-control-on: 20 32 15;
   --c-on-control: 255 255 255;
 
-  --line: rgba(31, 39, 36, 0.06);
-  --edge: rgba(31, 39, 36, 0.16);
+  --line: rgba(20, 40, 20, 0.08);
+  --edge: rgba(20, 40, 20, 0.08);
   --field: rgba(255, 255, 255, 0.85);
   --scrim: rgba(31, 39, 36, 0.32);
 
   /* Glas (Liquid Glass): flat fill per variant, rim = 1 px border + inset highlight, two-step shadow
      (dark: rim and highlight at half opacity). No gradient on glass: iOS „Ganze Seite“ captures a
      gradient into transparency as black, so there is no specular highlight. */
-  --glass-bg: rgba(255, 255, 255, 0.56); /* Luxe 2: .42 asked, .56 for text contrast over the mesh */
-  --glass-strong-bg: rgba(255, 255, 255, 0.72);
-  --glass-clear-bg: rgba(255, 255, 255, 0.4);
-  --glass-edge: rgba(255, 255, 255, 0.5); /* the rim: 1 px border */
-  --glass-edge-clear: rgba(255, 255, 255, 0.65); /* tab bar, sidebar, selection indicator */
+  --glass-bg: rgba(255, 255, 255, 0.66); /* Luxe 2: .42 asked, .56 for text contrast over the mesh */
+  --glass-strong-bg: rgba(250, 251, 249, 0.74);
+  --glass-clear-bg: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.9); /* the rim: 1 px border */
+  --glass-edge-clear: rgba(255, 255, 255, 0.9); /* tab bar, sidebar, selection indicator */
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
   --glass-rim-solid: rgba(31, 39, 36, 0.12); /* Transparenz reduzieren: the rim as a fine line */
-  --glass-pill-bg: rgba(255, 255, 255, 0.72); /* selection indicator in tab bar and sidebar */
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-shadow: 0 1px 1px rgba(31, 39, 36, 0.04), 0 12px 32px -12px rgba(31, 39, 36, 0.14);
+  --glass-pill-bg: rgb(210, 245, 169); /* selection indicator in tab bar and sidebar */
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 14px 34px -20px rgba(20, 70, 35, 0.45);
   --glass-fallback: rgba(255, 255, 255, 0.92);
   --glass-opaque: #ffffff;
   --shadow-sheet: 0 -8px 40px rgba(31, 39, 36, 0.14);
 
   /* Nebel + Papierkorn (sizes in vmin with a floor and a cap: never stretched on wide screens) */
-  --nebel-base: #f4f5f1;
-  --nebel-base-rgb: 244 245 241; /* the same colour as channels, for the top scrim (rgb(… / alpha)) */
-  --nebel-1: rgba(90, 122, 46, 0.2);
-  --nebel-2: rgba(222, 206, 176, 0.32);
-  --nebel-3: rgba(90, 122, 46, 0.12);
+  --nebel-base: #f3f4f1;
+  --nebel-base-rgb: 243 244 241; /* the same colour as channels, for the top scrim (rgb(… / alpha)) */
+  --nebel-1: rgba(168, 212, 250, 0);
+  --nebel-2: rgba(255, 200, 168, 0);
+  --nebel-3: rgba(150, 226, 198, 0);
   --grain-opacity: 0.045; /* soft-light: < 1 level on the light base, no visible edge where a full-page capture ends the layer */
 
   /* charts (SVG attributes take complete colours) */
-  --chart-accent: #5a7a2e;
-  --chart-accent-light: #c8d8a9;
+  --chart-accent: #5a7a2e; /* stays pea: every neutral tone sits too close to a category colour (CIEDE2000 < 25) */
+  --chart-accent-light: #c9d0c3;
   --chart-neutral: #cbd1cc;
   --chart-avg: #7c8580;
   --chart-grid: #dde2dc;
-  --chart-axis: #48534e;
-  --chart-ink: #1f2724;
-  --chart-ink-soft: #3a4440;
+  --chart-axis: #4e5a47;
+  --chart-ink: #14200f;
+  --chart-ink-soft: #4e5a47;
   --chart-over: #b91c1c;
-  --chart-paid: #5a7a2e;
-  --chart-paid-text: #3c521f;
+  --chart-paid: #4e5a47;
+  --chart-paid-text: #14200f;
   --chart-cursor: rgba(31, 39, 36, 0.05);
   --chart-surface: #ffffff;
   /* Sparquote: other months (the shown month is --chart-accent) */
-  --chart-accent-muted: #c8d8a9;
+  --chart-accent-muted: #c9d0c3;
   /* loading animation: three peas, slightly different greens (brand-400 / 500 / 600) */
   --pea-1: #7f9c4f;
   --pea-2: #5a7a2e;
@@ -143,58 +144,58 @@
   /* ── Luxe (Redesign 2026-11) ─────────────────────────────────────────────────────────────────
      Hero: deep pea-green gradient, white text. Both stops opaque: a gradient between two opaque
      colours is safe in iOS „Ganze Seite“ (only gradients into transparency were captured as black). */
-  --hero-from: #2f4318;
-  --hero-to: #5a7a2e;
-  --hero-ink: 255 255 255;
-  --hero-ink-soft: 244 247 239;
+  --hero-from: #fbfbfa; /* the hero glass over the base, opaque (gap lines, the minus on the ring, the contrast tests) */
+  --hero-to: #eaf7d1; /* its lime corner */
+  --hero-ink: 20 32 15;
+  --hero-ink-soft: 78 90 71;
   /* alle-monate-gleich: a negative „Überschuss“ on the green card (big number, ≥ 3:1): the light butter */
-  --hero-warn: var(--butter-deep);
-  --hero-rule: rgba(255, 255, 255, 0.2);
-  --hero-ring: 255 255 255;
-  --hero-ring-track: rgba(255, 255, 255, 0.2);
+  --hero-warn: var(--c-warn);
+  --hero-rule: rgba(20, 40, 20, 0.08);
+  --hero-ring: 20 32 15;
+  --hero-ring-track: rgba(20, 40, 20, 0.08);
   --hero-chip-bg: rgba(255, 255, 255, 0.86); /* the light glass pill on the hero */
-  --hero-chip-ink: 34 47 18;
-  --hero-chip-on-bg: 28 42 13; /* pressed (only open shown) */
+  --hero-chip-ink: 20 32 15;
+  --hero-chip-on-bg: 20 32 15; /* pressed (only open shown) */
   --hero-chip-on-ink: 255 255 255;
   /* „Woraus du bezahlst“ on the hero: light colours, ≥ 3:1 against hero-from and hero-to (contrast.test.ts) */
   --hero-src-reserve: var(--brand-100);
   --hero-src-salary: var(--sky-deep);
   --hero-src-spielgeld: var(--butter-deep);
-  --hero-shadow: 0 1px 2px rgba(47, 67, 24, 0.18), 0 8px 16px -8px rgba(47, 67, 24, 0.28), 0 24px 48px -20px rgba(47, 67, 24, 0.5);
+  --hero-shadow: 0 14px 34px -20px rgba(20, 70, 35, 0.45);
   /* hero-donut: the segments of „So teilt sich dein Gehalt“ on the green card – from the confetti palette, the same in
      light and dark (the card stays green); ≥ 3:1 against hero-from and hero-to (contrast-hero-donut.test.ts) */
-  --donut-direkt: 243 247 236; /* cream: pea-logo */
-  --donut-ueberschuss: 144 227 207; /* mint: cat-6 (dark) */
-  --donut-spielgeld: 255 228 150; /* amber: butter-deep (light) */
-  --donut-ruecklage: 200 216 169; /* light green: brand-200 (light) */
-  --donut-vermoegen: 238 201 243; /* lavender: cat-3 (dark) */
-  --donut-fehlbetrag: 255 190 172; /* coral: the gap (hero-ring-betraege); ≥ 3:1 on the card, hue apart from amber */
-  --donut-track: rgba(255, 255, 255, 0.07);
-  --donut-progress-track: rgba(255, 255, 255, 0.12);
-  --donut-legend-track: rgba(255, 255, 255, 0.1);
-  --donut-dot-on: rgb(255, 255, 255);
-  --donut-dot-off: rgba(255, 255, 255, 0.35);
-  --donut-rule: rgba(255, 255, 255, 0.2);
+  --donut-direkt: 157 170 147; /* cream: pea-logo */
+  --donut-ueberschuss: 30 156 128; /* mint: cat-6 (dark) */
+  --donut-spielgeld: 241 190 63; /* amber: butter-deep (light) */
+  --donut-ruecklage: 79 174 58; /* light green: brand-200 (light) */
+  --donut-vermoegen: 167 123 232; /* lavender: cat-3 (dark) */
+  --donut-fehlbetrag: 232 112 88; /* coral: the gap (hero-ring-betraege); ≥ 3:1 on the card, hue apart from amber */
+  --donut-track: rgba(20, 40, 20, 0.08);
+  --donut-progress-track: rgba(20, 40, 20, 0.08);
+  --donut-legend-track: rgba(20, 40, 20, 0.06);
+  --donut-dot-on: rgb(20, 32, 15);
+  --donut-dot-off: rgba(20, 32, 15, 0.25);
+  --donut-rule: rgba(20, 40, 20, 0.12);
   /* rücklage-quelle-und-ring: the chosen segment's 2 px edge and the focus band of a segment (the card stays green) */
-  --donut-select-edge: rgb(255, 255, 255);
-  --donut-hit-focus: rgba(255, 255, 255, 0.4);
+  --donut-select-edge: rgb(20, 32, 15);
+  --donut-hit-focus: rgba(20, 32, 15, 0.25);
   /* plan-drei-antworten, ② „Schon vorhanden“: the Rücklage there (filled) and this salary (hatched) – from the accent,
      so light and dark follow it */
-  --reserve-vorhanden: var(--c-accent);
-  --reserve-neu-schraffur: var(--c-accent);
-  --reserve-neu-grund: var(--c-accent-soft);
+  --reserve-vorhanden: rgb(var(--c-green));
+  --reserve-neu-schraffur: rgb(var(--c-green));
+  --reserve-neu-grund: rgba(20, 40, 20, 0.08);
   /* plan-horizont: the part of „nötig“ neither there nor from this salary – the empty track, with a visible edge */
   --reserve-offen: var(--c-control-track);
   --reserve-offen-rand: var(--c-ink-mute);
   /* aufraeumen-2, „{Monat}-Überschuss verteilen“: Rücklage, Polster, Frei – from the accent and the track, so light
      and dark follow it; every row has its dot (not colour alone) */
-  --verteilen-ruecklage: var(--c-accent-strong);
-  --verteilen-polster: var(--c-accent);
+  --verteilen-ruecklage: var(--c-green);
+  --verteilen-polster: 157 170 147;
   --verteilen-frei: var(--c-control-track);
   --verteilen-frei-rand: var(--c-ink-mute);
   /* the soft sheen on the card: mint top right, amber bottom left (≤ 18 %) */
-  --hero-sheen-mint: rgb(144 227 207 / 0.18);
-  --hero-sheen-amber: rgb(255 228 150 / 0.14);
+  --hero-sheen-mint: rgba(190, 226, 248, 0.45);
+  --hero-sheen-amber: rgba(214, 242, 176, 0.55);
 
   /* Akzentflächen: cheerful fill, dark text of the same family (never white on pastel) */
   --butter: 255 241 199;
@@ -216,16 +217,16 @@
   /* Karten: half-opaque, no blur; soft layered shadows instead of borders */
   --hero-chip-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(28, 42, 13, 0.18);
   --hero-chip-solid: 255 255 255;
-  --card-ring: 0 0 0 1px rgba(31, 39, 36, 0.04);
+  --card-ring: 0 0 0 1px rgba(255, 255, 255, 0.9);
   --pea-shade: #1f2724;
   /* .pea-dot colour: set per element to a --cat-N token (opaque) */
   --dot: var(--cat-1);
   --shadow-pea: 0 1px 1.5px rgba(31, 39, 36, 0.25);
-  --card-bg: rgba(255, 255, 255, 0.82);
+  --card-bg: rgba(255, 255, 255, 0.66);
   --card-solid: 255 255 255; /* Transparenz reduzieren / no backdrop-filter */
-  --shadow-card: 0 1px 1px rgba(31, 39, 36, 0.03), 0 2px 6px -2px rgba(31, 39, 36, 0.06), 0 16px 32px -16px rgba(31, 39, 36, 0.14);
-  --shadow-tile: 0 1px 1px rgba(31, 39, 36, 0.03), 0 10px 24px -14px rgba(31, 39, 36, 0.16);
-  --r-lg: 28px;
+  --shadow-card: 0 14px 34px -20px rgba(20, 70, 35, 0.45);
+  --shadow-tile: 0 14px 34px -20px rgba(20, 70, 35, 0.45);
+  --r-lg: 26px;
   --r-sm: 22px;
 
   /* Soft-3D-Erbse (logo, loading animation, category dots, check, FAB): glint → body → rim */
@@ -236,9 +237,9 @@
   --logo-bottom: #4b6626; /* brand-600 */
   --logo-edge: rgba(255, 255, 255, 0.25);
   --logo-flat: #5a7a2e; /* below 20 px: the plain brand square */
-  --check-glint: #7a974a;
-  --check-body: #5a7a2e;
-  --check-rim: #3c521f;
+  --check-glint: #3a4a33;
+  --check-body: #14200f;
+  --check-rim: #0a1207;
   --check-ink: #ffffff;
   --shadow-check: 0 1px 2px rgba(60, 82, 31, 0.35);
   --fab-shadow: 0 2px 4px rgba(60, 82, 31, 0.24), 0 12px 28px -8px rgba(60, 82, 31, 0.55);
@@ -247,28 +248,23 @@
      Aurora-Mesh: five soft colour fields over --mesh-base, painted into an OPAQUE bitmap by
      src/lib/aurora.ts (never a CSS gradient into transparency: iOS „Ganze Seite“ captures those as
      black). The composition per screen (place, size, alpha) lives in aurora.ts; the colours here. */
-  --mesh-base: #f4f5f1;
-  --mesh-brand: #7f9c4f; /* brand-400 */
-  --mesh-butter: #ffdd7a;
-  --mesh-peach: #ffb894;
-  --mesh-sky: #9cc4ff;
-  --mesh-lilac: #c6aeff;
+  --mesh-base: #f3f4f1;
   --mesh-alpha: 1; /* light: the compositions use .35–.55 */
   --mesh-reduced: 0.35; /* Transparenz reduzieren: the mesh much paler */
   --grain-mesh: 0.05;
 
   /* Liquid Glass 2.0 (values of .glass in index.css) */
   --glass2-rim-light: rgba(255, 255, 255, 0.9); /* top and left edge */
-  --glass2-rim-dim: rgba(255, 255, 255, 0.15); /* bottom and right edge */
-  --glass2-inner: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 26px 26px 52px -30px rgba(255, 255, 255, 0.4);
-  --glass2-contact: 0 1px 2px rgba(31, 39, 36, 0.06);
+  --glass2-rim-dim: rgba(255, 255, 255, 0.9); /* bottom and right edge */
+  --glass2-inner: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --glass2-contact: 0 0 0 transparent;
   --glass2-tile-alpha: 0.8; /* .55 asked; .80 so every subline keeps 4.5:1 over the mesh */
   --hero-shimmer: rgba(255, 255, 255, 0.22);
   --hero-ring-glow: rgba(255, 255, 255, 0.35);
   --glass2-inner-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 34px 34px 60px -30px rgba(255, 255, 255, 0.32);
-  --hero-rim-light: rgba(255, 255, 255, 0.42);
-  --hero-rim-dim: rgba(255, 255, 255, 0.06);
-  --hero-inner: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --hero-rim-light: rgba(255, 255, 255, 0.9);
+  --hero-rim-dim: rgba(255, 255, 255, 0.9);
+  --hero-inner: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   /* Soft-3D-Erbse (<Pea>): every shade is derived from the pea's colour with color-mix(in oklch) */
   --pea-c: #5a7a2e; /* default colour of a .pea (the component sets a token per pea) */
@@ -286,33 +282,70 @@
   --sky-deep: 201 222 255;
   --lilac-deep: 221 208 255;
   --pea-deep: 230 238 216;
+
+  /* ── redesign-1-grundlook (Variante C, Boards 28/29) ─────────────────────────────────────────
+     Grün NUR für Rücklage, Polster-Fortschritt und den aktiven Tab; alles andere in Textfarbe. */
+  --c-green: 79 174 58; /* Rücklage, Polster-Fortschritt */
+  --c-green-from: #3e8f2e; /* Polster-Balken: Verlauf zwischen zwei deckenden Farben */
+  --c-green-to: #8fd14f;
+  --c-tab-on: 210 245 169; /* aktiver Tab */
+  /* Knöpfe: gefüllt (Pille in Textfarbe, Schrift invertiert), Umriss, Text */
+  --c-btn: 20 32 15;
+  --c-on-btn: 255 255 255;
+  --btn-outline: rgba(20, 40, 20, 0.22);
+  /* Hauptkarte: Glas mit leichtem Farbschimmer in drei Ecken (Board 28): inset-Schatten, kein Verlauf ins Transparente */
+  --hero-bg: rgba(255, 255, 255, 0.72);
+  --hero-over: 185 28 28; /* a negative amount in the hero, the same red as c-over (light) */
+  --hero-sheen-peach: rgba(255, 214, 190, 0.35);
+  /* Schrift (Outfit): vier Stufen und die große Zahl; Beträge mit tabellarischen Ziffern (.num) */
+  --fs-big: 44px; /* große Zahl */
+  --fw-big: 300;
+  --fs-big-sheet: 52px; /* große Zahl in Sheets */
+  --fs-head: 17px; /* Überschrift */
+  --fw-head: 500;
+  --fs-text: 15px; /* Text */
+  --fw-text: 400;
+  --fs-sub: 13px; /* Nebenzeile */
+  --fw-sub: 400;
+  /* Schimmer (Aurora): fünf Felder, Farbe und Deckkraft je Feld (Board 28) */
+  --mesh-sky: #a8d4fa;
+  --mesh-peach: #ffc8a8;
+  --mesh-lilac: #cdbafa;
+  --mesh-mint: #96e2c6;
+  --mesh-lime: #def0aa;
+  --mesh-a-sky: 0.38;
+  --mesh-a-peach: 0.36;
+  --mesh-a-lilac: 0.32;
+  --mesh-a-mint: 0.4;
+  --mesh-a-lime: 0.34;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --c-canvas: 14 18 15;
+    --c-canvas: 14 20 17;
     --c-surface: 26 32 28;
     --c-raised: 46 55 50;
-    --c-ink: 238 241 236;
-    --c-ink-soft: 205 212 207;
-    --c-ink-mute: 169 179 174;
-    --c-ink-faint: 143 153 148;
-    --c-accent: var(--brand-500);
-    --c-accent-hover: var(--brand-400);
-    --c-accent-ink: var(--brand-200);
-    --c-accent-soft: 38 50 26;
-    --c-accent-soft-hover: 50 66 34;
-    --c-accent-strong: var(--brand-200);
-    --c-focus: var(--brand-300);
+    --c-ink: 238 244 234;
+    --c-ink-soft: 174 185 167;
+    --c-ink-mute: 174 185 167;
+    --c-ink-faint: 174 185 167;
+    --c-accent: 238 244 234;
+    --c-accent-hover: 214 222 210;
+    --c-accent-ink: 238 244 234;
+    --c-accent-soft: 46 58 50;
+    --c-accent-soft-hover: 56 70 60;
+    --c-accent-strong: 238 244 234;
+    --c-focus: 238 244 234;
     --c-mark: var(--brand-300);
     --c-track-edge: var(--brand-400);
     --track-rgb: 255 255 255;
     --track-alpha: 0.12;
-    --c-paid: var(--brand-500);
-    --c-paid-soft: 38 50 26;
-    --c-paid-ink: var(--brand-200);
-    --c-on-paid: 255 255 255;
+    --c-paid: 238 244 234;
+    --c-paid-soft: 46 58 50;
+    --c-paid-ink: 238 244 234;
+    --c-on-paid: 14 20 17;
+    --c-on-danger: 255 255 255;
     --c-check-open: var(--c-ink-faint);
     --c-warn: 245 180 81;
     --c-warn-icon: 232 146 40;
@@ -331,45 +364,45 @@
     --c-control: 46 55 50;
     --c-control-edge: 124 137 130;
     --c-control-track: 30 37 33;
-    --c-control-on: var(--brand-500);
-    --c-on-control: 255 255 255;
-    --line: rgba(255, 255, 255, 0.07);
-    --edge: rgba(255, 255, 255, 0.16);
+    --c-control-on: 238 244 234;
+    --c-on-control: 14 20 17;
+    --line: rgba(255, 255, 255, 0.08);
+    --edge: rgba(255, 255, 255, 0.08);
     --field: rgba(20, 26, 22, 0.85);
     --scrim: rgba(0, 0, 0, 0.5);
-    --glass-bg: rgba(28, 32, 28, 0.76);
-    --glass-strong-bg: rgba(28, 34, 30, 0.72);
-    --glass-clear-bg: rgba(28, 34, 30, 0.4);
-    --glass-edge: rgba(255, 255, 255, 0.25);
-    --glass-edge-clear: rgba(255, 255, 255, 0.325);
+    --glass-bg: rgba(30, 40, 35, 0.62);
+    --glass-strong-bg: rgba(22, 29, 25, 0.78);
+    --glass-clear-bg: rgba(30, 40, 35, 0.75);
+    --glass-edge: rgba(255, 255, 255, 0.08);
+    --glass-edge-clear: rgba(255, 255, 255, 0.08);
     --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.125);
     --glass-rim-solid: rgba(255, 255, 255, 0.14);
-    --glass-pill-bg: rgba(255, 255, 255, 0.1);
+    --glass-pill-bg: rgb(46, 90, 34);
     --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.24), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
-    --glass-fallback: rgba(28, 34, 30, 0.92);
-    --glass-opaque: #1c221e;
+    --glass-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
+    --glass-fallback: rgba(30, 40, 35, 0.94);
+    --glass-opaque: #1e2823;
     --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.5);
-    --nebel-base: #121612;
-    --nebel-base-rgb: 18 22 18;
-    --nebel-1: rgba(90, 122, 46, 0.16);
-    --nebel-2: rgba(222, 206, 176, 0.04);
-    --nebel-3: rgba(90, 122, 46, 0.1);
+    --nebel-base: #0e1411;
+    --nebel-base-rgb: 14 20 17;
+    --nebel-1: rgba(50, 100, 170, 0);
+    --nebel-2: rgba(150, 90, 60, 0);
+    --nebel-3: rgba(30, 130, 105, 0);
     --grain-opacity: 0.06;
     --chart-accent: #7f9c4f;
-    --chart-accent-light: #c8d8a9;
+    --chart-accent-light: #3f4a3b;
     --chart-neutral: #3a433e;
     --chart-avg: #8f9994;
     --chart-grid: #2a322d;
-    --chart-axis: #a9b3ae;
-    --chart-ink: #eef1ec;
-    --chart-ink-soft: #cdd4cf;
+    --chart-axis: #aeb9a7;
+    --chart-ink: #eef4ea;
+    --chart-ink-soft: #aeb9a7;
     --chart-over: #f87171;
-    --chart-paid: #7f9c4f;
-    --chart-paid-text: #c8d8a9;
+    --chart-paid: #aeb9a7;
+    --chart-paid-text: #eef4ea;
     --chart-cursor: rgba(255, 255, 255, 0.06);
     --chart-surface: #1a201c;
-    --chart-accent-muted: #3f5426;
+    --chart-accent-muted: #3f4a3b;
     --pea-1: #a7c07c;
     --pea-2: #7f9c4f;
     --pea-3: #5a7a2e;
@@ -384,22 +417,22 @@
     --cat-7: #f2f0e9;
     --cat-8: #8a776f;
     /* Luxe */
-    --hero-from: #1d2a0f;
-    --hero-to: #4b6626;
-    --hero-ink: 255 255 255;
-    --hero-ink-soft: 238 243 228;
+    --hero-from: #1c2521;
+    --hero-to: #2f472c;
+    --hero-ink: 238 244 234;
+    --hero-ink-soft: 190 200 183; /* a step lighter than ink-mute: 4.5 to 1 also on the green corner */
     --hero-warn: var(--c-warn);
-    --hero-rule: rgba(255, 255, 255, 0.16);
-    --hero-ring: 255 255 255;
-    --hero-ring-track: rgba(255, 255, 255, 0.16);
+    --hero-rule: rgba(255, 255, 255, 0.08);
+    --hero-ring: 238 244 234;
+    --hero-ring-track: rgba(255, 255, 255, 0.1);
     --hero-chip-bg: rgba(255, 255, 255, 0.86);
-    --hero-chip-ink: 34 47 18;
-    --hero-chip-on-bg: 14 22 10;
-    --hero-chip-on-ink: 255 255 255;
+    --hero-chip-ink: 20 32 15;
+    --hero-chip-on-bg: 238 244 234;
+    --hero-chip-on-ink: 14 20 17;
     /* dark: sky-deep and butter-deep are dark, their inks are the light ones */
     --hero-src-salary: var(--sky-ink);
     --hero-src-spielgeld: var(--butter-ink);
-    --hero-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+    --hero-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
     --butter: 58 44 6;
     --butter-ink: 255 226 154;
     --butter-ink-soft: 216 190 124;
@@ -417,46 +450,41 @@
     --pea-ink-soft: 178 196 152;
     --hero-chip-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.3);
     --hero-chip-solid: 255 255 255;
-    --card-ring: 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --card-ring: 0 0 0 1px rgba(255, 255, 255, 0.08);
     --pea-shade: #000000;
     --shadow-pea: 0 1px 1.5px rgba(0, 0, 0, 0.5);
-    --card-bg: rgba(30, 37, 32, 0.86);
-    --card-solid: 30 37 32;
-    --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.3), 0 16px 32px -16px rgba(0, 0, 0, 0.6);
-    --shadow-tile: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+    --card-bg: rgba(30, 40, 35, 0.62);
+    --card-solid: 30 40 35;
+    --shadow-card: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
+    --shadow-tile: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
     --pea-glint: #ffffff;
     --pea-body: #e3ead6;
     --pea-drop: rgba(0, 0, 0, 0.35);
     --logo-top: #7f9c4f;
     --logo-bottom: #4b6626;
     --logo-edge: rgba(255, 255, 255, 0.25);
-    --check-glint: #7a974a;
-    --check-body: #5a7a2e;
-    --check-rim: #3c521f;
-    --check-ink: #ffffff;
+    --check-glint: #ffffff;
+    --check-body: #eef4ea;
+    --check-rim: #c9d2c3;
+    --check-ink: #0e1411;
     --shadow-check: 0 1px 2px rgba(0, 0, 0, 0.45);
     --fab-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 12px 28px -8px rgba(0, 0, 0, 0.6);
     /* Luxe 2 */
-    --mesh-base: #121612;
-    --mesh-brand: #8fb34f;
-    --mesh-butter: #f5c542;
-    --mesh-peach: #ff9e7a;
-    --mesh-sky: #5f9dff;
-    --mesh-lilac: #a184ff;
-    --mesh-alpha: 0.45; /* dark: .16–.25 (text directly on the mesh keeps 4.5:1) */
+    --mesh-base: #0e1411;
+    --mesh-alpha: 1; /* dark: .16–.25 (text directly on the mesh keeps 4.5:1) */
     --mesh-reduced: 0.35;
     --grain-mesh: 0.05;
-    --glass2-rim-light: rgba(255, 255, 255, 0.35);
-    --glass2-rim-dim: rgba(255, 255, 255, 0.05);
-    --glass2-inner: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 26px 26px 52px -30px rgba(255, 255, 255, 0.08);
-    --glass2-contact: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --glass2-rim-light: rgba(255, 255, 255, 0.08);
+    --glass2-rim-dim: rgba(255, 255, 255, 0.08);
+    --glass2-inner: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --glass2-contact: 0 0 0 transparent;
     --glass2-tile-alpha: 0.86;
     --hero-shimmer: rgba(255, 255, 255, 0.16);
     --hero-ring-glow: rgba(255, 255, 255, 0.28);
     --glass2-inner-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 34px 34px 60px -30px rgba(255, 255, 255, 0.06);
-    --hero-rim-light: rgba(255, 255, 255, 0.3);
-    --hero-rim-dim: rgba(255, 255, 255, 0.04);
-    --hero-inner: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --hero-rim-light: rgba(255, 255, 255, 0.08);
+    --hero-rim-dim: rgba(255, 255, 255, 0.08);
+    --hero-inner: inset 0 1px 0 rgba(255, 255, 255, 0.1);
     --pea-light: #ffffff;
     --pea-dark: #000000;
     --pea-rim-light: rgba(255, 255, 255, 0.28);
@@ -469,33 +497,74 @@
     --sky-deep: 14 30 60;
     --lilac-deep: 34 22 68;
     --pea-deep: 28 40 20;
+    --donut-direkt: 125 138 117;
+    --donut-ueberschuss: 60 196 162;
+    --donut-spielgeld: 232 181 58;
+    --donut-ruecklage: 108 203 82;
+    --donut-vermoegen: 176 139 240;
+    --donut-fehlbetrag: 255 158 133;
+    --donut-track: rgba(255, 255, 255, 0.08);
+    --donut-progress-track: rgba(255, 255, 255, 0.1);
+    --donut-legend-track: rgba(255, 255, 255, 0.08);
+    --donut-dot-on: rgb(238, 244, 234);
+    --donut-dot-off: rgba(238, 244, 234, 0.3);
+    --donut-rule: rgba(255, 255, 255, 0.12);
+    --donut-select-edge: rgb(238, 244, 234);
+    --donut-hit-focus: rgba(238, 244, 234, 0.25);
+    --reserve-neu-grund: rgba(255, 255, 255, 0.08);
+    --verteilen-polster: 125 138 117;
+    --hero-sheen-mint: rgba(60, 100, 170, 0.26);
+    --hero-sheen-amber: rgba(90, 150, 70, 0.3);
+
+    /* redesign-1-grundlook (Board 29) */
+    --c-green: 108 203 82;
+    --c-green-from: #3e8f2e;
+    --c-green-to: #6ccb52;
+    --c-tab-on: 46 90 34;
+    --c-btn: 238 244 234;
+    --c-on-btn: 14 20 17;
+    --btn-outline: rgba(255, 255, 255, 0.22);
+    --hero-bg: rgba(34, 44, 39, 0.72);
+    --hero-over: 255 178 168; /* lighter than c-over, 4.5 to 1 also on the green corner */
+    --hero-sheen-peach: rgba(170, 110, 80, 0.18);
+    --mesh-sky: #3264aa;
+    --mesh-peach: #965a3c;
+    --mesh-lilac: #6e50aa;
+    --mesh-mint: #1e8269;
+    --mesh-lime: #6e9628;
+    --mesh-a-sky: 0.28;
+    --mesh-a-peach: 0.22;
+    --mesh-a-lilac: 0.24;
+    --mesh-a-mint: 0.3;
+    --mesh-a-lime: 0.18;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --c-canvas: 14 18 15;
+  --c-canvas: 14 20 17;
   --c-surface: 26 32 28;
   --c-raised: 46 55 50;
-  --c-ink: 238 241 236;
-  --c-ink-soft: 205 212 207;
-  --c-ink-mute: 169 179 174;
-  --c-ink-faint: 143 153 148;
-  --c-accent: var(--brand-500);
-  --c-accent-hover: var(--brand-400);
-  --c-accent-ink: var(--brand-200);
-  --c-accent-soft: 38 50 26;
-  --c-accent-soft-hover: 50 66 34;
-  --c-accent-strong: var(--brand-200);
-  --c-focus: var(--brand-300);
+  --c-ink: 238 244 234;
+  --c-ink-soft: 174 185 167;
+  --c-ink-mute: 174 185 167;
+  --c-ink-faint: 174 185 167;
+  --c-accent: 238 244 234;
+  --c-accent-hover: 214 222 210;
+  --c-accent-ink: 238 244 234;
+  --c-accent-soft: 46 58 50;
+  --c-accent-soft-hover: 56 70 60;
+  --c-accent-strong: 238 244 234;
+  --c-focus: 238 244 234;
   --c-mark: var(--brand-300);
   --c-track-edge: var(--brand-400);
   --track-rgb: 255 255 255;
   --track-alpha: 0.12;
-  --c-paid: var(--brand-500);
-  --c-paid-soft: 38 50 26;
-  --c-paid-ink: var(--brand-200);
-  --c-on-paid: 255 255 255;
+  --c-paid: 238 244 234;
+  --c-paid-soft: 46 58 50;
+  --c-paid-ink: 238 244 234;
+  --c-on-paid: 14 20 17;
+  --c-on-danger: 255 255 255;
   --c-check-open: var(--c-ink-faint);
   --c-warn: 245 180 81;
   --c-warn-icon: 232 146 40;
@@ -514,45 +583,45 @@
   --c-control: 46 55 50;
   --c-control-edge: 124 137 130;
   --c-control-track: 30 37 33;
-  --c-control-on: var(--brand-500);
-  --c-on-control: 255 255 255;
-  --line: rgba(255, 255, 255, 0.07);
-  --edge: rgba(255, 255, 255, 0.16);
+  --c-control-on: 238 244 234;
+  --c-on-control: 14 20 17;
+  --line: rgba(255, 255, 255, 0.08);
+  --edge: rgba(255, 255, 255, 0.08);
   --field: rgba(20, 26, 22, 0.85);
   --scrim: rgba(0, 0, 0, 0.5);
-  --glass-bg: rgba(28, 32, 28, 0.76);
-  --glass-strong-bg: rgba(28, 34, 30, 0.72);
-  --glass-clear-bg: rgba(28, 34, 30, 0.4);
-  --glass-edge: rgba(255, 255, 255, 0.25);
-  --glass-edge-clear: rgba(255, 255, 255, 0.325);
+  --glass-bg: rgba(30, 40, 35, 0.62);
+  --glass-strong-bg: rgba(22, 29, 25, 0.78);
+  --glass-clear-bg: rgba(30, 40, 35, 0.75);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-edge-clear: rgba(255, 255, 255, 0.08);
   --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.125);
   --glass-rim-solid: rgba(255, 255, 255, 0.14);
-  --glass-pill-bg: rgba(255, 255, 255, 0.1);
+  --glass-pill-bg: rgb(46, 90, 34);
   --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.24), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
-  --glass-fallback: rgba(28, 34, 30, 0.92);
-  --glass-opaque: #1c221e;
+  --glass-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
+  --glass-fallback: rgba(30, 40, 35, 0.94);
+  --glass-opaque: #1e2823;
   --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.5);
-  --nebel-base: #121612;
-  --nebel-base-rgb: 18 22 18;
-  --nebel-1: rgba(90, 122, 46, 0.16);
-  --nebel-2: rgba(222, 206, 176, 0.04);
-  --nebel-3: rgba(90, 122, 46, 0.1);
+  --nebel-base: #0e1411;
+  --nebel-base-rgb: 14 20 17;
+  --nebel-1: rgba(50, 100, 170, 0);
+  --nebel-2: rgba(150, 90, 60, 0);
+  --nebel-3: rgba(30, 130, 105, 0);
   --grain-opacity: 0.06;
   --chart-accent: #7f9c4f;
-  --chart-accent-light: #c8d8a9;
+  --chart-accent-light: #3f4a3b;
   --chart-neutral: #3a433e;
   --chart-avg: #8f9994;
   --chart-grid: #2a322d;
-  --chart-axis: #a9b3ae;
-  --chart-ink: #eef1ec;
-  --chart-ink-soft: #cdd4cf;
+  --chart-axis: #aeb9a7;
+  --chart-ink: #eef4ea;
+  --chart-ink-soft: #aeb9a7;
   --chart-over: #f87171;
-  --chart-paid: #7f9c4f;
-  --chart-paid-text: #c8d8a9;
+  --chart-paid: #aeb9a7;
+  --chart-paid-text: #eef4ea;
   --chart-cursor: rgba(255, 255, 255, 0.06);
   --chart-surface: #1a201c;
-  --chart-accent-muted: #3f5426;
+  --chart-accent-muted: #3f4a3b;
   --pea-1: #a7c07c;
   --pea-2: #7f9c4f;
   --pea-3: #5a7a2e;
@@ -567,22 +636,22 @@
   --cat-7: #f2f0e9;
   --cat-8: #8a776f;
   /* Luxe */
-  --hero-from: #1d2a0f;
-  --hero-to: #4b6626;
-  --hero-ink: 255 255 255;
-  --hero-ink-soft: 238 243 228;
+  --hero-from: #1c2521;
+  --hero-to: #2f472c;
+  --hero-ink: 238 244 234;
+  --hero-ink-soft: 190 200 183; /* a step lighter than ink-mute: 4.5 to 1 also on the green corner */
   --hero-warn: var(--c-warn);
-  --hero-rule: rgba(255, 255, 255, 0.16);
-  --hero-ring: 255 255 255;
-  --hero-ring-track: rgba(255, 255, 255, 0.16);
+  --hero-rule: rgba(255, 255, 255, 0.08);
+  --hero-ring: 238 244 234;
+  --hero-ring-track: rgba(255, 255, 255, 0.1);
   --hero-chip-bg: rgba(255, 255, 255, 0.86);
-  --hero-chip-ink: 34 47 18;
-  --hero-chip-on-bg: 14 22 10;
-  --hero-chip-on-ink: 255 255 255;
+  --hero-chip-ink: 20 32 15;
+  --hero-chip-on-bg: 238 244 234;
+  --hero-chip-on-ink: 14 20 17;
   /* dark: sky-deep and butter-deep are dark, their inks are the light ones */
   --hero-src-salary: var(--sky-ink);
   --hero-src-spielgeld: var(--butter-ink);
-  --hero-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+  --hero-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
   --butter: 58 44 6;
   --butter-ink: 255 226 154;
   --butter-ink-soft: 216 190 124;
@@ -600,46 +669,41 @@
   --pea-ink-soft: 178 196 152;
   --hero-chip-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.3);
   --hero-chip-solid: 255 255 255;
-  --card-ring: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --card-ring: 0 0 0 1px rgba(255, 255, 255, 0.08);
   --pea-shade: #000000;
   --shadow-pea: 0 1px 1.5px rgba(0, 0, 0, 0.5);
-  --card-bg: rgba(30, 37, 32, 0.86);
-  --card-solid: 30 37 32;
-  --shadow-card: 0 1px 1px rgba(0, 0, 0, 0.3), 0 16px 32px -16px rgba(0, 0, 0, 0.6);
-  --shadow-tile: 0 1px 1px rgba(0, 0, 0, 0.3), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+  --card-bg: rgba(30, 40, 35, 0.62);
+  --card-solid: 30 40 35;
+  --shadow-card: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
+  --shadow-tile: 0 14px 34px -20px rgba(0, 0, 0, 0.8);
   --pea-glint: #ffffff;
   --pea-body: #e3ead6;
   --pea-drop: rgba(0, 0, 0, 0.35);
   --logo-top: #7f9c4f;
   --logo-bottom: #4b6626;
   --logo-edge: rgba(255, 255, 255, 0.25);
-  --check-glint: #7a974a;
-  --check-body: #5a7a2e;
-  --check-rim: #3c521f;
-  --check-ink: #ffffff;
+  --check-glint: #ffffff;
+  --check-body: #eef4ea;
+  --check-rim: #c9d2c3;
+  --check-ink: #0e1411;
   --shadow-check: 0 1px 2px rgba(0, 0, 0, 0.45);
   --fab-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 12px 28px -8px rgba(0, 0, 0, 0.6);
   /* Luxe 2 */
-  --mesh-base: #121612;
-  --mesh-brand: #8fb34f;
-  --mesh-butter: #f5c542;
-  --mesh-peach: #ff9e7a;
-  --mesh-sky: #5f9dff;
-  --mesh-lilac: #a184ff;
-  --mesh-alpha: 0.45; /* dark: .16–.25 (text directly on the mesh keeps 4.5:1) */
+  --mesh-base: #0e1411;
+  --mesh-alpha: 1; /* dark: .16–.25 (text directly on the mesh keeps 4.5:1) */
   --mesh-reduced: 0.35;
   --grain-mesh: 0.05;
-  --glass2-rim-light: rgba(255, 255, 255, 0.35);
-  --glass2-rim-dim: rgba(255, 255, 255, 0.05);
-  --glass2-inner: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 26px 26px 52px -30px rgba(255, 255, 255, 0.08);
-  --glass2-contact: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --glass2-rim-light: rgba(255, 255, 255, 0.08);
+  --glass2-rim-dim: rgba(255, 255, 255, 0.08);
+  --glass2-inner: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass2-contact: 0 0 0 transparent;
   --glass2-tile-alpha: 0.86;
   --hero-shimmer: rgba(255, 255, 255, 0.16);
   --hero-ring-glow: rgba(255, 255, 255, 0.28);
   --glass2-inner-pressed: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 34px 34px 60px -30px rgba(255, 255, 255, 0.06);
-  --hero-rim-light: rgba(255, 255, 255, 0.3);
-  --hero-rim-dim: rgba(255, 255, 255, 0.04);
-  --hero-inner: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --hero-rim-light: rgba(255, 255, 255, 0.08);
+  --hero-rim-dim: rgba(255, 255, 255, 0.08);
+  --hero-inner: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --pea-light: #ffffff;
   --pea-dark: #000000;
   --pea-rim-light: rgba(255, 255, 255, 0.28);
@@ -652,4 +716,44 @@
   --sky-deep: 14 30 60;
   --lilac-deep: 34 22 68;
   --pea-deep: 28 40 20;
+  --donut-direkt: 125 138 117;
+  --donut-ueberschuss: 60 196 162;
+  --donut-spielgeld: 232 181 58;
+  --donut-ruecklage: 108 203 82;
+  --donut-vermoegen: 176 139 240;
+  --donut-fehlbetrag: 255 158 133;
+  --donut-track: rgba(255, 255, 255, 0.08);
+  --donut-progress-track: rgba(255, 255, 255, 0.1);
+  --donut-legend-track: rgba(255, 255, 255, 0.08);
+  --donut-dot-on: rgb(238, 244, 234);
+  --donut-dot-off: rgba(238, 244, 234, 0.3);
+  --donut-rule: rgba(255, 255, 255, 0.12);
+  --donut-select-edge: rgb(238, 244, 234);
+  --donut-hit-focus: rgba(238, 244, 234, 0.25);
+  --reserve-neu-grund: rgba(255, 255, 255, 0.08);
+  --verteilen-polster: 125 138 117;
+  --hero-sheen-mint: rgba(60, 100, 170, 0.26);
+  --hero-sheen-amber: rgba(90, 150, 70, 0.3);
+
+  /* redesign-1-grundlook (Board 29) */
+  --c-green: 108 203 82;
+  --c-green-from: #3e8f2e;
+  --c-green-to: #6ccb52;
+  --c-tab-on: 46 90 34;
+  --c-btn: 238 244 234;
+  --c-on-btn: 14 20 17;
+  --btn-outline: rgba(255, 255, 255, 0.22);
+  --hero-bg: rgba(34, 44, 39, 0.72);
+  --hero-over: 255 178 168; /* lighter than c-over, 4.5 to 1 also on the green corner */
+  --hero-sheen-peach: rgba(170, 110, 80, 0.18);
+  --mesh-sky: #3264aa;
+  --mesh-peach: #965a3c;
+  --mesh-lilac: #6e50aa;
+  --mesh-mint: #1e8269;
+  --mesh-lime: #6e9628;
+  --mesh-a-sky: 0.28;
+  --mesh-a-peach: 0.22;
+  --mesh-a-lilac: 0.24;
+  --mesh-a-mint: 0.3;
+  --mesh-a-lime: 0.18;
 }

@@ -121,10 +121,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await card.screenshot({ path: `${DIR}/${tag}-dezember-drueber.jpg`, type: 'jpeg', quality: 78 });
         const untouched = await numbers(page);
         await tickAll(page, tap, 'open');
-        await expect(page.getByTestId('dein-monat-bills-done')).toBeVisible();
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toBeVisible();
         expect(await numbers(page), 'alles abgehakt').toEqual(untouched);
         await tickAll(page, tap, 'paid');
-        await expect(page.getByTestId('dein-monat-bills-done')).toHaveCount(0);
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toHaveCount(0);
         expect(await numbers(page), 'wieder zurück').toEqual(untouched);
       });
     });

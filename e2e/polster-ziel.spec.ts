@@ -126,7 +126,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const month = page.getByTestId('bottom-sheet');
         // the Rücklage at 0, the Polster by the rule „Alles“; nothing ticked yet
         const block = page.getByTestId('verteilen');
-        await expect(page.getByTestId('verteilen-confirm')).toHaveText('Nichts ausgewählt');
+        // redesign-1-grundlook, C4: nothing ticked – the button says what to do, greyed out
+        await expect(page.getByTestId('verteilen-confirm')).toHaveText('Haken setzen, was du überwiesen hast');
+        await expect(page.getByTestId('verteilen-confirm')).toBeDisabled();
         await zeroReserve(page);
         await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-cents', String(Math.min(surplus, 600000)));
         const after = 1400000 + Math.min(surplus, 600000);

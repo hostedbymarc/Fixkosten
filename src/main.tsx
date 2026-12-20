@@ -1,4 +1,8 @@
-import '@fontsource-variable/inter';
+// redesign-1-grundlook: Outfit, self-hosted (in the PWA precache, works offline) – 300 big numbers, 400 text, 500 headings, 600 emphasis
+import '@fontsource/outfit/300.css';
+import '@fontsource/outfit/400.css';
+import '@fontsource/outfit/500.css';
+import '@fontsource/outfit/600.css';
 import './index.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

@@ -334,7 +334,7 @@ export function MonthChips({
               aria-pressed={active}
               onClick={() => onChange(active ? value.filter((x) => x !== m) : [...value, m].sort((a, b) => a - b))}
               className={`focus-ring h-11 rounded-xl border text-[14px] font-medium ${
-                active ? 'border-accent bg-accent text-white' : 'border-edge bg-field text-ink-soft hover:border-zinc-300'
+                active ? 'border-accent bg-accent text-btn-on' : 'border-edge bg-field text-ink-soft hover:border-zinc-300'
               }`}
             >
               {shortMonthName(m)}
@@ -361,9 +361,7 @@ export function PrimaryButton({ children, disabled, type = 'submit', onClick, da
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`focus-ring h-12 w-full rounded-2xl text-[16px] font-semibold text-white disabled:opacity-40 ${
-        danger ? 'bg-danger hover:bg-danger-hover' : 'bg-accent hover:bg-accent-hover'
-      }`}
+      className={`focus-ring h-12 w-full ${danger ? 'rounded-full text-[16px] font-semibold text-white bg-danger hover:bg-danger-hover disabled:opacity-40' : 'btn-primary'}`}
     >
       {children}
     </button>

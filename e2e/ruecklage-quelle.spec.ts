@@ -202,18 +202,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jänner 2027');
         const jan = page.getByTestId('dein-monat').getByTestId('hero-donut');
         await expect(jan.getByTestId('hero-donut-progress')).toHaveCount(0);
-        const shownB = async () => (await jan.getByTestId('hero-donut-view-amounts').evaluate((el) => getComputedStyle(el).opacity)) === '1';
-        await settled(page);
-        if (!(await shownB())) await tap(jan.getByTestId('hero-donut-toggle'));
-        await expect.poll(shownB).toBe(true);
-        await expect(jan.getByTestId('hero-donut-paid-label')).toHaveText(/geplant/i);
-        // aufraeumen-3 R1: one line „davon € X Vermögensaufbau“
-        await expect(jan.getByTestId('hero-donut-wealth')).toHaveText(/^davon €\s[\d.]+(,\d{2})? Vermögensaufbau$/);
+        // redesign-1-grundlook, C2: no view B any more – „Geplant / davon Vermögensaufbau“ in the fold under the ring
+        const fold = page.getByTestId('dein-monat-amounts-toggle');
+        if ((await fold.getAttribute('aria-expanded')) !== 'true') await tap(fold);
+        const rows = page.getByTestId('dein-monat-amounts-row');
+        await expect(rows).toHaveCount(2);
+        await expect(rows.first()).toContainText('Geplant');
+        await expect(rows.last()).toHaveText(/^davon Vermögensaufbau\s*€\s[\d.]+(,\d{2})?$/);
         // the milestone toast (pull undone) gone first: it would cover the legend
         await expect(page.locator('[role="status"][aria-live="polite"] > div')).toHaveCount(0, { timeout: 15000 });
         await shot(page, `${tag}-hero-jaenner`, page.getByTestId('dein-monat'));
-        await tap(jan.getByTestId('hero-donut-toggle'));
-        await expect(jan.getByTestId('hero-donut-view-percent')).toHaveCSS('opacity', '1');
         await expect(jan.getByTestId('hero-donut-percent')).toHaveText(/^0\s*%$/);
         await expect(jan.getByTestId('hero-donut-sub')).toHaveText(/^0 von \d+/i);
       });

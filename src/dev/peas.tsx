@@ -1,7 +1,7 @@
 // Dev-only page /dev/peas/ (dev/peas/index.html is not part of the production build): every <Pea>
 // size × colour × state, the open check, the FAB and the logo – light and dark side by side (two
 // frames of this page with ?theme=…). ?icon=<px> renders only the logo at that size.
-import '@fontsource-variable/inter';
+import '@fontsource/outfit/400.css';
 import '../index.css';
 import { createRoot } from 'react-dom/client';
 import { Logo } from '../components/Logo';

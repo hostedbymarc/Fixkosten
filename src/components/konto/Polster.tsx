@@ -65,9 +65,9 @@ const eur = (cents: number) => formatEUR(cents / 100);
 /** months with one decimal („4,1“) */
 const dec = (n: number) => n.toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[15px] font-semibold';
-/** the action of the green card (as „Überwiesen“ there) */
+/** the main action of a card or sheet (redesign-1-grundlook: filled pill in the text colour) */
 export const ACTION =
-  'focus-ring press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-100 px-5 text-center text-[15px] font-semibold leading-snug text-brand-700 shadow-card disabled:opacity-40';
+  'focus-ring press btn-primary min-h-12';
 /** „ca. € 3.425“: whole euros */
 
 /** The plan with the Polster: the rows of „Dein Plan“ (month cards) and the projection from today's Polster on. */
@@ -127,7 +127,7 @@ export function CushionBar({ balance, goal, height = 12, testId }: { balance: nu
       data-percent={pct}
       data-next={next ?? undefined}
     >
-      <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (balance * 100) / goal)}%` }} />
+      <div className="fill-green h-full rounded-full" style={{ width: `${Math.min(100, (balance * 100) / goal)}%` }} />
       {[25, 50, 75].map((m) => (
         <span
           key={m}
@@ -184,7 +184,7 @@ export function PolsterCard({ plan }: { plan: MonthPlan }) {
         ) : (
           <>
             <span className="num flex w-full items-baseline justify-between gap-3">
-              <span className="text-[26px] font-bold tracking-[-0.02em] text-ink" data-testid="polster-card-balance">
+              <span className="text-[26px] font-light tracking-[-0.02em] text-ink" data-testid="polster-card-balance">
                 {eur(balance)}
               </span>
               <span className="text-[14px] text-ink-mute" data-testid="polster-card-goal">
@@ -1016,7 +1016,7 @@ function GoalCard({
         </span>
         {head.right && <span data-testid="polster-goal">{head.right}</span>}
       </p>
-      <span className="num text-[40px] font-bold leading-tight tracking-[-0.03em] text-ink" data-testid="polster-balance">
+      <span className="num t-big leading-tight text-ink" data-testid="polster-balance">
         {eur(balance)}
       </span>
       {goal !== null && <CushionBar balance={balance} goal={goal} height={14} testId="polster-bar" />}
@@ -1039,7 +1039,7 @@ function GoalCard({
         onClick={correct.toggle}
         aria-expanded={correct.open}
         aria-controls={correct.id}
-        className="focus-ring press mt-1 flex min-h-11 w-full items-center justify-center rounded-xl hero-outline text-[15px] font-semibold"
+        className="focus-ring press btn-text mt-1 w-full"
         data-testid="polster-correct"
       >
         {t('cushion4.correct')}

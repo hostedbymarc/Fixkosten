@@ -30,9 +30,9 @@ export interface BootTheme {
   base: string;
   /** --c-mark: the logo (brand; a lighter brand tone in dark mode) */
   mark: [number, number, number];
-  /** --mesh-* colours and --mesh-alpha */
+  /** --mesh-* colours and their alpha per field (--mesh-a-*) */
   mesh: Record<Hue, [number, number, number]>;
-  meshAlpha: number;
+  meshA: Record<Hue, number>;
 }
 
 function resolve(vars: Vars, name: string): string {
@@ -50,7 +50,7 @@ function channels(value: string): [number, number, number] {
   throw new Error(`tokens.css: cannot read colour ${value}`);
 }
 
-const HUES: Hue[] = ['brand', 'butter', 'peach', 'sky', 'lilac'];
+const HUES: Hue[] = ['sky', 'peach', 'lilac', 'mint', 'lime'];
 
 /** Light and dark values of the start screen, read from tokens.css. */
 export function bootThemes(tokensCss: string): { light: BootTheme; dark: BootTheme } {
@@ -60,7 +60,7 @@ export function bootThemes(tokensCss: string): { light: BootTheme; dark: BootThe
     base: resolve(v, '--nebel-base').toLowerCase(),
     mark: channels(resolve(v, '--c-mark')),
     mesh: Object.fromEntries(HUES.map((h) => [h, channels(resolve(v, `--mesh-${h}`))])) as Record<Hue, [number, number, number]>,
-    meshAlpha: Number(resolve(v, '--mesh-alpha')),
+    meshA: Object.fromEntries(HUES.map((h) => [h, Number(resolve(v, `--mesh-a-${h}`)) * Number(resolve(v, '--mesh-alpha'))])) as Record<Hue, number>,
   });
   return { light: theme(light), dark: theme(dark) };
 }
@@ -75,7 +75,7 @@ const rgb = ([r, g, b]: [number, number, number], a?: number) => (a === undefine
  */
 export function meshLayers(t: BootTheme): string {
   const fields = COMPOSITIONS.monat.fields.map((f) => {
-    const a = Math.min(1, f.a * t.meshAlpha);
+    const a = Math.min(1, f.a * t.meshA[f.hue]);
     const stops = FADE.map(([at, share]) => `${rgb(t.mesh[f.hue], a * share)} ${num(at * 100)}%`).join(', ');
     return `radial-gradient(circle ${f.r}vmax at ${num(f.x * 100)}% ${num(f.y * 100)}%, ${stops})`;
   });
