@@ -231,9 +231,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const confirm = page.getByTestId('dein-monat-confirm');
         await expect(confirm).toHaveText(/^€\s[\d.]+,\d{2} aufs Fixkostenkonto überwiesen$/);
         await tap(confirm);
-        // redesign-1-grundlook, C1: the Rücklage joins the status line once confirmed
-        await expect(page.getByTestId('dein-monat-status-text')).toHaveText(/, Rücklage überwiesen$/);
+        // redesign-1-grundlook, C1: the Rücklage joins only the all-paid line; while bills are open the count stays alone
         await expect(confirm).toHaveCount(0);
+        await expect(page.getByTestId('dein-monat-status-text')).toHaveText(/^\d+ von \d+ bezahlt$/);
       });
 
       test('Layout: iPhone ohne Scrollen, iPad und Desktop Karte links, großer Monat rechts', async ({ page }) => {
