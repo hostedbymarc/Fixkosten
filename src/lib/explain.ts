@@ -37,7 +37,7 @@ export interface DeductionsExplanation {
   breakdown: string;
   /** with salary „Netto € 7.819 − Abzüge € 6.449 = Frei verfügbar € 1.370“, without „… = € 6.449“ */
   formula: string;
-  /** „€ 1.060 Vermögensaufbau nicht vom Netto, nicht abgezogen“; null when everything comes from the net salary */
+  /** „€ 1.060 Vermögensaufbau nicht vom Gehalt, nicht abgezogen“; null when everything comes from the net salary */
   notFromNet: string | null;
 }
 
@@ -52,6 +52,6 @@ export function deductionsExplanation(
       f.netSalary === null || f.free === null
         ? `${breakdown} = ${formatEUR(f.deductions)}`
         : `Netto ${formatEUR(f.netSalary)} − Abzüge ${formatEUR(f.deductions)} = Frei verfügbar ${formatEUR(f.free)}`,
-    notFromNet: Math.round(f.wealthNotFromNet * 100) > 0 ? `${formatEUR(f.wealthNotFromNet)} Vermögensaufbau nicht vom Netto, nicht abgezogen` : null,
+    notFromNet: Math.round(f.wealthNotFromNet * 100) > 0 ? `${formatEUR(f.wealthNotFromNet)} Vermögensaufbau nicht vom Gehalt, nicht abgezogen` : null,
   };
 }

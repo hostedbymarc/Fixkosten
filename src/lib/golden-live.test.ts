@@ -95,7 +95,7 @@ describe('Golden Oktober 2026, „Miete Nord“ auf „nicht abziehen“ (nur im
     expect(f.free).toBe(499.5);
     expect(plain(formatPercent(f.savingsRate!))).toBe('16,7 %');
     expect(plain(deductionsExplanation(f).breakdown)).toBe('€ 3.488,50 Fixkosten + € 800 Vermögensaufbau');
-    expect(plain(deductionsExplanation(f).notFromNet!)).toBe('€ 1.060 Vermögensaufbau nicht vom Netto, nicht abgezogen');
+    expect(plain(deductionsExplanation(f).notFromNet!)).toBe('€ 1.060 Vermögensaufbau nicht vom Gehalt, nicht abgezogen');
     // the older API follows
     expect([wealthBuilding(ds, OKT), wealthFromNet(ds, OKT), freeAfterFixed(ds, OKT)]).toEqual([1860, 800, 499.5]);
     expect(savingsRate(ds, OKT)).toBe(f.savingsRate);
@@ -106,7 +106,7 @@ describe('Golden Oktober 2026, „Miete Nord“ auf „nicht abziehen“ (nur im
     expect(f.total).toBe(before.total);
     expect(freeAfterFixedAvg(ds, OKT)).toBe(1035.83);
     expect(header(ds, f, OKT, 'Investieren')[0]).toBe(1860);
-    expect(plain(formatAvg(wealthBuildingAvg(ds, OKT)))).toBe('€ 800,00');
+    expect(plain(formatAvg(wealthBuildingAvg(ds, OKT)))).toBe('€ 800');
     expect(f.categories.map((c) => [c.category.name, c.total, c.paidCount, c.count])).toEqual(
       before.categories.map((c) => [c.category.name, c.total, c.paidCount, c.count]),
     );
@@ -131,8 +131,8 @@ describe('Analyse (heute = Oktober 2026, Live-Export)', () => {
     expect(d.rows.map((r) => [r.category.name, plain(formatAvg(r.monthly)), plain(formatPercent(r.share))])).toEqual([
       ['Wohnen & Leben', '€ 1.675,50', '56,8 %'],
       ['Immo', '€ 1.034,67', '35,0 %'],
-      ['Abos', '€ 137,00', '4,6 %'],
-      ['Sonstiges', '€ 105,00', '3,6 %'],
+      ['Abos', '€ 137', '4,6 %'],
+      ['Sonstiges', '€ 105', '3,6 %'],
     ]);
     expect(plain(formatAvg(d.total))).toBe('€ 2.952,17');
     expect(plain(formatPercent(d.rows.reduce((a, r) => a + r.share, 0)))).toBe('100,0 %');
@@ -140,7 +140,7 @@ describe('Analyse (heute = Oktober 2026, Live-Export)', () => {
 
   it('Teuerster Monat Nov 2026 · 5.649 · 2.697 über Ø', () => {
     const s = forecastSummary(yearForecast(ds, OKT));
-    expect([s.label, plain(s.value), plain(s.sub)]).toEqual(['Teuerster Monat', 'Nov 2026 · € 5.649', '€ 2.697 über Ø']);
+    expect([s.label, plain(s.value), plain(s.sub)]).toEqual(['Teuerster Monat', 'Nov 2026: € 5.649', '€ 2.697 über Ø']);
   });
 
   it('Sparquote-Karte Oktober 2026: 38,8 % · € 1.860', () => {

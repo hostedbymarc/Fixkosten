@@ -222,7 +222,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
                     <span data-testid="dein-monat-sparquote-q1">{bright(t('sparquote.line', { monat: monthName(period), q1: quoteText(quote.q1) }), `${quoteText(quote.q1)} %`)}</span>
                     {quote.q2 !== null && (
                       <>
-                        {' · '}
+                        {', '}
                         <span data-testid="dein-monat-sparquote-q2">{bright(t('sparquote.more', { q2: quoteText(quote.q2) }), `${quoteText(quote.q2)} %`)}</span>
                       </>
                     )}
@@ -592,7 +592,7 @@ function ItemLine({ item, testId, target }: { item: CardItem; testId: string; ta
     <>
       <span className="min-w-0">
         <span className="break-words" data-testid={`${testId}-item-name`}>{name}</span>
-        <span className="text-ink-mute"> · {t(item.plan.kind === 'due' ? 'month.list.due' : 'month.list.for', { monat: monthName(item.plan.period) })}</span>
+        <span className="text-ink-mute">, {t(item.plan.kind === 'due' ? 'month.list.due' : 'month.list.for', { monat: monthName(item.plan.period) })}</span>
         {item.plan.saved > 0 && (
           <span className="num text-ink-mute" data-testid={`${testId}-item-saved`}>
             {' '}
@@ -608,7 +608,7 @@ function ItemLine({ item, testId, target }: { item: CardItem; testId: string; ta
     <>
       <span className="min-w-0">
         <span className="break-words" data-testid={`${testId}-item-name`}>{name}</span>
-        {(item.date || note) && <span className="text-ink-mute"> · {[shortDate(item.date), note].filter(Boolean).join(' · ')}</span>}
+        {(item.date || note) && <span className="text-ink-mute">, {[shortDate(item.date), note].filter(Boolean).join(', ')}</span>}
       </span>
       <span className="num shrink-0 whitespace-nowrap font-medium" data-testid={`${testId}-item-amount`}>
         {item.amount < 0 ? minus(-item.amount) : money(item.amount)}

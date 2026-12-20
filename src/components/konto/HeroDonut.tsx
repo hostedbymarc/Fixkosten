@@ -331,7 +331,7 @@ export function HeroDonut({
   );
 }
 
-const LABEL = 'block text-[9px] font-semibold uppercase leading-[1.7] text-ink-soft';
+const LABEL = 'label block leading-[1.7]';
 
 /** view A: „58 %“ and „11 VON 19 / BEZAHLT“ */
 function Percent({ progress }: { progress: Progress }) {
@@ -348,7 +348,7 @@ function Percent({ progress }: { progress: Progress }) {
           </>
         )}
       </span>
-      <span className="mt-[14px] block tracking-[1.4px]" data-testid="hero-donut-sub">
+      <span className="mt-[14px] block" data-testid="hero-donut-sub">
         {pct === null ? (
           <span className={LABEL}>{t('donut.none')}</span>
         ) : pct === 100 ? (
@@ -430,7 +430,7 @@ function Euros({ amounts, ring, box }: { amounts: RingAmounts; ring: number; box
           </span>
         )}
       </span>
-      <span className="mt-[9px] block text-[9px] font-semibold uppercase leading-none tracking-[1.4px] text-ink-soft" data-testid="hero-donut-paid-label">
+      <span className="mt-[9px] block label leading-none" data-testid="hero-donut-paid-label">
         {t(amounts.kind === 'none' ? 'donut.none' : amounts.kind === 'planned' ? 'donut.planned' : 'donut.paid')}
       </span>
       {amounts.kind !== 'none' && (
@@ -438,11 +438,9 @@ function Euros({ amounts, ring, box }: { amounts: RingAmounts; ring: number; box
           <span className="mb-[10px] mt-[11px] block h-px w-8" style={{ backgroundColor: 'var(--donut-rule)' }} data-rule="" />
           {amounts.kind === 'planned' ? (
             <>
-              <span className="block text-[12px] font-medium leading-none text-ink" data-testid="hero-donut-wealth">
+              {/* aufraeumen-3 R1: one line „davon € X Vermögensaufbau“ */}
+              <span className="label block leading-none" data-testid="hero-donut-wealth">
                 {t('donut.wealthOf', { betrag: money(amounts.wealth) })}
-              </span>
-              <span className="mt-[7px] block text-[9px] font-semibold uppercase leading-none tracking-[1.2px] text-ink-soft" data-testid="hero-donut-wealth-label">
-                {segmentName('vermoegen')}
               </span>
             </>
           ) : amounts.kind === 'open' ? (
@@ -450,12 +448,12 @@ function Euros({ amounts, ring, box }: { amounts: RingAmounts; ring: number; box
               <span className="block text-[12px] font-medium leading-none text-ink" data-testid="hero-donut-open">
                 {money(amounts.open)}
               </span>
-              <span className="mt-[7px] block text-[9px] font-semibold uppercase leading-none tracking-[1.2px] text-ink-soft" data-testid="hero-donut-open-label">
+              <span className="mt-[7px] block label leading-none" data-testid="hero-donut-open-label">
                 {t('donut.open')}
               </span>
             </>
           ) : (
-            <span className="block text-[9px] font-semibold uppercase leading-none tracking-[1.2px] text-ink-soft" data-testid="hero-donut-all">
+            <span className="block label leading-none" data-testid="hero-donut-all">
               {t('donut.all')}
             </span>
           )}
@@ -498,7 +496,7 @@ function Chosen({ seg, ring, box }: { seg: Segment; ring: number; box: RefObject
       data-testid="hero-donut-chosen"
       data-size={size}
     >
-      <span className="mb-[9px] block text-[9px] font-semibold uppercase leading-none tracking-[1.4px] text-ink-soft" data-fit="" data-testid="hero-donut-chosen-name">
+      <span className="mb-[9px] block label leading-none" data-fit="" data-testid="hero-donut-chosen-name">
         {segmentName(seg.key)}
       </span>
       <span className="block leading-[1.15] text-ink" data-fit="" data-testid="hero-donut-chosen-amount">

@@ -38,7 +38,7 @@ export function ImportSheet({
   ];
 
   return (
-    <BottomSheet title="Sicherung importieren" subtitle={`${fileName} · vom ${formatDate(backup.exportedAt)}`} onClose={onClose}>
+    <BottomSheet title="Sicherung importieren" subtitle={`${fileName} vom ${formatDate(backup.exportedAt)}`} onClose={onClose}>
       <div className="flex flex-col gap-4" data-testid="import-sheet">
         <table className="w-full text-left text-[14px]">
           <thead>

@@ -1,8 +1,9 @@
-import { dueDayInPeriod, effectiveDate } from '../lib/calc';
+import { localToday } from '../lib/activeMonth';
+import { dueDayInPeriod, effectiveDate, planForPeriod, planHistory } from '../lib/calc';
 import { ClockIcon } from './Icons';
 import { formatDayMonth, formatDelta, formatEUR } from '../lib/format';
-import { shortMonthName } from '../lib/period';
-import type { Frequency, Period, PlanEntry } from '../lib/types';
+import { monthName } from '../lib/period';
+import type { Frequency, Period, PlanEntry, Position } from '../lib/types';
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = {
   monthly: 'Monatlich',
@@ -18,40 +19,103 @@ export function formatIsoDate(iso: string): string {
   return `${d}.${m}.${y}`;
 }
 
+// aufraeumen-3 R2: no „A · B“ chains. Every schedule is one short phrase with comma or word,
+// lower case, full month names: „halbjährlich, Juni und Dezember“, „jährlich im Dezember“.
+
+/** 1 → 'Jänner' (full German month name, de-AT) */
+export function fullMonthName(month: number): string {
+  return monthName(`2000-${String(month).padStart(2, '0')}`);
+}
+
+/** [6, 12] → 'Juni und Dezember'; [1, 4, 7, 10] → 'Jänner, April, Juli, Oktober' */
+function monthList(months: number[]): string {
+  const names = [...months].sort((a, b) => a - b).map(fullMonthName);
+  return names.length === 2 ? `${names[0]} und ${names[1]}` : names.join(', ');
+}
+
+const dayText = (dueDay: number) => (dueDay === 31 ? 'am Monatsletzten' : `am ${dueDay}.`);
+
+/** '2026-12-02' → '2.12.' */
+function dayMonthOf(iso: string): string {
+  return formatDayMonth(Number(iso.slice(8, 10)), Number(iso.slice(5, 7)));
+}
+
 /**
- * 'Jährlich · 3.10.' / 'Quartal · Jän, Apr, Jul, Okt' / 'Halbjährlich · Jun, Dez'; null for monthly.
+ * The rhythm of a payment that is not monthly: „einmalig am 2.12.“, „jährlich am 1.12.“, „jährlich im Dezember“,
+ * „halbjährlich, Juni und Dezember“, „vierteljährlich, Jänner, April, Juli, Oktober“; null for monthly.
  * `period` resolves day 31 to the real last day of that month.
  */
 export function scheduleLabel(plan: PlanEntry, period?: Period): string | null {
   if (plan.frequency === 'monthly') return null;
-  if (plan.frequency === 'once' && plan.dueDate) {
-    return `Einmalig · ${formatDayMonth(Number(plan.dueDate.slice(8, 10)), Number(plan.dueDate.slice(5, 7)))}`;
-  }
-  const base = FREQUENCY_LABEL[plan.frequency];
+  if (plan.frequency === 'once') return plan.dueDate ? `einmalig am ${dayMonthOf(plan.dueDate)}` : 'einmalig';
   const months = [...plan.dueMonths].sort((a, b) => a - b);
-  if (plan.dueDay && months.length === 1) {
+  if (plan.frequency === 'annual' && months.length === 1) {
     const month = months[0]!;
+    if (!plan.dueDay) return `jährlich im ${fullMonthName(month)}`;
     const year = period ? period.slice(0, 4) : '2025'; // non-leap year: Feb 28
     const day = dueDayInPeriod(plan.dueDay, `${year}-${String(month).padStart(2, '0')}`)!;
-    return `${base} · ${formatDayMonth(day, month)}`;
+    return `jährlich am ${formatDayMonth(day, month)}`;
   }
-  return `${base} · ${months.map(shortMonthName).join(', ')}`;
+  return `${RHYTHM[plan.frequency]}, ${monthList(months)}`;
 }
 
-/** Full schedule for lists: 'Monatlich' / 'Monatlich · am 3.' / 'Quartal · Jan, Apr, Jul, Okt' */
+const RHYTHM: Record<Frequency, string> = {
+  monthly: 'monatlich',
+  quarterly: 'vierteljährlich',
+  semiannual: 'halbjährlich',
+  annual: 'jährlich',
+  once: 'einmalig',
+};
+
+/** Full schedule for lists: „monatlich“, „monatlich am 1.“, „vierteljährlich, Jänner, April, Juli, Oktober, am 15.“ */
 export function planDescription(plan: PlanEntry): string {
-  if (plan.frequency === 'once') return plan.dueDate ? `Einmalig · fällig ${formatIsoDate(plan.dueDate)}` : 'Einmalig';
-  if (plan.frequency === 'monthly') {
-    return plan.dueDay ? `Monatlich · am ${plan.dueDay === 31 ? 'Monatsletzten' : `${plan.dueDay}.`}` : 'Monatlich';
+  if (plan.frequency === 'once') {
+    if (!plan.dueDate) return 'einmalig';
+    const [y, m, d] = plan.dueDate.split('-').map(Number);
+    return `einmalig am ${d}.${m}.${y}`;
   }
-  const months = [...plan.dueMonths].sort((a, b) => a - b).map(shortMonthName).join(', ');
-  const day = plan.dueDay ? ` · am ${plan.dueDay === 31 ? 'Monatsletzten' : `${plan.dueDay}.`}` : '';
-  return `${FREQUENCY_LABEL[plan.frequency]} · ${months}${day}`;
+  if (plan.frequency === 'monthly') return plan.dueDay ? `monatlich ${dayText(plan.dueDay)}` : 'monatlich';
+  const months = [...plan.dueMonths].sort((a, b) => a - b);
+  if (plan.frequency === 'annual' && months.length === 1) {
+    const month = months[0]!;
+    return plan.dueDay && plan.dueDay !== 31 ? `jährlich am ${formatDayMonth(plan.dueDay, month)}` : `jährlich im ${fullMonthName(month)}`;
+  }
+  return `${RHYTHM[plan.frequency]}, ${monthList(months)}${plan.dueDay ? `, ${dayText(plan.dueDay)}` : ''}`;
 }
 
-/** Planned change, the same everywhere: „ab 06.10.2027 · € 717,80“. */
-export function planChangeLabel(next: PlanEntry): string {
-  return `ab ${formatIsoDate(effectiveDate(next))} · ${formatEUR(next.amount)}`;
+/**
+ * Planned change, the same everywhere: „ab Jänner € 400“; a month outside this and next year with its year:
+ * „ab Jänner 2028 € 400“. `today` gives the year (default: now).
+ */
+export function planChangeLabel(next: PlanEntry, today: Date = localToday()): string {
+  const iso = effectiveDate(next);
+  const year = Number(iso.slice(0, 4));
+  const month = fullMonthName(Number(iso.slice(5, 7)));
+  const thisYear = today.getFullYear();
+  const when = year === thisYear || year === thisYear + 1 ? month : `${month} ${year}`;
+  return `ab ${when} ${formatEUR(next.amount)}`;
+}
+
+/**
+ * R5: a planned change that changes nothing – same amount AND same rhythm, months and day – is not shown.
+ * The data stays as it is; only the display filters.
+ */
+export function changesSomething(from: PlanEntry | null, to: PlanEntry): boolean {
+  if (!from) return true;
+  if (Math.round(from.amount * 100) !== Math.round(to.amount * 100)) return true;
+  return planDescription(from) !== planDescription(to);
+}
+
+/** The next planned change of a position that really changes something (R5), else null. */
+export function visibleNextChange(position: Position, period: Period): PlanEntry | null {
+  let prev = planForPeriod(position, period);
+  if (!prev || prev.frequency === 'once') return null;
+  for (const e of planHistory(position)) {
+    if (e.validFrom <= period) continue;
+    if (changesSomething(prev, e)) return e;
+    prev = e;
+  }
+  return null;
 }
 
 export function Badge({

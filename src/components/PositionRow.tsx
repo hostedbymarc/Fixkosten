@@ -1,11 +1,10 @@
-import { nextPlannedChange, type DueItem } from '../lib/calc';
+import type { DueItem } from '../lib/calc';
 import { formatDelta, formatEUR } from '../lib/format';
 import { t } from '../lib/kontoTexts';
-import { monthDeviation } from '../lib/monthCard';
+import { positionNote } from '../lib/positionNote';
 import type { OneOff } from '../lib/types';
 import { openAmount } from '../lib/amountBus';
 import { monthName } from '../lib/period';
-import { Badge, DeltaChip, planChangeLabel, scheduleLabel } from './Chips';
 import { Pea, PeaOpen } from './Pea';
 
 interface Props {
@@ -38,11 +37,8 @@ function CheckCircle({ state, small }: { state: 'open' | 'paid' | 'skipped'; sma
 export function PositionRow({ item, onToggle, onOpen, onToggleOneOff, onOpenOneOff }: Props) {
   const { position, payment, status } = item;
   const done = status !== 'open';
-  const schedule = item.plan ? scheduleLabel(item.plan, item.period) : null;
   const amount = status === 'paid' ? payment!.actualAmount : item.planned;
-  const next = nextPlannedChange(position, item.period);
-  // monat-ist-monat: „in diesem Monat € X statt € Y“ when this month's amount is not the usual one
-  const deviation = monthDeviation(item);
+  const note = item.due ? positionNote(item) : null;
 
   return (
     <li data-testid="position-row" data-position={position.id} data-paid={status === 'paid'} data-status={status} data-unplanned={item.unplanned || undefined}>
@@ -83,45 +79,23 @@ export function PositionRow({ item, onToggle, onOpen, onToggleOneOff, onOpenOneO
               >
                 {position.name}
               </span>
-              {(schedule || payment?.note || status === 'skipped' || next || !item.fromNet || item.unplanned) && (
-                <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                  {item.unplanned && (
-                    <span data-testid="unplanned-chip">
-                      <Badge>{t('unplanned.chip')}</Badge>
-                    </span>
-                  )}
-                  {status === 'skipped' && <Badge>entfallen</Badge>}
-                  {schedule && <Badge tone="accent">{schedule}</Badge>}
-                  {!item.fromNet && (
-                    <span data-testid="not-from-net">
-                      <Badge>nicht vom Netto</Badge>
-                    </span>
-                  )}
-                  {next && (
-                    <span data-testid="next-change">
-                      <Badge>{planChangeLabel(next)}</Badge>
-                    </span>
-                  )}
-                  {payment?.note && <span className="min-w-0 basis-full truncate text-[13px] text-ink-mute">{payment.note}</span>}
-                </span>
-              )}
-              {item.paidFromOff && (
-                <span className="mt-1 block text-[13px] leading-5 text-ink-mute" data-testid="paid-from-off" data-value={item.paidFromOff}>
-                  {status === 'paid'
-                    ? t(item.paidFromOff === 'direct' ? 'paidFrom.off.direct' : 'paidFrom.off.reserve')
-                    : t(item.paidFromOff === 'direct' ? 'paidFrom.plan.direct' : 'paidFrom.plan.reserve')}
-                </span>
-              )}
-              {deviation && (
-                <span className="num mt-1 block text-[13px] leading-5 text-ink-mute" data-testid="month-deviation">
-                  {t('month.deviation', { x: formatEUR(deviation.x), y: formatEUR(deviation.y) })}
+              {/* aufraeumen-3, Board 19: at most ONE line under the name, its parts joined with „, “ */}
+              {note && (
+                <span
+                  className="num mt-1 block text-[13px] leading-5 text-ink-mute"
+                  data-testid="position-note"
+                  data-not-from-net={!item.fromNet || undefined}
+                  data-unplanned={item.unplanned || undefined}
+                  data-paid-from-off={item.paidFromOff}
+                >
+                  {note}
                 </span>
               )}
             </span>
           </button>
         ) : null}
         {item.due && (
-          // polster-feinschliff: the amount on the title line (the delta chip below it) – a tap opens „Betrag für {Monat}“
+          // polster-feinschliff: the amount on the title line (aufraeumen-3: no delta chip) – a tap opens „Betrag für {Monat}“
           <button
             type="button"
             onClick={(e) => openAmount({ target: { kind: 'position', positionId: position.id, period: item.period }, returnFocusTo: e.currentTarget })}
@@ -135,7 +109,6 @@ export function PositionRow({ item, onToggle, onOpen, onToggleOneOff, onOpenOneO
             >
               {formatEUR(amount)}
             </span>
-            {item.delta !== null && <DeltaChip delta={item.delta} />}
           </button>
         )}
         {!item.due && (
@@ -167,7 +140,7 @@ export function PositionRow({ item, onToggle, onOpen, onToggleOneOff, onOpenOneO
           >
             <span className="min-w-0 flex-1">
               <span className={`block truncate text-[14px] font-medium ${o.paidAt ? 'text-ink-mute' : 'text-ink-soft'}`}>{o.label}</span>
-              <span className="text-[12px] text-ink-mute">{o.amount < 0 ? 'Gutschrift' : 'Nachzahlung'} · einmalig</span>
+              <span className="text-[12px] text-ink-mute">{o.amount < 0 ? 'Gutschrift' : 'Nachzahlung'}, einmalig</span>
             </span>
             <span className={`num shrink-0 text-[14px] font-semibold ${o.amount < 0 ? 'text-paid-ink' : 'text-ink-soft'}`}>
               {formatDelta(o.amount)}

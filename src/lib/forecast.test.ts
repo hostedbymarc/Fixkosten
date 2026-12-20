@@ -109,7 +109,7 @@ describe('Jahresvorschau: bar colour follows the Ø line', () => {
 
   it('heading: „€ 3.158 über Ø“ = 6.110 − 2.952,17, rounded', () => {
     const s = forecastSummary(yearForecast(data(), OCT));
-    expect([s.value, s.sub].map((t) => t.replace(/\u00a0/g, ' '))).toEqual(['Nov 2026 · € 6.110', '€ 3.158 über Ø']);
+    expect([s.value, s.sub].map((t) => t.replace(/\u00a0/g, ' '))).toEqual(['Nov 2026: € 6.110', '€ 3.158 über Ø']);
   });
 });
 

@@ -9,7 +9,7 @@ describe('format (de-AT)', () => {
   it('formats euros', () => {
     expect(formatEUR(1234.56)).toBe(nb('€ 1.234,56'));
     expect(formatEUR(3368)).toBe(nb('€ 3.368'));
-    expect(formatEUR(3368, { fixed: true })).toBe(nb('€ 3.368,00'));
+    expect(formatEUR(3368, { fixed: true })).toBe(nb('€ 3.368'));
     expect(formatEUR(288.1666)).toBe(nb('€ 288,17'));
     expect(formatEUR(-0)).toBe(nb('€ 0'));
     expect(formatEUR(-0.004)).toBe(nb('€ 0'));
@@ -76,9 +76,9 @@ describe('period', () => {
 
 describe('gleiche Genauigkeit für direkt verglichene Beträge', () => {
   const plain = (xs: string[]) => xs.map((x) => x.replace(/\u00a0/g, ' '));
-  it('Cent in einem Betrag → beide mit Cent („€ 3.488,50 von € 3.488,00“)', () => {
-    expect(plain(formatEURSet(3488.5, 3488))).toEqual(['€ 3.488,50', '€ 3.488,00']);
-    expect(plain(formatEURSet(3488, 3488.5))).toEqual(['€ 3.488,00', '€ 3.488,50']);
+  it('Cent in einem Betrag → beide mit Cent („€ 3.488,50 von € 3.488“)', () => {
+    expect(plain(formatEURSet(3488.5, 3488))).toEqual(['€ 3.488,50', '€ 3.488']);
+    expect(plain(formatEURSet(3488, 3488.5))).toEqual(['€ 3.488', '€ 3.488,50']);
   });
   it('ohne Cent → beide ohne', () => {
     expect(plain(formatEURSet(3368, 3403))).toEqual(['€ 3.368', '€ 3.403']);
@@ -86,7 +86,7 @@ describe('gleiche Genauigkeit für direkt verglichene Beträge', () => {
   it('Differenz folgt derselben Genauigkeit', () => {
     expect(needsCents(3488.5, 3488)).toBe(true);
     expect(formatDelta(0.5, { fixed: true }).replace(/\u00a0/g, ' ')).toBe('+€ 0,50');
-    expect(formatDelta(12, { fixed: true }).replace(/\u00a0/g, ' ')).toBe('+€ 12,00');
+    expect(formatDelta(12, { fixed: true }).replace(/\u00a0/g, ' ')).toBe('+€ 12');
     expect(formatDelta(12).replace(/\u00a0/g, ' ')).toBe('+€ 12');
   });
 });

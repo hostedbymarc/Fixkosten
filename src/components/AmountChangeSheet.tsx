@@ -102,8 +102,8 @@ export function AmountChangeSheet({ ds, position, entry, onClose, onSaved, onDel
           hint={
             monthlyDiff !== null && yearlyDiff !== null ? (
               <span className="num" data-testid="change-preview">
-                {before && <>bisher {formatEUR(before.amount)} · </>}
-                {formatDelta(monthlyDiff)} / Monat · {formatDelta(yearlyDiff)} / Jahr
+                {before && <>bisher {formatEUR(before.amount)}, </>}
+                {formatDelta(monthlyDiff)} / Monat, {formatDelta(yearlyDiff)} / Jahr
               </span>
             ) : undefined
           }

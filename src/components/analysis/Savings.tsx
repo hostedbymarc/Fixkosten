@@ -23,7 +23,7 @@ const LABEL = 22;
 
 const tipText = (p: SavingsPoint) => {
   const [wealth, net] = formatEURSet(p.wealth!, p.netSalary!);
-  return `${shortPeriodLabel(p.period)} · ${formatPercent(p.rate!)} · ${wealth} von ${net}`;
+  return `${shortPeriodLabel(p.period)}: ${formatPercent(p.rate!)}, ${wealth} von ${net}`;
 };
 
 /** Months that fit the width with ≥ 44 px each, never more than 12. */
@@ -128,7 +128,7 @@ function Composition({ card }: { card: SavingsCard }) {
         buttonTestId="savings-parts-toggle"
         header={
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">
-            Zusammensetzung · <span className="num whitespace-nowrap">{formatEUR(card.wealth)}</span>
+            Zusammensetzung: <span className="num whitespace-nowrap">{formatEUR(card.wealth)}</span>
           </span>
         }
       >
@@ -318,7 +318,7 @@ export function SavingsSection({ ds, today }: { ds: Dataset; today: Period }) {
         value: (
           <>
             {formatPercent(card.rate)}
-            <span className="text-ink-mute"> · {formatEUR(card.wealthFromNet)}</span>
+            <span className="text-ink-mute">, {formatEUR(card.wealthFromNet)}</span>
           </>
         ),
         sub: withChart

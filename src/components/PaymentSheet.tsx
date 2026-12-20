@@ -34,9 +34,9 @@ export function PaymentSheet({ item, onClose, onSave, onUnpay, onAddOneOff, onEd
       title={position.name}
       subtitle={
         <>
-          Plan <span className="num">{formatEUR(planned)}</span> · {periodLabel(item.period)}
-          {paid && <> · bezahlt am {formatDate(payment!.paidAt)}</>}
-          {item.status === 'skipped' && <> · entfallen</>}
+          Plan <span className="num">{formatEUR(planned)}</span> im {periodLabel(item.period)}
+          {paid && <>, bezahlt am {formatDate(payment!.paidAt)}</>}
+          {item.status === 'skipped' && <>, entfallen</>}
         </>
       }
       onClose={onClose}

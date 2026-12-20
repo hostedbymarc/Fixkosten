@@ -88,7 +88,7 @@ export function PositionFormSheet({ ds, today, position, onClose, onSaved, retur
   // Vermögensaufbau (savings category) or into that month's Fixkosten (expense category)
   const dueMonth = /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate.slice(0, 7) : onceOnly?.period;
   const onceSubtitle = dueMonth
-    ? `für ${periodLabel(dueMonth)} · ${savingsCategory ? 'zählt zum Vermögensaufbau' : 'zählt zu den Fixkosten dieses Monats'}`
+    ? `für ${periodLabel(dueMonth)}, ${savingsCategory ? 'zählt zum Vermögensaufbau' : 'zählt zu den Fixkosten dieses Monats'}`
     : undefined;
   // an existing position keeps its kind: recurring ones never turn into a one-time payment and vice versa
   // the Positionen tab is for fixed costs; one-time payments are created in their month

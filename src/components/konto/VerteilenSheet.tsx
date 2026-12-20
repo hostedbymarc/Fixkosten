@@ -277,7 +277,7 @@ function Row({
       </div>
       {changed && onReset && (
         <div className="-mt-1 flex items-center justify-end text-[13px] text-ink-soft" data-testid={`verteilen-${row.key}-changed`}>
-          <span className="whitespace-pre">{`${t('verteilen.changed')} · `}</span>
+          <span className="whitespace-pre">{`${t('verteilen.changed')}, `}</span>
           <button type="button" className="focus-ring -my-2 min-h-11 rounded-lg px-1 font-semibold text-accent-ink" onClick={onReset} aria-label={t('verteilen.reset.label')} data-testid={`verteilen-${row.key}-reset`}>
             {t('verteilen.reset')}
           </button>

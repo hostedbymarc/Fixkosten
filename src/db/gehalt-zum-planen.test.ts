@@ -97,19 +97,19 @@ describe('Fehlbetrag: „Dir fehlen € X“ aus monthPlan()', () => {
     expect(shortfallOf([month('2027-01', -50), month('2027-02', null)], 0)).toBeNull();
   });
 
-  it('Golden: Gehalt zum Planen € 3.500 → Jänner fehlen € 68,00 (232 statt 300 Spielgeld)', () => {
+  it('Golden: Gehalt zum Planen € 3.500 → Jänner fehlen € 68 (232 statt 300 Spielgeld)', () => {
     const plan = monthPlan(goldenDataset(), P2, goldenSettings({ planSalary: 3500 }), 25);
     expect(plan.shortfall).toEqual({ period: P3, amount: 68 });
     expect(plan.answer?.kind).toBe('save');
-    expect(plain(t('big.short', { betrag: money(plan.shortfall!.amount) }))).toBe('Geht sich nicht aus. Dir fehlen € 68,00.');
+    expect(plain(t('big.short', { betrag: money(plan.shortfall!.amount) }))).toBe('Geht sich nicht aus. Dir fehlen € 68.');
   });
 
-  it('Golden: Gehalt zum Planen € 2.000 → höchstens € 0 Spielgeld; „Jänner geht sich nicht aus. Dir fehlen € 1.568,00.“', () => {
+  it('Golden: Gehalt zum Planen € 2.000 → höchstens € 0 Spielgeld; „Jänner geht sich nicht aus. Dir fehlen € 1.568.“', () => {
     const plan = monthPlan(goldenDataset(), P2, goldenSettings({ planSalary: 2000 }), 25);
     expect(plan.answer).toMatchObject({ kind: 'max', max: 0 });
     // Jänner: 2.000 − 600 − 2.318 − 350 = −1.268 frei; dazu € 300 Spielgeld = 1.568
     expect(plan.shortfall).toEqual({ period: P3, amount: 1568 });
-    expect(plain(t('plan2.short', { monat: monthName(plan.shortfall!.period), betrag: money(plan.shortfall!.amount) }))).toBe('Jänner geht sich nicht aus. Dir fehlen € 1.568,00.');
+    expect(plain(t('plan2.short', { monat: monthName(plan.shortfall!.period), betrag: money(plan.shortfall!.amount) }))).toBe('Jänner geht sich nicht aus. Dir fehlen € 1.568.');
   });
 
   it('ohne Spielgeld: gegen € 0', () => {

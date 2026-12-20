@@ -6,7 +6,6 @@ import {
   entryKey,
   monthlyEquivalent,
   monthlyEquivalentOfPlan,
-  nextPlannedChange,
   paymentDelta,
   paymentsOf,
   planHistory,
@@ -15,7 +14,7 @@ import { formatDelta, formatAvg, formatEUR } from '../lib/format';
 import { periodLabel } from '../lib/period';
 import type { Dataset, Period, PlanEntry, Position } from '../lib/types';
 import { BottomSheet } from './BottomSheet';
-import { Badge, DeltaChip, formatIsoDate, planChangeLabel, planDescription } from './Chips';
+import { Badge, DeltaChip, formatIsoDate, planChangeLabel, planDescription, visibleNextChange } from './Chips';
 import { PencilIcon, TrashIcon } from './Icons';
 import { PrimaryButton, SecondaryButton } from './form';
 
@@ -34,7 +33,7 @@ interface Props {
 }
 
 function entryDate(entry: PlanEntry, first: boolean): string {
-  return first ? `Beginn · ${periodLabel(entry.validFrom)}` : `ab ${formatIsoDate(effectiveDate(entry))}`;
+  return first ? `Beginn im ${periodLabel(entry.validFrom)}` : `ab ${formatIsoDate(effectiveDate(entry))}`;
 }
 
 /** Current plan, monthly equivalent, the history of amount changes and the last 12 payments. */
@@ -58,7 +57,7 @@ export function PositionDetailSheet({
   const payments = paymentsOf(ds, position.id, 12);
   const history = planHistory(position);
   const archived = archivedPeriod(position);
-  const next = nextPlannedChange(position, today);
+  const next = visibleNextChange(position, today);
 
   return (
     <BottomSheet
@@ -66,7 +65,7 @@ export function PositionDetailSheet({
       subtitle={
         <>
           {category?.name}
-          {archived && <> · archiviert seit {periodLabel(archived)}</>}
+          {archived && <>, archiviert seit {periodLabel(archived)}</>}
         </>
       }
       onClose={onClose}
@@ -79,7 +78,7 @@ export function PositionDetailSheet({
             <div className="num mt-1 text-[20px] font-semibold text-ink" data-testid="detail-amount">
               {formatEUR(plan.amount)}
             </div>
-            <div className="mt-0.5 text-[12px] leading-snug text-ink-mute">{once ? 'Einmalig' : planDescription(plan)}</div>
+            <div className="mt-0.5 text-[12px] leading-snug text-ink-mute">{once ? 'einmalig' : planDescription(plan)}</div>
           </div>
           {once ? (
             <div className="rounded-2xl bg-zinc-50 p-3">
@@ -139,11 +138,11 @@ export function PositionDetailSheet({
                       </div>
                       <div className="num text-[14px] text-ink-soft">
                         {prev ? `${formatEUR(prev.amount)} → ${formatEUR(entry.amount)}` : formatEUR(entry.amount)}
-                        {prev && planDescription(prev) !== planDescription(entry) && ` · ${planDescription(entry)}`}
+                        {prev && planDescription(prev) !== planDescription(entry) && `, ${planDescription(entry)}`}
                       </div>
                       {prev && (
                         <div className={`num text-[13px] ${yearly > 0 ? 'text-over' : yearly < 0 ? 'text-paid-ink' : 'text-ink-mute'}`}>
-                          {formatDelta(monthly)} / Monat · {formatDelta(yearly)} / Jahr
+                          {formatDelta(monthly)} / Monat, {formatDelta(yearly)} / Jahr
                         </div>
                       )}
                       {entry.reason && <div className="text-[13px] text-ink-mute">{entry.reason}</div>}

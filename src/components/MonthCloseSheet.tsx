@@ -128,7 +128,7 @@ export function MonthCloseSheet({ ds, period, onClose, onSave, returnFocusTo }: 
             <span className={`num whitespace-nowrap font-semibold ${calculated < 0 ? 'text-over' : 'text-ink'}`} data-testid="close-calculated">
               {formatEUR(calculated)}
             </span>{' '}
-            · im <span className="font-medium">Ø-Monat</span>{' '}
+            , im <span className="font-medium">Ø-Monat</span>{' '}
             <span className={`num whitespace-nowrap font-semibold ${average < 0 ? 'text-over' : 'text-ink'}`} data-testid="close-average-value">
               {formatAvg(average)}
             </span>

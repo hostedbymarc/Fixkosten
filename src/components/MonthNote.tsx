@@ -130,7 +130,7 @@ export function MonthNoteSheet({ period, note, onClose, onDeleted, returnFocusTo
   }
 
   return (
-    <BottomSheet title={`Notiz · ${periodLabel(period)}`} onClose={close} returnFocusTo={returnFocusTo}>
+    <BottomSheet title={`Notiz für ${periodLabel(period)}`} onClose={close} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-3" data-testid="note-sheet">
         <label className="sr-only" htmlFor="month-note">
           Notiz für {periodLabel(period)}

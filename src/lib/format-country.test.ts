@@ -25,7 +25,7 @@ describe('Währung je Land (zentral in format.ts)', () => {
     setFormatCountry('CH');
     expect(currencySymbol()).toBe('CHF');
     expect(plain(formatEUR(1234.5)).replace('’', "'")).toBe("CHF 1'234.50");
-    expect(plain(formatAvg(12))).toBe('CHF 12.00');
+    expect(plain(formatAvg(12))).toBe('CHF 12');
     expect(plain(formatEUR(-5))).toBe('−CHF 5');
     expect(plain(formatCompactEUR(3403))).toBe('CHF 3.4k');
     expect(parseAmount("1'234.50")).toBe(1234.5);

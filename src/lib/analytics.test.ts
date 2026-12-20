@@ -69,9 +69,9 @@ describe('1 · year forecast (seed, Okt 2026 – Sep 2027: current month + 11)',
     expect(f.months.find((m) => m.period === '2026-11')!.items).toEqual([]);
   });
 
-  it('heading in two levels: Teuerster Monat / Feb 2027 · € 4.610 / € 1.658 über Ø', () => {
+  it('heading in two levels: Teuerster Monat / Feb 2027: € 4.610 / € 1.658 über Ø', () => {
     const h = forecastSummary(f);
-    expect([h.label, h.value, h.sub].map((t) => t.replace(/\u00a0/g, ' '))).toEqual(['Teuerster Monat', 'Feb 2027 · € 4.610', '€ 1.658 über Ø']);
+    expect([h.label, h.value, h.sub].map((t) => t.replace(/\u00a0/g, ' '))).toEqual(['Teuerster Monat', 'Feb 2027: € 4.610', '€ 1.658 über Ø']);
   });
 
   it('one-offs are due in their month and listed, the spread average stays', () => {
