@@ -661,7 +661,7 @@ function BillsLine({ figures: rf, reserve }: { figures: RingFigures; period: Per
           data-testid="dein-monat-bills-open"
         >
           <span className="num" data-testid="dein-monat-status-text">
-            {(rf.count === 0 ? t('bills.none') : t('bills.count', { x: paid, n: rf.count })) + tail}
+            {rf.count === 0 ? t('bills.none') : t('bills.count', { x: paid, n: rf.count })}
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
         </button>
@@ -677,6 +677,7 @@ function BillsLine({ figures: rf, reserve }: { figures: RingFigures; period: Per
 function AmountsFold({ amounts }: { amounts: RingAmounts }) {
   const [open, setOpen] = useAmountsOpen();
   const planned = amounts.kind === 'planned';
+  // amounts in cents
   const rows: [string, number][] =
     amounts.kind === 'planned'
       ? [
@@ -710,7 +711,7 @@ function AmountsFold({ amounts }: { amounts: RingAmounts }) {
             {rows.map(([name, value]) => (
               <li key={name} className="flex min-h-12 items-center justify-between gap-3 border-t border-edge text-[15px] first:border-t-0" data-testid="dein-monat-amounts-row">
                 <span className="min-w-0 text-ink-soft">{name}</span>
-                <span className="whitespace-nowrap text-ink">{money(value)}</span>
+                <span className="whitespace-nowrap text-ink">{money(value / 100)}</span>
               </li>
             ))}
           </ul>

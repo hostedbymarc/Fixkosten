@@ -248,11 +248,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(chip).toHaveAttribute('data-kind', 'done');
         await expect(chip).toHaveText('Verteilt');
 
-        // every bill paid: „100 %“, „alles bezahlt“, the confetti in its strip, never over a text
+        // every bill paid: „100 %“, „alles bezahlt“; redesign-1-grundlook: no resting pea row any more
         await tickAll(page, tap);
         await expect(donut.getByTestId('hero-donut-percent')).toHaveText(/^100\s?%$/);
         await expect(donut.getByTestId('hero-donut-sub')).toHaveText(/^alles bezahlt$/i);
-        await expect(card.getByTestId('hero-confetti')).toHaveCount(1);
+        await expect(card.getByTestId('hero-confetti')).toHaveCount(0);
         // the fall is over (its Web Animations finished): the peas where they rest
         await expect
           .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.id === 'confetti-fall' && a.playState === 'running').length), { timeout: 15_000 })

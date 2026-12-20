@@ -14,7 +14,8 @@ import { importLive, NOV_TODAY, OKT_TODAY } from './live';
 // drops the Nebel entirely and prints the plain base colour.
 
 // Luxe 2: dark base #121612
-const BASE = { light: [244, 245, 241], dark: [18, 22, 18] } as const;
+// redesign-1-grundlook: base #F3F4F1 (light), #0E1411 (dark)
+const BASE = { light: [243, 244, 241], dark: [14, 20, 17] } as const;
 const PAGES = [
   { name: 'Monat Oktober', today: OKT_TODAY, route: 'monat' },
   { name: 'Monat November', today: NOV_TODAY, route: 'monat' },

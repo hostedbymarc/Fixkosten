@@ -69,7 +69,7 @@ export function SetupDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="setup-title"
-        className="glass w-full max-w-md p-6"
+        className="glass-strong w-full max-w-md p-6"
         data-testid="setup-dialog"
         data-step={step}
       >
