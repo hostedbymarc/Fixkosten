@@ -17,14 +17,13 @@ import { AmountInput } from '../form';
 import { AlertIcon, CheckIcon, ChevronDown } from '../Icons';
 import { InfoTip } from '../InfoTip';
 import { useMonthPlan } from './DeinMonatCard';
+import { dueGroups, planLegend, type LegendLine } from '../../lib/planLegend';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 /** cents → „€ 461,00“ */
 const eur = (c: number) => formatEUR(c / 100, { fixed: true });
 const BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[15px] font-semibold';
 const PRIMARY = `${BUTTON} bg-accent text-white hover:bg-accent-hover`;
-/** „15.12.“ */
-const shortDate = (d: string | null) => (d ? `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.` : '');
 
 interface Props {
   ds: Dataset;
@@ -61,13 +60,12 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   }, [fromSetup, settings.planMode, plan.recommended]);
   // at most one warning on the screen, in the card it concerns: ① first, else ③
   const warnSet = sum.missing > 0;
-  const warnLeft = !warnSet && left[0]?.left !== null && left[0]!.left! < 0;
   return (
     <BottomSheet title={t('plan2.title')} subtitle={<span data-testid="plan-sub">{t('plan3.sub', { gehalt: salaryName(sum.salaryPeriod, start) })}</span>} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-4 pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
         <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} reason={reason} />
-        <HaveCard sum={sum} start={start} />
-        <LeftCard months={left} warn={warnLeft} />
+        <DueCard sum={sum} active={active} start={start} />
+        <LeftCard months={left} />
         <HowSection ds={ds} active={active} plan={plan} rows={rows} />
       </div>
     </BottomSheet>
@@ -75,7 +73,6 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
 }
 
 const CARD = 'glass glass-tile surface flex flex-col gap-2 p-4';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-mute';
 
 /** 28 px / 700, the cents 16 px; with its sign (+, −) when asked */
 function Amount({ cents, sign = false, className = '', testId }: { cents: number; sign?: boolean; className?: string; testId: string }) {
@@ -119,15 +116,42 @@ function Fold({ label, testId, defaultOpen = false, chevron = true, children }: 
   );
 }
 
-/** ① ZUR SEITE LEGEN */
+/** a swatch of the legend: the same fill as its bar part (hatched stays hatched) */
+function Swatch({ kind }: { kind: LegendLine['key'] }) {
+  const id = `legend-new-${useId().replace(/:/g, '')}`;
+  return (
+    <svg className="h-3 w-3 shrink-0 overflow-hidden rounded-[3px]" viewBox="0 0 10 10" aria-hidden="true" data-testid="plan-legend-swatch" data-kind={kind}>
+      {kind === 'fresh' && (
+        <defs>
+          <pattern id={id} patternUnits="userSpaceOnUse" width="4" height="10" patternTransform="rotate(45)">
+            <rect width="4" height="10" style={{ fill: 'rgb(var(--reserve-neu-grund))' }} />
+            <rect width="1.6" height="10" style={{ fill: 'rgb(var(--reserve-neu-schraffur))' }} />
+          </pattern>
+        </defs>
+      )}
+      {kind === 'have' && <rect width="10" height="10" style={{ fill: 'rgb(var(--reserve-vorhanden))' }} />}
+      {kind === 'fresh' && <rect width="10" height="10" style={{ fill: `url(#${id})` }} />}
+      {(kind === 'open' || kind === 'missing') && (
+        <>
+          <rect width="10" height="10" style={{ fill: 'rgb(var(--reserve-offen))' }} />
+          <rect x="0.5" y="0.5" width="9" height="9" rx="1" style={{ fill: 'none', stroke: 'rgb(var(--reserve-offen-rand))', strokeWidth: 1, strokeDasharray: '2 2' }} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * aufraeumen-3, Board 20: the card on top – „Vom {Monat}-Gehalt zur Seite legen“, the amount, „Deckt alles, was im
+ * {M} fällig ist.“ (M as „Wegen {M}“ of #81), the bar and its legend (Σ = nötig). Amount 0: the text as before.
+ */
 function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; reason: { because: Period; after: number | null } }) {
-  const monat = monthName(sum.horizon);
-  const after = reason.after;
-  const listed = sum.rows.reduce((a, r) => a + (r.amount ?? 0), 0);
+  const split = haveSplit(sum, start);
+  const legend = planLegend(sum, start);
   return (
     <section className={CARD} data-testid="plan-card-set" data-period={sum.salaryPeriod} aria-labelledby="plan-card-set-label">
-      <h3 id="plan-card-set-label" className={LABEL}>
-        {t('plan3.set')}
+      <h3 id="plan-card-set-label" className="text-[15px] font-semibold text-ink" data-testid="plan-set-title">
+        {t('plan4.set.title', { gehalt: salaryName(sum.salaryPeriod, start) })}
       </h3>
       {sum.toSet === 0 ? (
         <p className="flex items-center gap-2 text-[17px] font-semibold text-ink" data-testid="plan-set-zero">
@@ -135,71 +159,52 @@ function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; star
           <CheckIcon size={18} strokeWidth={2.6} className="shrink-0 text-paid-ink" aria-hidden="true" />
         </p>
       ) : (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <Amount cents={sum.toSet} className="text-ink" testId="plan-set-amount" />
-          <span className="text-[13px] text-ink-soft" data-testid="plan-set-from">
-            {t('plan3.set.from', { gehalt: salaryName(sum.salaryPeriod, start) })}
-          </span>
-        </p>
+        <Amount cents={sum.toSet} className="text-ink" testId="plan-set-amount" />
       )}
       {sum.extra && even && (
         <p className="num text-[13px] text-ink-soft" data-testid="plan-set-extra">
           {t('plan3.row.extra', { betrag: eur(sum.extra.cents), zahlung: sum.extra.because.join(', ') })}
         </p>
       )}
-      {sum.covered ? (
-        <p className="num text-[14px] leading-snug text-ink-soft" data-testid="plan-set-state" data-covered="">
-          {t('plan3.set.covered', { monat })}
-        </p>
-      ) : sum.toSet > 0 ? (
-        // texte-naechster-monat, 2: the latest due month of „Wofür?“ and roughly what the next salary needs
-        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-after={after ?? undefined} data-because={reason.because}>
+      {sum.toSet > 0 ? (
+        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-because={reason.because}>
           {warn && <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
-          <span>
-            {t('plan3.set.because', { monat: monthName(reason.because) })}
-            {after !== null && ` ${t('plan3.set.after', { betrag: formatEUR(after / 100) })}`}
-          </span>
+          <span>{t('plan4.set.covers', { monat: monthName(reason.because) })}</span>
+        </p>
+      ) : sum.covered ? (
+        <p className="num text-[14px] leading-snug text-ink-soft" data-testid="plan-set-state" data-covered="">
+          {t('plan3.set.covered', { monat: monthName(sum.horizon) })}
         </p>
       ) : null}
-      {sum.rows.length > 0 && (
-        <Fold label={sum.rows.length === 1 ? t('plan3.set.what.one') : t('plan3.set.what', { n: sum.rows.length })} testId="plan-set-what">
-          <ul className="num flex flex-col divide-y divide-line text-[14px]">
-            {sum.rows.map((r) => (
-              <li key={r.key} className="flex items-baseline justify-between gap-3 py-2" data-testid="plan-set-row" data-name={r.name} data-cents={r.amount ?? undefined}>
-                <span className="min-w-0">
-                  <span className="block truncate text-ink">{r.name}</span>
-                  <span className="block text-[12px] leading-4 text-ink-mute" data-testid="plan-set-row-sub">
-                    {[r.key === 'monthly' ? null : r.date ? t('plan3.row.due', { datum: shortDate(r.date) }) : t('plan3.row.dueMonth', { monat: monthName(r.period) }), even ? (r.key === 'monthly' ? null : t('plan3.row.even')) : r.rate ? (r.rate.k === r.rate.m ? t('plan3.row.last') : t('plan3.row.rate', { k: r.rate.k, m: r.rate.m })) : r.last && r.period !== sum.salaryPeriod ? t('plan3.row.last') : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                  {r.extra && (
-                    <span className="block text-[12px] leading-4 text-ink-soft" data-testid="plan-set-row-extra">
-                      {t('plan3.row.extra', { betrag: eur(r.extra.cents), zahlung: r.extra.because.join(', ') })}
-                    </span>
-                  )}
-                </span>
-                {r.amount !== null && <span className="shrink-0 font-semibold text-ink">{eur(r.amount)}</span>}
+      {split.kind === 'all' ? (
+        <p className="num flex items-start gap-1.5 text-[14px] leading-snug text-paid-ink" data-testid="plan-have-state" data-covered="" data-state="all">
+          <CheckIcon size={16} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
+          {t('plan3.have.allThere', { monat: monthName(split.horizon) })}
+        </p>
+      ) : (
+        <>
+          <HaveBar pct={sum.bar.pct} />
+          <ul className="num flex flex-col gap-1 text-[14px]" data-testid="plan-legend" data-needed={sum.needed}>
+            {legend.map((l) => (
+              <li key={`${l.key}-${l.name}`} className="flex items-center gap-2" data-testid="plan-legend-row" data-key={l.key} data-cents={l.cents}>
+                <Swatch kind={l.key} />
+                <span className="min-w-0 flex-1 text-ink-soft">{l.name}</span>
+                <span className="shrink-0 font-semibold text-ink">{eur(l.cents)}</span>
               </li>
             ))}
-            {!even && sum.toSet !== listed && (
-              <li className="flex items-baseline justify-between gap-3 py-2 text-ink-soft" data-testid="plan-set-round">
-                <span>{t('plan3.row.round')}</span>
-                <span className="shrink-0">{eur(sum.toSet - listed)}</span>
-              </li>
-            )}
-            <li className="flex items-baseline justify-between gap-3 py-2 font-semibold text-ink" data-testid="plan-set-sum">
-              <span>{t(even ? 'plan3.row.evenSum' : 'plan3.row.sum')}</span>
-              <span className="shrink-0">{eur(sum.toSet)}</span>
-            </li>
           </ul>
-        </Fold>
+          {sum.missing > 0 && (
+            <p className="num flex items-start gap-1.5 text-[14px] leading-snug text-ink" data-testid="plan-have-state" data-state="miss">
+              {t('plan3.have.miss', { betrag: eur(sum.missing), monat: monthName(sum.horizon) })}
+            </p>
+          )}
+        </>
       )}
     </section>
   );
 }
 
-/** the bar of ②: vorhanden (filled) · this salary (hatched) · noch offen (the track, edged) – in % of what is needed */
+/** the bar: vorhanden (filled) · this salary (hatched) · noch offen (the track, edged) – in % of what is needed */
 function HaveBar({ pct }: { pct: [number, number, number] }) {
   const id = `reserve-new-${useId().replace(/:/g, '')}`;
   const [have, fresh, open] = pct;
@@ -228,57 +233,45 @@ function HaveBar({ pct }: { pct: [number, number, number] }) {
   );
 }
 
-/** ② SCHON VORHANDEN */
-function HaveCard({ sum, start }: { sum: ReserveSummary; start: MonthStart }) {
+/**
+ * aufraeumen-3, Board 20: ONE list „Fällig“ instead of „Wofür?“ and „Als Nächstes fällig“ – the open payments by due
+ * month (the month name as a heading), name and full amount, „€ X schon da“ when saved; the paid ones folded behind
+ * „Bezahlt im {Monat} ({n})“; „Alle anzeigen ›“ at the end.
+ */
+function DueCard({ sum, active, start }: { sum: ReserveSummary; active: Period; start: MonthStart }) {
   const [all, setAll] = useState(false);
   const shown = all ? sum.next : sum.next.slice(0, 5);
-  const split = haveSplit(sum, start);
+  if (sum.next.length === 0 && sum.paid.length === 0) return null;
   return (
-    <section className={CARD} data-testid="plan-card-have" aria-labelledby="plan-card-have-label">
-      <h3 id="plan-card-have-label" className={LABEL}>
-        {t('plan3.have')}
+    <section className={CARD} data-testid="plan-card-due" aria-labelledby="plan-card-due-label">
+      <h3 id="plan-card-due-label" className="text-[15px] font-semibold text-ink">
+        {t('plan4.due')}
       </h3>
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <Amount cents={sum.available} className="text-ink" testId="plan-have-amount" />
-        <span className="num text-[13px] text-ink-soft" data-testid="plan-have-needed" data-cents={sum.needed}>
-          {t('plan3.have.of', { betrag: eur(sum.needed) })}
-        </span>
-      </p>
-      {split.kind === 'all' ? (
-        <p className="num flex items-start gap-1.5 text-[14px] leading-snug text-paid-ink" data-testid="plan-have-state" data-covered="" data-state="all">
-          <CheckIcon size={16} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {t('plan3.have.allThere', { monat: monthName(split.horizon) })}
-        </p>
-      ) : (
-        <>
-          <HaveBar pct={sum.bar.pct} />
-          {/* aufraeumen-1, B: one line instead of the legend and the sentence */}
-          <p className="num text-[13px] text-ink-soft" data-testid="plan-have-split" data-pct={split.parts.map((x) => x.pct).join(' ')}>
-            {split.parts
-              .map((x) => (x.label === null ? t('plan3.have.da', { prozent: x.pct }) : t('plan3.have.part', { prozent: x.pct, monat: x.label === 'later' ? t('plan3.have.laterWord') : x.label })))
-              .join(' · ')}
-          </p>
-          {sum.missing > 0 && (
-            <p className="num flex items-start gap-1.5 text-[14px] leading-snug text-ink" data-testid="plan-have-state" data-state="miss">
-              {t('plan3.have.miss', { betrag: eur(sum.missing), monat: monthName(sum.horizon) })}
-            </p>
-          )}
-        </>
-      )}
-      {(sum.next.length > 0 || sum.paid.length > 0) && (
-        <Fold label={t('plan3.have.next')} testId="plan-have-next">
+      {dueGroups(shown).map((g) => (
+        <div key={g.period} className="flex flex-col" data-testid="plan-due-group" data-period={g.period}>
+          <h4 className="pt-1 text-[14px] font-bold text-ink" data-testid="plan-due-month">
+            {monthName(g.period)}
+          </h4>
           <ul className="num flex flex-col divide-y divide-line text-[14px]">
-            {shown.map((p) => (
+            {g.payments.map((p) => (
               <li key={p.key} className="flex items-baseline justify-between gap-3 py-2" data-testid="plan-next-row" data-name={p.name} data-period={p.period} data-cents={p.amount}>
                 <span className="min-w-0">
                   <span className="block truncate text-ink">{p.name}</span>
-                  <span className="block text-[12px] leading-4 text-ink-mute" data-testid="plan-next-sub">
-                    {[p.date ? t('plan3.row.due', { datum: shortDate(p.date) }) : t('plan3.row.dueMonth', { monat: monthName(p.period) }), p.saved > 0 ? t('plan3.have.saved', { betrag: eur(p.saved) }) : null].filter(Boolean).join(' · ')}
-                  </span>
+                  {p.saved > 0 && (
+                    <span className="block text-[13px] leading-5 text-ink-mute" data-testid="plan-next-sub">
+                      {t('plan4.due.saved', { betrag: eur(p.saved) })}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 font-semibold text-ink">{eur(p.amount)}</span>
               </li>
             ))}
+          </ul>
+        </div>
+      ))}
+      {sum.paid.length > 0 && (
+        <Fold label={t('plan4.due.paid', { monat: monthName(active), n: sum.paid.length })} testId="plan-due-paid">
+          <ul className="num flex flex-col divide-y divide-line text-[14px]">
             {sum.paid.map((p) => (
               <li key={p.key} className="anim-row-in flex items-baseline justify-between gap-3 py-2 text-ink-mute" data-testid="plan-paid-row" data-name={p.name} data-cents={p.actual}>
                 <span className="min-w-0">
@@ -288,7 +281,7 @@ function HaveCard({ sum, start }: { sum: ReserveSummary; start: MonthStart }) {
                     <span className="sr-only">{t('plan3.have.paid')}</span>
                   </span>
                   {p.extra > 0 && (
-                    <span className="block text-[12px] leading-4 text-ink-soft" data-testid="plan-paid-extra" data-where={p.where?.kind}>
+                    <span className="block text-[13px] leading-5 text-ink-soft" data-testid="plan-paid-extra" data-where={p.where?.kind}>
                       {extraHint(p, start)}
                     </span>
                   )}
@@ -297,53 +290,42 @@ function HaveCard({ sum, start }: { sum: ReserveSummary; start: MonthStart }) {
               </li>
             ))}
           </ul>
-          {sum.next.length > 5 && (
-            <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className={`${BUTTON} -ml-2 px-2 text-accent-ink`} data-testid="plan-next-all">
-              {t(all ? 'plan3.have.less' : 'plan3.have.all')}
-            </button>
-          )}
         </Fold>
+      )}
+      {sum.next.length > 5 && (
+        <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className={`${BUTTON} -ml-2 self-start px-2 text-accent-ink`} data-testid="plan-next-all">
+          {t(all ? 'plan3.have.less' : 'plan3.have.all')}
+        </button>
       )}
     </section>
   );
 }
 
-/** ③ ÜBRIG NACH ALLEM: the Überschuss of the month cards (this month and the two after it) */
-function LeftCard({ months, warn }: { months: LeftMonth[]; warn: boolean }) {
-  const now = months[0];
+/** aufraeumen-3, Board 20: „Überschuss der nächsten Monate“ – the list of the month cards, always open */
+function LeftCard({ months }: { months: LeftMonth[] }) {
   return (
     <section className={CARD} data-testid="plan-card-left" aria-labelledby="plan-card-left-label">
-      <h3 id="plan-card-left-label" className={LABEL}>
-        {t('plan3.left')}
+      <h3 id="plan-card-left-label" className="text-[15px] font-semibold text-ink">
+        {t('plan4.left')}
       </h3>
-      {now?.left === null || now === undefined ? (
-        <p className="text-[15px] text-ink-soft" data-testid="plan-left-none">
-          {t('plan2.noSalary')}
-        </p>
-      ) : (
-        <Amount cents={now.left} sign className={now.left < 0 && warn ? 'text-warn' : 'text-ink'} testId="plan-left-amount" />
-      )}
-      <p className="text-[13px] text-ink-soft">{t('plan3.left.text')}</p>
-      <Fold label={t('plan3.left.months')} testId="plan-left-months" defaultOpen>
-        <ul className="num flex flex-col divide-y divide-line text-[14px]">
-          {months.map((m) => (
-            <li key={m.period} className="flex items-baseline justify-between gap-3 py-2" data-testid="plan-left-row" data-period={m.period} data-cents={m.left ?? undefined} data-planned={m.estimated || undefined}>
-              <span className="min-w-0">
-                <span className="block text-ink">{periodLabel(m.period)}</span>
-                <span className="block text-[12px] leading-4 text-ink-mute" data-testid="plan-left-row-salary">
-                  {m.salary === null ? t('plan2.noSalary') : t('plan3.left.salary', { betrag: money(m.salary), art: t(m.estimated ? 'plan3.left.planned' : 'plan3.left.entered') })}
-                </span>
-                {m.left !== null && m.left < 0 && (
-                  <span className="block text-[12px] leading-4 text-ink-soft" data-testid="plan-left-row-cushion">
-                    {t('plan3.left.cushion')}
-                  </span>
-                )}
+      <ul className="num flex flex-col divide-y divide-line text-[14px]" data-testid="plan-left-months">
+        {months.map((m) => (
+          <li key={m.period} className="flex items-baseline justify-between gap-3 py-2" data-testid="plan-left-row" data-period={m.period} data-cents={m.left ?? undefined} data-planned={m.estimated || undefined}>
+            <span className="min-w-0">
+              <span className="block text-ink">{periodLabel(m.period)}</span>
+              <span className="block text-[13px] leading-5 text-ink-mute" data-testid="plan-left-row-salary">
+                {m.salary === null ? t('plan2.noSalary') : t('plan3.left.salary', { betrag: money(m.salary), art: t(m.estimated ? 'plan3.left.planned' : 'plan3.left.entered') })}
               </span>
-              <span className="shrink-0 font-semibold text-ink">{m.left === null ? '–' : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}</span>
-            </li>
-          ))}
-        </ul>
-      </Fold>
+              {m.left !== null && m.left < 0 && (
+                <span className="block text-[13px] leading-5 text-ink-soft" data-testid="plan-left-row-cushion">
+                  {t('plan3.left.cushion')}
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 font-semibold text-ink">{m.left === null ? '–' : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

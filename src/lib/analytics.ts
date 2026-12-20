@@ -145,7 +145,7 @@ export function forecastSummary(f: YearForecast): ForecastSummary {
   }
   return {
     label: 'Teuerster Monat',
-    value: `${shortPeriodLabel(f.peak.period)} · ${formatEUR(f.peak.due)}`,
+    value: `${shortPeriodLabel(f.peak.period)}: ${formatEUR(f.peak.due)}`,
     sub: `${formatEUR(Math.round(f.peakAboveAverage))} über Ø`,
   };
 }
@@ -422,7 +422,7 @@ export function optimizationHeadline(t: OptimizationTimeline): string {
   const parts: string[] = [];
   if (t.entries.some((e) => !e.planned)) parts.push(`Umgesetzt: ${formatDelta(t.implementedAnnual)} / Jahr`);
   if (t.entries.some((e) => e.planned)) parts.push(`Geplant: ${formatDelta(t.plannedAnnual)} / Jahr`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 // ---------------------------------------------------------------------------
@@ -572,7 +572,7 @@ export function distributionSummary(d: Distribution): CardSummary {
   if (!top) return { label: 'Größter Block', value: '–' };
   return {
     label: 'Größter Block',
-    value: `${top.category.name} · ${formatPercent(top.share)}`,
+    value: `${top.category.name}, ${formatPercent(top.share)}`,
     sub: `${formatAvg(top.monthly)} von ${formatAvg(d.total)} pro Monat`,
   };
 }

@@ -452,3 +452,67 @@
 | Einstellungen | `settings.account` | Eigenes Konto für Fixkosten | 4 |
 | Einstellungen | `settings.account.yes` | Ja | 1 |
 | Einstellungen | `settings.account.no` | Nein | 1 |
+
+## aufraeumen-3
+
+Neue und geänderte Texte. Alter Text in der letzten Spalte, „neu“ für neue Schlüssel.
+
+| Bereich | Schlüssel / Stelle | Text | Wörter je Satz | vorher |
+|---|---|---|---|---|
+| Monat, Zeile | `row.instead` | statt {betrag} geplant | 3 | „in diesem Monat € X statt € Y“, Minus-Chip |
+| Monat, Zeile | `row.skipped` | entfallen | 1 | neu |
+| Monat, Zeile | `scheduleLabel` | einmalig am {T.M.} | 3 | Einmalig · {T.M.} |
+| Monat, Zeile | `scheduleLabel` | halbjährlich, Juni und Dezember | 4 | Halbjährlich · Jun, Dez |
+| Monat, Zeile | `scheduleLabel` | vierteljährlich, Jänner, April, Juli, Oktober | 5 | Quartal · Jän, Apr, Jul, Okt |
+| Monat, Zeile | `scheduleLabel` | jährlich im Dezember / jährlich am 3.10. | 3 | Jährlich · 3.10. |
+| Monat, Zeile | `planChangeLabel` | ab Jänner € 400 / ab Jänner 2028 € 400 | 4 / 5 | ab 01.01.2027 · € 400 |
+| Monat | `month.list.notFromNet` | nicht vom Gehalt | 3 | nicht vom Netto |
+| Monat | `month.wealth.notFromNet` | {betrag} nicht vom Gehalt | 4 | {betrag} nicht vom Netto |
+| Monat | Hero-Abzüge | Abzüge vom Gehalt | 3 | Abzüge vom Netto |
+| Monat | `month.incl.save` | inkl. {betrag} für {monat}: {zahlungen} | 6 | … · {zahlungen} |
+| Monat | `month.salary.planned` | geplant, {wann} | 2 | geplant · {wann} |
+| Monat | `month.next` | {gehalt}, {wann} | 2 | {gehalt} · {wann} |
+| Monat | „Kommt bald“ | entfernt | – | Kommt bald |
+| Ring | `donut.wealthOf` | davon {betrag} Vermögensaufbau | 3 | davon {betrag} + eigenes Etikett |
+| Ring | Etiketten | geplant / bezahlt / alles bezahlt | 1–2 | GEPLANT / BEZAHLT (9 px, gesperrt) |
+| Plan | `plan4.set.title` | Vom {gehalt} zur Seite legen | 5 | neu |
+| Plan | `plan4.set.covers` | Deckt alles, was im {monat} fällig ist. | 7 | neu |
+| Plan | `plan4.legend.have` | Schon da | 2 | neu (Prozentzeile) |
+| Plan | `plan4.legend.salary` | Vom {gehalt} | 2 | neu |
+| Plan | `plan4.legend.later` | Von späteren Gehältern | 3 | neu |
+| Plan | `plan4.legend.missing` | Fehlt noch | 2 | neu |
+| Plan | `plan4.due` | Fällig | 1 | neu |
+| Plan | `plan4.due.saved` | {betrag} schon da | 3 | neu |
+| Plan | `plan4.due.paid` | Bezahlt im {monat} ({n}) | 4 | neu |
+| Plan | `plan4.left` | Überschuss der nächsten Monate | 4 | Übrig nach allem |
+| Plan | `plan3.left.salary` | Gehalt {betrag}, {art} | 3 | Gehalt {betrag} · {art} |
+| Plan | `plan2.pay.saved` | {betrag} schon angespart, {monat} noch {rest} | 6 | … · … |
+| Plan | `plan3.have.extra.*` | + {betrag} teurer, aus dem {gehalt} / verteilt auf {n} Gehälter / aus der Rücklage bezahlt | 6–7 | … · … |
+| Polster | `cushion4.toGoal` | {betrag} bis zum Ziel | 4 | neu |
+| Polster | `cushion4.reached` | Ziel erreicht | 2 | neu |
+| Polster | `cushion4.reaches` | Reicht für {n} Monate Fixkosten. | 5 | neu („Damit zahlst du“ weg) |
+| Polster | `cushion4.info.spielgeld` | Mit Spielgeld: {m} Monate. | 4 | neu |
+| Polster | `cushion4.info.goal` | Am Ziel: {n2} Monate, mit Spielgeld {m2}. | 7 | neu |
+| Polster | `cushion4.info.title` | Wie lange es reicht | 4 | neu |
+| Polster | `cushion4.correct` | Stand korrigieren | 2 | neu |
+| Polster | `cushion4.fold` | Ziel und Regel | 3 | neu |
+| Polster | `cushion4.change` | Ändern | 1 | neu |
+| Polster | `cushion4.rule.all` | Überschuss geht ganz in den Polster. | 6 | neu |
+| Polster | `cushion4.rule.share` | {prozent} % vom Überschuss gehen in den Polster. | 8 | neu |
+| Polster | `cushion4.fromSalary` | vom Gehalt | 2 | neu |
+| Polster | Verlauf | Polster aufgefüllt, {Monat} | 3 | Polster aufgefüllt · {Monat} |
+| Polster | `cushion.progress` | {prozent} %, es fehlen {betrag} | 5 | {prozent} % · fehlt {betrag} |
+| Polster | `cushion.split.after` | Polster danach {betrag}, noch {rest} | 5 | … · … |
+| Polster | `cushion.gap.after` | Polster danach {betrag}, {prozent} % vom Ziel | 7 | … · … |
+| Polster | `cushion.full` | Polster voll, Überschuss frei zum Investieren | 6 | … · … |
+| Polster | `cushion.fold.summary` | {ziel}, {regel} | 2 | {ziel} · {regel} |
+| Großer Monat | `big.cushion` | Polster deckt es mit {betrag} | 5 | Polster deckt es · {betrag} aus dem Polster |
+| Bezahlt aus | `paidFrom.*` | ✓ direkt bezahlt, abweichend / direkt geplant, abweichend / … | 3–5 | … · abweichend |
+| Einstellungen | `settings.current.*` | Aktuell, nach {n} bezahlten Rechnungen | 5 | Aktuell · nach … |
+| Einstellungen | `version.ts` | Version {commit} vom {datum} | 4 | Version {commit} · {datum} |
+| Notiz | `MonthNote` | Notiz für {Monat} | 3 | Notiz · {Monat} |
+| Position | `PositionDetailSheet` | Beginn im {Monat} | 3 | Beginn · {Monat} |
+| Positionen | `PositionsScreen` | {n} aktiv, Ø € X pro Monat | 6 | {n} aktiv · Ø … |
+| Erklärung | `explain.ts` | {betrag} Vermögensaufbau nicht vom Gehalt, nicht abgezogen | 7 | … nicht vom Netto … |
+| Analyse | `analytics.ts` | Feb 2027: € 4.610 / Wohnen, 42 % | 3 | Feb 2027 · € 4.610 |
+| Überall | `formatEUR` | € 889 / € 149,19 / −€ 442 | – | € 889,00 |

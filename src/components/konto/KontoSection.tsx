@@ -41,7 +41,7 @@ function KontoSectionOn({ ds, today }: { ds: Dataset; today: Period }) {
           <p className="num text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink" data-testid="konto-analyse-order">
             {lastExtra
               ? t('analyse.order.until', { betrag: formatEUR(state.next.amount), monat: monthName(lastExtra.period), basis: formatEUR(state.order) })
-              : `${formatEUR(plan.first.transfer)} · ${monthName(plan.first.period)}`}
+              : `${formatEUR(plan.first.transfer)} im ${monthName(plan.first.period)}`}
           </p>
         </div>
         <KontoSimulationView simulation={plan.simulation} active={today} buffer={plan.mode === 'even' ? state.buffer : 0} chartHeight={240} />

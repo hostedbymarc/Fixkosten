@@ -40,6 +40,7 @@ import {
   surplusDiff,
   toCents,
   type Cushion,
+  type CushionCover,
   type CushionRow,
 } from '../../lib/polster';
 import { onOpenPolster, openPolster, type OpenPolster } from '../../lib/polsterBus';
@@ -52,6 +53,7 @@ import { AmountInput, SwitchField } from '../form';
 import { defaultFromSalary, fromSalaryOf } from '../../lib/sparquote';
 import { CheckIcon, ChevronRight, TrashIcon } from '../Icons';
 import { useToast } from '../Toast';
+import { historyDate, polsterHead, polsterInfo, polsterSentence, ruleText } from '../../lib/polsterText';
 import { useMonthPlan } from './DeinMonatCard';
 import { reserveSummary } from '../../lib/reserveSummary';
 import { chipOffer, type SurplusOffer } from '../../lib/verteilen';
@@ -67,7 +69,6 @@ export const BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-cent
 export const ACTION =
   'focus-ring press inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-100 px-5 text-center text-[15px] font-semibold leading-snug text-brand-700 shadow-card disabled:opacity-40';
 /** „ca. € 3.425“: whole euros */
-const eurRound = (cents: number) => formatEUR(Math.round(cents / 100));
 
 /** The plan with the Polster: the rows of „Dein Plan“ (month cards) and the projection from today's Polster on. */
 export function useCushionPlan(ds: Dataset, plan: MonthPlan): { c: Cushion; rows: PlanRow[]; proj: CushionRow[] } {
@@ -633,7 +634,7 @@ export function PolsterSheet({
     <BottomSheet title={t('cushion.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-5 pb-2" data-testid="polster-sheet">
         <div className="flex flex-col gap-2.5">
-          <GoalCard settings={settings} party={party} correct={{ open: correcting, id: correctId, toggle: () => setCorrecting((x) => !x) }} />
+          <GoalCard settings={settings} party={party} cover={cover} correct={{ open: correcting, id: correctId, toggle: () => setCorrecting((x) => !x) }} />
           {correcting && (
             <div id={correctId} className="flex flex-col gap-2.5" data-testid="polster-correct-body">
               <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
@@ -654,44 +655,26 @@ export function PolsterSheet({
           <MoveButtons onMove={(d) => setDir((x) => (x === d ? null : d))} testId="polster" active={dir} />
           {dir && <MoveForm key={dir} dir={dir} balance={balance ?? 0} onDone={() => setDir(null)} onStages={celebrate} />}
         </div>
-        {balance !== null && cover.months !== null && (
-          <section className="flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4" data-testid="polster-pays">
-            <h3 className="flex items-center text-[15px] font-semibold text-ink">
-              {t('cushion.pays')}
-              <InfoTip label={t('cushion.pays.info.label')} title={t('cushion.pays')} className="-my-3 -ml-1 shrink-0" testId="polster-pays-info">
-                <span className="num" data-testid="polster-pays-avg">
-                  {cover.spielgeld > 0
-                    ? t('cushion.avgSpielgeld', { fix: eurRound(cover.fixed), spielgeld: eurRound(cover.spielgeld) })
-                    : t('cushion.avg', { fix: eurRound(cover.fixed) })}
-                </span>
-              </InfoTip>
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Cover n={cover.months} label={t('cushion.months')} atGoal={cover.atGoal} testId="polster-pays-fixed" />
-              <Cover n={cover.monthsWithSpielgeld!} label={t('cushion.monthsSpielgeld')} atGoal={cover.atGoalWithSpielgeld} testId="polster-pays-spielgeld" />
-            </div>
-          </section>
-        )}
-        <section className="flex flex-col gap-2.5" data-testid="polster-fold" data-open={fold ? '' : undefined}>
-          <button
-            type="button"
-            onClick={() => setFold((f) => !f)}
-            aria-expanded={fold}
-            aria-controls={foldId}
-            className="focus-ring press flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl border border-edge bg-raised px-4 text-left"
-            data-testid="polster-fold-toggle"
-          >
-            <span className="shrink-0 text-[15px] font-semibold text-ink">{t('cushion.fold')}</span>
-            <span className="num flex min-w-0 items-center gap-1 text-[14px] text-ink-soft" data-testid="polster-fold-summary">
-              <span className="truncate">
-                {t('cushion.fold.summary', {
-                  ziel: goal === null ? '–' : eur(goal),
-                  regel: settings.cushionRule === 'share' ? t('cushion.rule.shareLong', { prozent: settings.cushionShare }) : t('cushion.rule.allLong'),
-                })}
+        {/* aufraeumen-3, Board 21: „Ziel und Regel“ as a card – title, „Ändern“, the rule in plain words */}
+        <section className="flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4" data-testid="polster-fold" data-open={fold ? '' : undefined}>
+          <div className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold text-ink">{t('cushion4.fold')}</span>
+              <span className="num block text-[13px] leading-5 text-ink-mute" data-testid="polster-fold-summary">
+                {ruleText(settings.cushionRule, settings.cushionShare)}
               </span>
-              <ChevronRight className={`h-4 w-4 shrink-0 transition-transform ${fold ? 'rotate-90' : ''}`} aria-hidden="true" />
             </span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setFold((f) => !f)}
+              aria-expanded={fold}
+              aria-controls={foldId}
+              className="focus-ring -my-2 -mr-2 min-h-11 shrink-0 rounded-xl px-2 text-[15px] font-semibold text-accent-ink hover:bg-accent-soft"
+              data-testid="polster-fold-toggle"
+            >
+              {t('cushion4.change')}
+            </button>
+          </div>
           {fold && (
             <div id={foldId} className="flex flex-col gap-5" data-testid="polster-fold-body">
               <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
@@ -840,13 +823,18 @@ function History({ moves }: { moves: CushionMove[] }) {
                   onClick={(e) => setEntry({ id: m.id, from: e.currentTarget })}
                   data-testid="polster-history-open"
                 >
-                  <span className="min-w-0 text-ink-soft">
-                    <span className="text-ink-mute">{formatDate(m.date)}</span> · <span className="break-words text-ink">{moveLabel(m)}</span>
-                    {!salary && (
-                      <span className="block text-[12px] text-ink-mute" data-testid="polster-history-not-salary">
-                        {t('cushion.history.notFromSalary')}
-                      </span>
-                    )}
+                  {/* aufraeumen-3, Board 21: kind left, amount right, the date below („19.12.“ this year); „vom Gehalt“ only for those from the salary */}
+                  <span className="min-w-0">
+                    <span className="block break-words text-ink">{moveLabel(m)}</span>
+                    <span className="block text-[13px] leading-5 text-ink-mute" data-testid="polster-history-date">
+                      {historyDate(m.date)}
+                      {salary && (
+                        <span data-testid="polster-history-salary">
+                          {', '}
+                          {t('cushion4.fromSalary')}
+                        </span>
+                      )}
+                    </span>
                   </span>
                   <span className={`shrink-0 font-semibold ${m.amount < 0 ? 'text-ink' : 'text-paid-ink'}`}>
                     {m.amount < 0 ? '−' : '+'}
@@ -976,11 +964,11 @@ function MoveSheet({ move, moves, returnFocusTo, onClose }: { move: CushionMove;
   );
 }
 
-/** The note, else where the move came from („Polster aufgefüllt · Dezember“, „Eingezahlt“, „Stand eingetragen“). */
+/** The note, else where the move came from („Polster aufgefüllt, Dezember“, „Eingezahlt“, „Stand eingetragen“). */
 function moveLabel(m: CushionMove): string {
   if (m.note) return m.note;
   const month = /^m-(\d{4}-\d{2})/.exec(m.id)?.[1];
-  const of = month ? ` · ${monthName(month)}` : '';
+  const of = month ? `, ${monthName(month)}` : '';
   if (m.id.includes('-diff')) return `${t('cushion.src.diff')}${of}`;
   if (m.source === 'split') return `${t('cushion.src.split')}${of}`;
   if (m.source === 'gap') return `${t('cushion.src.gap')}${of}`;
@@ -989,83 +977,73 @@ function moveLabel(m: CushionMove): string {
   return t(m.amount < 0 ? 'cushion.src.out' : 'cushion.src.in');
 }
 
-function Cover({ n, label, atGoal, testId }: { n: number; label: string; atGoal: number | null; testId: string }) {
-  return (
-    <div className="rounded-xl bg-control p-3" data-testid={testId}>
-      <p className="num text-[26px] font-bold leading-tight text-ink" data-testid={`${testId}-n`}>
-        {dec(n)}
-      </p>
-      <p className="text-[13px] leading-snug text-ink-mute">{label}</p>
-      {atGoal !== null && (
-        <p className="num mt-1 text-[12px] text-ink-mute" data-testid={`${testId}-goal`}>
-          {t('cushion.atGoal', { n: dec(atGoal) })}
-        </p>
-      )}
-    </div>
-  );
-}
-
 /**
- * The green card of „Dein Polster“: Stand with „Korrigieren“ (verteilen-sheet, W) and – with a goal – „Ziel € X“, the
- * bar, the next stage and „Polster-Ziel erreicht“. Without a goal: the Stand only (polster-head).
+ * aufraeumen-3, Board 21: the green card of „Dein Polster“ – top left „€ {fehlt} bis zum Ziel“ (reached: „Ziel
+ * erreicht“), top right „Ziel € {Ziel}“; the Stand large, the bar, „Reicht für {n} Monate Fixkosten.“ with an ⓘ (the
+ * numbers of the former card „Damit zahlst du“), and one button „Stand korrigieren“ (full width, ≥ 44 px).
+ * Without a goal: „Geschafft“ and the Stand (polster-head).
  */
 function GoalCard({
   settings,
   party,
+  cover,
   correct,
 }: {
   settings: KontoSettings;
   party: { run: number; goal: boolean } | null;
+  cover: CushionCover;
   correct: { open: boolean; id: string; toggle: () => void };
 }) {
   const goal = settings.cushionGoal;
   const balance = settings.cushionBalance ?? 0;
   const pct = goal === null ? 0 : (cushionPercent(balance, goal) ?? 0);
-  const next = nextStage(pct);
+  const head = polsterHead(balance, goal);
+  const sentence = settings.cushionBalance === null ? null : polsterSentence(cover);
+  const info = polsterInfo(cover);
   return (
     <section
       className="hero surface flex flex-col gap-2.5 p-5"
       data-testid={goal === null ? 'polster-head' : 'polster-goal-card'}
       data-percent={goal === null ? undefined : pct}
       data-done={party ? '' : undefined}
+      data-reached={head.reached || undefined}
     >
       {/* a stage crossed by a move: the confetti in the strip at the bottom of the card */}
       {party && <Confetti key={`polster-${party.run}`} seed={`polster-${party.run}`} falling />}
-      <p className="num flex items-baseline justify-between text-[15px] text-ink-soft">
-        <span>{t('cushion.done')}</span>
-        {goal !== null && <span data-testid="polster-goal">{t('cushion.goal', { betrag: eur(goal) })}</span>}
-      </p>
-      <p className="flex flex-wrap items-center justify-between gap-x-3">
-        <span className="num text-[40px] font-bold leading-tight tracking-[-0.03em] text-ink" data-testid="polster-balance">
-          {eur(balance)}
+      <p className="num flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] text-ink-soft">
+        <span className={head.reached ? 'font-semibold text-ink' : ''} data-testid="polster-progress">
+          {head.left}
         </span>
-        <button
-          type="button"
-          onClick={correct.toggle}
-          aria-expanded={correct.open}
-          aria-controls={correct.id}
-          className={`${BUTTON} -mr-3 text-accent-ink`}
-          data-testid="polster-correct"
-        >
-          {t('cushion.correct')}
-        </button>
+        {head.right && <span data-testid="polster-goal">{head.right}</span>}
       </p>
-      {goal !== null && (
-        <>
-          <CushionBar balance={balance} goal={goal} height={14} testId="polster-bar" />
-          <p className="num flex flex-wrap justify-between gap-x-3 text-[14px]">
-            <span className="font-semibold text-ink" data-testid="polster-progress">
-              {progressText(balance, goal)}
-            </span>
-            {next !== null && next < 100 && <span className="text-ink-soft" data-testid="polster-next">{t('cushion.nextStage', { prozent: next })}</span>}
-          </p>
-          {balance >= goal ? (
-            <p className="rounded-xl bg-white/10 p-3 text-[15px] font-semibold text-ink" data-testid="polster-reached">
-              {t('cushion.reached')}
-            </p>
-          ) : null}
-        </>
+      <span className="num text-[40px] font-bold leading-tight tracking-[-0.03em] text-ink" data-testid="polster-balance">
+        {eur(balance)}
+      </span>
+      {goal !== null && <CushionBar balance={balance} goal={goal} height={14} testId="polster-bar" />}
+      {sentence && (
+        <p className="num flex items-center text-[15px] text-ink" data-testid="polster-pays">
+          <span data-testid="polster-pays-sentence" data-months={cover.months ?? undefined}>
+            {sentence}
+          </span>
+          {info && (
+            <InfoTip label={t('cushion4.info.label')} title={t('cushion4.info.title')} className="-my-3 shrink-0" testId="polster-pays-info">
+              <span className="num" data-testid="polster-pays-more">
+                {info}
+              </span>
+            </InfoTip>
+          )}
+        </p>
       )}
+      <button
+        type="button"
+        onClick={correct.toggle}
+        aria-expanded={correct.open}
+        aria-controls={correct.id}
+        className="focus-ring press mt-1 flex min-h-11 w-full items-center justify-center rounded-xl hero-outline text-[15px] font-semibold"
+        data-testid="polster-correct"
+      >
+        {t('cushion4.correct')}
+      </button>
     </section>
   );
 }

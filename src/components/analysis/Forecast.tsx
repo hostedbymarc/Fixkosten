@@ -336,7 +336,7 @@ export function ForecastSection({ ds, today }: { ds: Dataset; today: Period }) {
             12 Monate <span className="num whitespace-nowrap font-semibold text-ink">{formatEUR(f.total)}</span>
             {f.onceTotal > 0 && (
               <>
-                {' · '}davon einmalig <span className="num whitespace-nowrap font-medium text-ink-soft">{formatEUR(f.onceTotal)}</span>
+                {', '}davon einmalig <span className="num whitespace-nowrap font-medium text-ink-soft">{formatEUR(f.onceTotal)}</span>
               </>
             )}
           </p>

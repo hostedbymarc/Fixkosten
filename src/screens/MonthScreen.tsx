@@ -17,7 +17,7 @@ import { reducedMotion } from '../lib/entrance';
 import { Screen } from '../components/Screen';
 import { InfoTip } from '../components/InfoTip';
 import { averageMonthExplanation, deductionsExplanation, type AverageMonthExplanation } from '../lib/explain';
-import { AlertIcon, BellIcon, CheckIcon, ChevronLeft, ChevronRight, ClockIcon } from '../components/Icons';
+import { AlertIcon, BellIcon, CheckIcon, ChevronLeft, ChevronRight } from '../components/Icons';
 import { MonthCloseSheet } from '../components/MonthCloseSheet';
 import { MonthNoteCard, MonthNoteSheet } from '../components/MonthNote';
 import { OneOffSheet } from '../components/OneOffSheet';
@@ -25,7 +25,6 @@ import { PaymentSheet } from '../components/PaymentSheet';
 import { PositionFormSheet } from '../components/PositionFormSheet';
 import { PositionRow } from '../components/PositionRow';
 import { ProgressRing } from '../components/ProgressRing';
-import { Badge, scheduleLabel } from '../components/Chips';
 import { fitEm, fitStyle } from '../components/fitText';
 import { CountUp } from '../components/CountUp';
 import { useToast } from '../components/Toast';
@@ -66,7 +65,6 @@ import {
   reserveNeeded,
   sumMonthlyEquivalent,
   fixedCostsAvg,
-  upcomingDue,
   type CategoryGroup,
   type DueItem,
   type OpenGroup,
@@ -128,7 +126,6 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
         .filter((g) => g.items.length > 0)
     : groups;
   const allCollapsed = groups.length > 0 && groups.every((g) => collapse.isCollapsed(g.category.id));
-  const upcoming = useMemo(() => upcomingDue(ds, period, 2), [ds, period]);
   const reminders = FEATURE_REMINDERS ? remindersForPeriod(ds, period) : [];
   const today = useActiveMonth();
   // alle-monate-gleich: with „Fixkosten einplanen“ EVERY month (past, active, future) shows „Dein Monat“ –
@@ -260,17 +257,6 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
                 )}
               </section>
               )}
-
-              <section aria-labelledby="upcoming-title">
-                <h2 id="upcoming-title" className="section-title mb-3 flex min-h-11 items-center gap-2 px-1">
-                  <ClockIcon size={15} /> Kommt bald
-                </h2>
-                {upcoming.length === 0 ? (
-                  <EmptyCard>In den nächsten 2 Monaten keine Sonderzahlungen.</EmptyCard>
-                ) : (
-                  <UpcomingList items={upcoming} />
-                )}
-              </section>
             </div>
           </aside>
           <div className="order-4 mt-5 flex min-w-0 flex-col gap-4 md:col-start-1 md:row-start-2 md:mt-4">
@@ -473,17 +459,6 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
                 )}
               </section>
               )}
-
-              <section aria-labelledby="upcoming-title">
-                <h2 id="upcoming-title" className="section-title mb-3 flex min-h-11 items-center gap-2 px-1">
-                  <ClockIcon size={15} /> Kommt bald
-                </h2>
-                {upcoming.length === 0 ? (
-                  <EmptyCard>In den nächsten 2 Monaten keine Sonderzahlungen.</EmptyCard>
-                ) : (
-                  <UpcomingList items={upcoming} />
-                )}
-              </section>
             </aside>
           </div>
         </>
@@ -767,7 +742,7 @@ function HeroCard({
                   data-on={openOnly || undefined}
                   data-testid="hero-open"
                 >
-                  {figures.openCount} offen · {formatEUR(shownOpen(figures))}
+                  {figures.openCount} offen, {formatEUR(shownOpen(figures))}
                 </span>
               </button>
             )}
@@ -829,8 +804,8 @@ function HeroDeductions({ figures }: { figures: MonthFigures }) {
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex shrink-0 items-center whitespace-nowrap text-[13px] font-medium text-ink-mute">
-          Abzüge vom Netto
-          <InfoTip label="Erklärung: Abzüge vom Netto" title="Abzüge vom Netto" className="-my-3 -mr-3 shrink-0" testId="hero-deductions-info">
+          Abzüge vom Gehalt
+          <InfoTip label="Erklärung: Abzüge vom Gehalt" title="Abzüge vom Gehalt" className="-my-3 -mr-3 shrink-0" testId="hero-deductions-info">
             <p className="num text-ink" data-testid="hero-deductions-formula">
               {explanation.formula}
             </p>
@@ -1036,7 +1011,7 @@ function WealthTile({ wealth, notFromNet, rate }: { wealth: number; notFromNet: 
           )}
           {other && (
             <span className="block whitespace-nowrap" data-testid="wealth-not-from-net">
-              <Amount>{formatEUR(notFromNet)}</Amount> nicht vom Netto
+              <Amount>{formatEUR(notFromNet)}</Amount> nicht vom Gehalt
             </span>
           )}
         </span>
@@ -1076,7 +1051,7 @@ function GroupCard({
   const unplannedOnly = tally.count === 0 && group.items.length > 0 && group.items.every((i) => i.unplanned);
   const status = unplannedOnly
     ? t('unplanned.chip')
-    : `${savings ? 'Vermögensaufbau · ' : ''}${allPaid ? '✓ bezahlt' : `${tally.paidCount}/${tally.count} bezahlt`}`;
+    : `${savings ? 'Vermögensaufbau, ' : ''}${allPaid ? '✓ bezahlt' : `${tally.paidCount}/${tally.count} bezahlt`}`;
   return (
     <section
       className="glass surface overflow-hidden"
@@ -1156,7 +1131,7 @@ function OpenFromPrevious({
   const [expanded, setExpanded] = useState(false);
   const count = countOpen(groups);
   const savings = openSavings(groups);
-  const savingsText = `+ ${savings.count} Vermögensaufbau · ${formatEUR(savings.planned)}`;
+  const savingsText = `+ ${savings.count} Vermögensaufbau, ${formatEUR(savings.planned)}`;
   const title = groups.length === 1 ? `Offen aus ${monthName(groups[0]!.period)}` : 'Offen aus Vormonaten';
   const contentId = useId();
   return (
@@ -1171,7 +1146,7 @@ function OpenFromPrevious({
         <AlertIcon size={18} className="shrink-0 text-over" />
         <span className="flex-1 text-[15px] font-semibold text-ink">{title}</span>
         <span className="num text-[14px] text-ink-mute" data-testid="open-previous-sum">
-          {count > 0 ? `${count} · ${formatEUR(sumOpen(groups))}` : savingsText}
+          {count > 0 ? `${count} offen, ${formatEUR(sumOpen(groups))}` : savingsText}
         </span>
         <ChevronRight size={18} className={`text-ink-mute transition-transform ${expanded ? 'rotate-90' : ''}`} />
       </button>
@@ -1217,7 +1192,7 @@ function OpenItemRow({ item, onPay, onSkip }: { item: DueItem; onPay: (item: Due
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium text-ink">{item.position.name}</span>
         <span className="num text-[13px] text-ink-mute">
-          {formatEUR(item.planned)} · {periodLabel(item.period)}
+          {formatEUR(item.planned)} im {periodLabel(item.period)}
         </span>
       </span>
       <span className="flex gap-2">
@@ -1240,82 +1215,6 @@ function OpenItemRow({ item, onPay, onSkip }: { item: DueItem; onPay: (item: Due
   );
 }
 
-/** iPhone: the first 3, then „Alle anzeigen (n)“; iPad and desktop: all. */
-const UPCOMING_PHONE = 3;
-
-/**
- * „Kommt bald“: line 1 title and amount, line 2 month chip and rhythm side by side. If the rhythm
- * does not fit next to the chip in one entry, it goes to line 3 as a whole – in every entry of the
- * list, so the grid stays the same.
- */
-function UpcomingList({ items }: { items: DueItem[] }) {
-  const [all, setAll] = useState(false);
-  const [stacked, setStacked] = useState(false);
-  const list = useRef<HTMLUListElement>(null);
-  useLayoutEffect(() => {
-    const ul = list.current;
-    if (!ul) return;
-    const measure = () => {
-      // the tab is hidden (kept for the next visit): the last layout holds when shown again
-      if (!ul.getClientRects().length) return;
-      const rows = [...ul.querySelectorAll<HTMLElement>('[data-testid="upcoming-meta"]')].filter((m) => m.offsetParent !== null);
-      const need = rows.some((meta) => {
-        const chip = meta.querySelector<HTMLElement>('[data-testid="upcoming-month"]')!;
-        const rhythm = meta.querySelector<HTMLElement>('[data-testid="upcoming-rhythm"]');
-        return !!rhythm && chip.offsetWidth + 8 + rhythm.scrollWidth > meta.clientWidth;
-      });
-      setStacked(need);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(ul);
-    return () => observer.disconnect();
-  }, [items, all]);
-  const hidden = items.length - UPCOMING_PHONE;
-  return (
-    <div className="glass surface overflow-hidden">
-      <ul ref={list} className="divide-y divide-line" data-testid="upcoming-list" data-stacked={stacked || undefined}>
-        {items.map((item, i) => (
-          <li
-            key={`${item.period}-${item.position.id}`}
-            className={`items-start gap-3 px-4 py-3 md:flex md:px-5 ${i >= UPCOMING_PHONE && !all ? 'hidden' : 'flex'}`}
-            data-testid="upcoming-row"
-          >
-            <span className="min-w-0 flex-1">
-              <span lang="de" className="line-clamp-2 hyphens-auto break-words text-[15px] font-medium leading-6 text-ink">
-                {item.position.name}
-              </span>
-              <span
-                className={`mt-1 flex ${stacked ? 'flex-col items-start gap-0.5' : 'items-center gap-2'}`}
-                data-testid="upcoming-meta"
-              >
-                <span className="flex shrink-0" data-testid="upcoming-month">
-                  <Badge tone="warn">{monthName(item.period)}</Badge>
-                </span>
-                {item.plan && (
-                  <span className="whitespace-nowrap text-[13px] leading-5 text-ink-mute" data-testid="upcoming-rhythm">
-                    {scheduleLabel(item.plan, item.period)}
-                  </span>
-                )}
-              </span>
-            </span>
-            <span className="num shrink-0 whitespace-nowrap text-[15px] font-semibold leading-6 text-ink">{formatEUR(item.planned)}</span>
-          </li>
-        ))}
-      </ul>
-      {hidden > 0 && !all && (
-        <button
-          type="button"
-          onClick={() => setAll(true)}
-          className="focus-ring flex min-h-11 w-full items-center justify-center border-t border-line text-[14px] font-medium text-accent-ink md:hidden"
-          data-testid="upcoming-more"
-        >
-          Alle anzeigen ({items.length})
-        </button>
-      )}
-    </div>
-  );
-}
 
 function EmptyCard({ children }: { children: React.ReactNode }) {
   return <div className="glass surface px-5 py-5 text-[14px] text-ink-mute">{children}</div>;

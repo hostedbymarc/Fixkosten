@@ -158,7 +158,7 @@ export function TooltipBox({ title, badge, children }: { title: string; badge?: 
       <p className="flex items-center gap-2 font-semibold text-ink">
         {title}
         {badge && (
-          <span className="rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-accent-ink" data-testid="tooltip-badge">
+          <span className="rounded-full bg-accent-soft px-1.5 text-[13px] font-semibold text-accent-ink" data-testid="tooltip-badge">
             {badge}
           </span>
         )}

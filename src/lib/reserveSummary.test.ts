@@ -30,7 +30,7 @@ const savedOf = (r: ReturnType<typeof run>['sum'], name: string) => r.next.find(
 describe('Pflicht-Beispiel (Golden): Topf € 500, Kfz € 360 im Dezember, Steuerberater € 140', () => {
   const ds0 = goldenDataset();
   const before = run(ds0).sum;
-  it('vorher: vorhanden 500,00 · Kfz offen 360,00 · Steuerberater angespart 140,00 · bis Februar nötig 960,00 · ① 0,00 · € 460,00 mit dem Jänner-Gehalt', () => {
+  it('vorher: vorhanden 500,00 · Kfz offen 360,00 · Steuerberater angespart 140,00 · bis Februar nötig 960,00 · ① 0,00 · € 460 mit dem Jänner-Gehalt', () => {
     expect(before.available).toBe(50000);
     expect(before.next.find((p) => p.name === 'Kfz-Versicherung' && p.period === P2)).toMatchObject({ amount: 36000, saved: 36000 });
     expect(savedOf(before, 'Steuerberater')).toBe(14000);
@@ -41,7 +41,7 @@ describe('Pflicht-Beispiel (Golden): Topf € 500, Kfz € 360 im Dezember, Steu
   });
   const ticked = tick(ds0, 'g-kfz', P2, 360, 380);
   const after = run(ticked).sum;
-  it('Kfz abgehakt mit Ist 380,00: vorhanden 120,00 · Kfz mit ✓ · Steuerberater 120,00 · Mehrkosten 20,00 · nötig 600,00 · ① 0,00 · € 480,00 mit dem Jänner-Gehalt', () => {
+  it('Kfz abgehakt mit Ist 380,00: vorhanden 120,00 · Kfz mit ✓ · Steuerberater 120,00 · Mehrkosten 20,00 · nötig 600,00 · ① 0,00 · € 480 mit dem Jänner-Gehalt', () => {
     expect(after.available).toBe(12000);
     expect(after.next.some((p) => p.name === 'Kfz-Versicherung' && p.period === P2)).toBe(false);
     expect(after.paid).toEqual([{ key: `g-kfz@${P2}`, name: 'Kfz-Versicherung', period: P2, actual: 38000, planned: 36000, extra: 2000, where: { kind: 'salary', period: P3, cents: 2000 } }]);
@@ -63,7 +63,7 @@ describe('Mehrkosten einer Rücklage-Zahlung (Entscheidung 2A: Monatskarte unver
     const left = (ds: Dataset) => monthCard(ds, P2, run(ds).plan, 1).left;
     expect(left(ticked)).toBe(left(ds0));
   });
-  it('die betroffene Zahlung im nächsten Gehalt: „€ 20,00 mehr, wegen Kfz“', () => {
+  it('die betroffene Zahlung im nächsten Gehalt: „€ 20 mehr, wegen Kfz“', () => {
     const jan = run(ticked, 'due', P3).sum;
     const steuer = jan.rows.find((r) => r.name === 'Steuerberater')!;
     expect(steuer.extra).toEqual({ cents: 2000, because: ['Kfz-Versicherung'] });
@@ -185,19 +185,19 @@ describe('Hinweis in ②: woher die Mehrkosten kommen (Kfz Ist 380, Plan 360)', 
   it('ganz im aktuellen Gehalt („Bei Fälligkeit“, Topf € 0): ① Dezember + 20,00, ③ Dezember − 20,00', () => {
     const { paid, delta } = at('due', 0);
     expect(paid.where).toEqual({ kind: 'salary', period: P2, cents: 2000 });
-    expect(hint(paid)).toBe(`+ € 20,00 teurer · aus dem ${salaryName(P2, 1)}`);
+    expect(hint(paid)).toBe(`+ € 20 teurer, aus dem ${salaryName(P2, 1)}`);
     expect(delta.filter((d) => d.set || d.left)).toEqual([{ period: P2, set: 2000, left: -2000 }]);
   });
   it('ganz in einem späteren Gehalt („Bei Fälligkeit“, Topf € 500): ① Jänner + 20,00, ③ Jänner − 20,00', () => {
     const { paid, delta } = at('due', 500);
     expect(paid.where).toEqual({ kind: 'salary', period: P3, cents: 2000 });
-    expect(hint(paid)).toBe(`+ € 20,00 teurer · aus dem ${salaryName(P3, 1)}`);
+    expect(hint(paid)).toBe(`+ € 20 teurer, aus dem ${salaryName(P3, 1)}`);
     expect(delta.filter((d) => d.set || d.left)).toEqual([{ period: P3, set: 2000, left: -2000 }]);
   });
   it('verteilt („Gleichmäßig“, Topf € 500): ① Dezember und Jänner je + 10,00, ③ je − 10,00', () => {
     const { paid, delta } = at('even', 500);
     expect(paid.where).toEqual({ kind: 'spread', periods: [P2, P3], cents: 2000 });
-    expect(hint(paid)).toBe('+ € 20,00 teurer · verteilt auf 2 Gehälter');
+    expect(hint(paid)).toBe('+ € 20 teurer, verteilt auf 2 Gehälter');
     expect(delta.filter((d) => d.set || d.left)).toEqual([
       { period: P2, set: 1000, left: -1000 },
       { period: P3, set: 1000, left: -1000 },
@@ -207,7 +207,7 @@ describe('Hinweis in ②: woher die Mehrkosten kommen (Kfz Ist 380, Plan 360)', 
     for (const mode of ['due', 'even'] as const) {
       const { paid, delta } = at(mode, 3000);
       expect(paid.where).toEqual({ kind: 'pot' });
-      expect(hint(paid)).toBe('+ € 20,00 teurer · aus der Rücklage bezahlt');
+      expect(hint(paid)).toBe('+ € 20 teurer, aus der Rücklage bezahlt');
       expect(delta.filter((d) => d.set || d.left)).toEqual([]);
     }
   });
@@ -266,7 +266,7 @@ describe('plan-horizont: Dezember, „Gleichmäßig“', () => {
     return { plan, sum: reserveSummary({ ds, plan, settings: s, start: 25 }) };
   };
 
-  it('Fall 1: Baurechtszins (Dezember, offen) zählt zu „nötig“ – bis Februar € 2.257,00', () => {
+  it('Fall 1: Baurechtszins (Dezember, offen) zählt zu „nötig“ – bis Februar € 2.257', () => {
     const { sum } = at(142);
     expect(sum.salaryPeriod).toBe('2027-01');
     expect(salaryName(sum.salaryPeriod, 25)).toBe('Dezember-Gehalt');

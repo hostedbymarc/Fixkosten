@@ -16,13 +16,13 @@ describe('Tooltip „im Ø-Monat“', () => {
     expect(e.free).toBe(freeAfterFixedAvg(ds, OCT));
     expect(e.wealthAvg).toBe(wealthBuildingAvg(ds, OCT));
     expect([e.netSalary, e.fixedCostsAvg, e.wealthAvg, e.free]).toEqual([4788, 2952.17, 800, 1035.83]);
-    expect(plain(e.formula)).toBe('Netto € 4.788 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800,00 = € 1.035,83');
+    expect(plain(e.formula)).toBe('Netto € 4.788 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 1.035,83');
   });
 
   it('follows the data: other salary, other result', () => {
     const ds = fixtureDataset();
     ds.monthClose.push({ period: OCT, netSalary: 5000, updatedAt: '' });
-    expect(plain(averageMonthExplanation(ds, OCT)!.formula)).toBe('Netto € 5.000 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800,00 = € 1.247,83');
+    expect(plain(averageMonthExplanation(ds, OCT)!.formula)).toBe('Netto € 5.000 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 1.247,83');
   });
 
   it('no net salary → null (icon hidden)', () => {
@@ -51,7 +51,7 @@ describe('Hero: Vermögensaufbau nicht vom Netto', () => {
     const e = deductionsExplanation({ total: 3488.5, wealthFromNet: 800, wealthNotFromNet: 1060, deductions: 4288.5, netSalary: 4788, free: 499.5 });
     expect(plain(e.breakdown)).toBe('€ 3.488,50 Fixkosten + € 800 Vermögensaufbau');
     expect(plain(e.formula)).toBe('Netto € 4.788 − Abzüge € 4.288,50 = Frei verfügbar € 499,50');
-    expect(plain(e.notFromNet!)).toBe('€ 1.060 Vermögensaufbau nicht vom Netto, nicht abgezogen');
+    expect(plain(e.notFromNet!)).toBe('€ 1.060 Vermögensaufbau nicht vom Gehalt, nicht abgezogen');
   });
   it('alles vom Netto: kein Zusatz', () => {
     expect(deductionsExplanation({ total: 1, wealthFromNet: 1, wealthNotFromNet: 0, deductions: 2, netSalary: null, free: null }).notFromNet).toBeNull();

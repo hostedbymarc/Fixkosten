@@ -57,7 +57,7 @@ export function MonthBreakdown({ month, active }: { month: KontoMonth; active: P
     <div className="text-[13px]" data-testid="konto-month-detail" data-period={month.period}>
       <p className="font-semibold text-ink">
         {periodLabel(month.period)}
-        {month.period === active && <span className="ml-1 font-normal text-ink-mute">· nur noch offene</span>}
+        {month.period === active && <span className="font-normal text-ink-mute">, nur noch offene</span>}
       </p>
       <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-ink-soft">
         <dt>Stand am Monatsanfang</dt>

@@ -5,7 +5,7 @@ import { AmountChangeSheet } from '../components/AmountChangeSheet';
 import { CategoriesSheet } from '../components/CategoriesSheet';
 import { useKonto } from '../db/useKonto';
 import { accountOf } from '../lib/fixkostenkonto';
-import { Badge, formatIsoDate, planChangeLabel, planDescription } from '../components/Chips';
+import { Badge, formatIsoDate, planChangeLabel, planDescription, visibleNextChange } from '../components/Chips';
 import { OneOffSheet } from '../components/OneOffSheet';
 import { PositionDetailSheet } from '../components/PositionDetailSheet';
 import { PositionFormSheet } from '../components/PositionFormSheet';
@@ -21,7 +21,6 @@ import {
   effectiveDate,
   entryKey,
   isOncePosition,
-  nextPlannedChange,
   planHistory,
   monthlyEquivalentOfPlan,
   planForPeriod,
@@ -88,7 +87,7 @@ export function PositionsScreen({ ds }: { ds: Dataset }) {
         <div>
           <h1 className="text-[20px] font-semibold tracking-tight text-ink lg:text-[24px]">Positionen</h1>
           <p className="text-[13px] text-ink-mute">
-            {active.length} aktiv · Ø <span className="num">{formatAvg(fixedCostsAvg(ds, today))}</span> pro Monat
+            {active.length} aktiv, Ø <span className="num">{formatAvg(fixedCostsAvg(ds, today))}</span> pro Monat
           </p>
         </div>
         <button
@@ -237,7 +236,7 @@ function PositionListRow({
 }) {
   const plan = currentPlan(position, today)!;
   const startsLater = planForPeriod(position, today) === null && plan.frequency !== 'once';
-  const next = nextPlannedChange(position, today);
+  const next = visibleNextChange(position, today);
   return (
     <div
       className="flex items-center gap-1 pl-1 pr-2"
@@ -264,7 +263,7 @@ function PositionListRow({
             {position.name}
           </span>
           <span className="block text-[13px] leading-snug text-ink-mute">
-            {startsLater ? `ab ${periodLabel(plan.validFrom)} · ` : ''}
+            {startsLater ? `ab ${periodLabel(plan.validFrom)}, ` : ''}
             {planDescription(plan)}
           </span>
           {next && (

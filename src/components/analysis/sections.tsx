@@ -31,7 +31,7 @@ import { formatCompactEUR, formatDelta, formatAvg, formatEUR, formatEURSet, form
 import { periodLabel } from '../../lib/period';
 import type { Dataset, Period } from '../../lib/types';
 import { Disclosure } from '../Disclosure';
-import { formatIsoDate, planDescription } from '../Chips';
+import { changesSomething, formatIsoDate, planDescription } from '../Chips';
 import { ChartCard, EmptyCard, TooltipBox, TooltipRow } from './ChartCard';
 import {
   CHART_MARGIN,
@@ -169,7 +169,7 @@ export function DistributionSection({ ds, today }: { ds: Dataset; today: Period 
 
 /** 'Miete +€ 42 / Monat · Indexanpassung' */
 function changeText(c: TrendChange): string {
-  return `${c.positionName} ${formatDelta(c.monthlyDelta)} / Monat${c.reason ? ` · ${c.reason}` : ''}`;
+  return `${c.positionName} ${formatDelta(c.monthlyDelta)} / Monat${c.reason ? `, ${c.reason}` : ''}`;
 }
 
 export function TrendSection({ ds, periods, today, months }: { ds: Dataset; periods: Period[]; today: Period; months: number }) {
@@ -286,7 +286,7 @@ export function PlanActualSection({ ds, periods, today }: { ds: Dataset; periods
                 <>
                   {periodLabel(running.period)} ist noch nicht abgeschlossen.{' '}
                   <span className="num whitespace-nowrap" data-testid="planactual-running">
-                    Ist {actual} · Plan {planned}.
+                    Ist {actual}, Plan {planned}.
                   </span>
                 </>,
               ]
@@ -384,7 +384,7 @@ export function PlanActualSection({ ds, periods, today }: { ds: Dataset; periods
                   <span className="block truncate text-ink">{d.positionName}</span>
                   <span className="block truncate text-[12px] text-ink-mute">
                     {shortPeriodLabel(d.period)}
-                    {d.label ? ` · ${d.label}` : ''}
+                    {d.label ? `, ${d.label}` : ''}
                   </span>
                 </span>
                 <span className={`num shrink-0 font-semibold ${d.delta > 0 ? 'text-over' : 'text-paid-ink'}`}>{formatDelta(d.delta)}</span>
@@ -402,7 +402,9 @@ export function PlanActualSection({ ds, periods, today }: { ds: Dataset; periods
 // ---------------------------------------------------------------------------
 
 export function OptimizationSection({ ds, today }: { ds: Dataset; today: Period }) {
-  const t = optimizationTimeline(ds, today);
+  const all = optimizationTimeline(ds, today);
+  // aufraeumen-3 R5: a change with the same amount and rhythm is not shown (the data stays)
+  const t = { ...all, entries: all.entries.filter((e) => changesSomething(e.from, e.to)) };
   if (t.entries.length === 0) {
     return (
       <EmptyCard
@@ -459,7 +461,7 @@ function OptimizationList({
           {/* the sum line only says something new from two changes on */}
           {entries.length >= 2 && (
             <>
-              {' · '}
+              {', '}
               <span className={`num whitespace-nowrap font-semibold ${deltaClass(total)}`}>{formatDelta(total)} / Jahr</span>
             </>
           )}
@@ -479,8 +481,8 @@ function OptimizationList({
                 </span>
                 <span className="block text-[13px] text-ink-mute">
                   ab {formatIsoDate(e.changedOn)}
-                  {e.reason && ` · ${e.reason}`}
-                  {!sameSchedule && ` · ${planDescription(e.from)} → ${planDescription(e.to)}`}
+                  {e.reason && `, ${e.reason}`}
+                  {!sameSchedule && `, ${planDescription(e.from)} → ${planDescription(e.to)}`}
                 </span>
               </span>
               <span className={`num shrink-0 whitespace-nowrap text-[14px] font-semibold ${deltaClass(e.annualDelta)}`}>

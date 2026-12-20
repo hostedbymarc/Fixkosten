@@ -407,8 +407,10 @@ body::after {
   .focus-ring {
     @apply outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent;
   }
-  .section-title {
-    @apply text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-soft;
+  /* aufraeumen-3 R1: one label style, no capitals, no letter spacing – 13 px, weight 600 */
+  .section-title,
+  .label {
+    @apply text-[13px] font-semibold text-ink-soft;
   }
 }
 
@@ -639,6 +641,14 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     color: rgb(var(--c-warn));
   }
   /* a negative „Überschuss“ and the line „Spielgeld € X drüber“ – the card's warn ink */
+  /* aufraeumen-3, Board 21: „Stand korrigieren“ – a light outline button on the green card */
+  .hero-outline {
+    border: 1.5px solid rgb(var(--hero-ink) / 0.8);
+    color: rgb(var(--hero-ink));
+  }
+  .hero-outline:hover {
+    background-color: rgb(var(--hero-ink) / 0.12);
+  }
   .hero-warn {
     color: rgb(var(--hero-warn));
   }

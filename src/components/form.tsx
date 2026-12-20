@@ -433,7 +433,7 @@ export function DateField({
         ) : (
           <>
             {value && <span className="num">{longDate(value)}</span>}
-            {value && hint && ' · '}
+            {value && hint && ', '}
             {hint}
           </>
         )}

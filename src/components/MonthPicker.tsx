@@ -67,7 +67,7 @@ export function MonthPicker({
                   {statusText}
                 </span>
                 {isActive && (
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-accent-ink" data-testid="month-cell-active">
+                  <span className="text-[13px] font-semibold text-accent-ink" data-testid="month-cell-active">
                     aktiv
                   </span>
                 )}

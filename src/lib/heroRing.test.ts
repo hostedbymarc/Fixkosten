@@ -28,13 +28,13 @@ const ds = (positions: Position[], payments: Payment[] = []): Dataset => ({ cate
 const eur = (c: number) => formatEUR(c / 100, { fixed: true }).replace(/\s/g, ' ');
 
 describe('Beträge: bezahlt (Ist) und noch offen (Plan)', () => {
-  it('Beispiel: 100 (abgehakt, Ist 95), 200 offen, 50 offen → 33 % · 1 von 3; € 95,00 bezahlt · € 250,00 noch offen', () => {
+  it('Beispiel: 100 (abgehakt, Ist 95), 200 offen, 50 offen → 33 % · 1 von 3; € 95 bezahlt · € 250 noch offen', () => {
     const f = monthFigures(ds([pos('a', 100), pos('b', 200), pos('c', 50)], [paid('a', 100, 95)]), '2026-11');
     const p = billsProgress(f.count, f.count - f.openCount);
     expect([p.percent, p.paid, p.count]).toEqual([33, 1, 3]);
     const a = billsAmounts(f);
     expect(a).toEqual({ kind: 'open', paid: 9500, open: 25000 });
-    expect([eur(a.paid), eur(a.open)]).toEqual(['€ 95,00', '€ 250,00']);
+    expect([eur(a.paid), eur(a.open)]).toEqual(['€ 95', '€ 250']);
   });
   it('Ist-Betrag ≠ Plan-Betrag: bezahlt zählt den Ist-Betrag, offen den Plan', () => {
     const f = monthFigures(ds([pos('a', 100), pos('b', 200)], [paid('a', 100, 123.45)]), '2026-11');
@@ -88,7 +88,7 @@ describe('Mitte: Platz und Schriftstufen', () => {
     const boxes = layout(amount, size);
     return insideCircle(boxes, 0, 0, innerRadius(ring)) && boxes.every((b) => b.right - b.left <= middleWidth(ring));
   };
-  it('kurzer Betrag: 24 px', () => expect(amountSize(fits('€ 95,00', 303))).toBe(24));
+  it('kurzer Betrag: 24 px', () => expect(amountSize(fits('€ 95', 303))).toBe(24));
   it('langer Betrag (€ 12.345,67) auf dem kleineren Ring: eine Stufe kleiner, nie umbrochen', () => {
     expect(amountSize(fits('€ 12.345,67', 303))).toBe(20);
   });

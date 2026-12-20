@@ -70,15 +70,15 @@ export const MINUS = '\u2212';
 const withMinus = (s: string) => s.replace(/^-/, MINUS);
 
 /**
- * '€ 1.234,56'. Whole-euro amounts drop the cents ('€ 3.368') unless
- * `fixed` is set, matching how the old notes were written.
+ * '€ 1.234,56'. aufraeumen-3 R3: whole-euro amounts always drop „,00“ ('€ 889'), real cents stay
+ * ('€ 149,19', '€ 0,12'). `fixed` is kept for the call sites and no longer adds „,00“.
  */
-export function formatEUR(value: number, opts: { fixed?: boolean } = {}): string {
+export function formatEUR(value: number, _opts: { fixed?: boolean } = {}): string {
   const cents = Math.round(value * 100);
   // negative: typographic minus, no space before '€' ('−€ 490', never '-€ 490')
-  if (cents < 0) return `${MINUS}${formatEUR(-cents / 100, opts)}`;
+  if (cents < 0) return `${MINUS}${formatEUR(-cents / 100)}`;
   const normalized = cents / 100 || 0; // avoid '-0'
-  if (!opts.fixed && cents % 100 === 0) return fmt.money0.format(normalized);
+  if (cents % 100 === 0) return fmt.money0.format(normalized);
   return fmt.money2.format(normalized);
 }
 
