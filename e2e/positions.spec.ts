@@ -1,4 +1,4 @@
-import { eur, expandAll, expect, goTo, isSidebarLayout, isTouchProject, row, test, touchSwipe, NOV_5, setToday, shown } from './fixtures';
+import { eur, expandAll, expect, goTo, isSidebarLayout, isTouchProject, row, settled, test, touchSwipe, NOV_5, setToday, shown } from './fixtures';
 import type { Page } from '@playwright/test';
 
 const listRow = (page: Page, name: string) =>
@@ -247,12 +247,18 @@ test.describe('Sortieren', () => {
     const immos = app.getByRole('region', { name: 'Meine Immos' });
     const handle = app.getByRole('button', { name: 'Position „BK Süd“ verschieben' });
     const target = immos.getByTestId('position-list-row').first();
+    // measure once the tab's entrance has finished (WebKit under load: the rows still moved)
+    await settled(app);
     const from = (await handle.boundingBox())!;
     const to = (await target.boundingBox())!;
     await app.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await app.mouse.down();
     await app.mouse.move(from.x + from.width / 2, from.y - 10, { steps: 5 });
     await app.mouse.move(from.x + from.width / 2, to.y + 5, { steps: 10 });
+    // let dnd-kit settle the hovered slot before the drop (two frames; WebKit under load lagged one move behind)
+    await app.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await app.mouse.move(from.x + from.width / 2, to.y + 4);
+    await app.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await app.mouse.up();
     await expect(immos.getByTestId('position-list-row').first()).toHaveAttribute('data-position', 'pos-bk-sued');
   });
