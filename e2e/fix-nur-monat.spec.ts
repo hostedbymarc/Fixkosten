@@ -47,14 +47,14 @@ const row = (page: Page, name: string) => page.getByTestId('position-row').filte
 test.describe('fix-nur-monat-anzeige · marc-dez-2026', () => {
   test.setTimeout(120_000);
 
-  test('Monat Dezember: ETF Sparplan „nur im Dezember, sonst € 400“, Haushalt „im Februar € 2.477,67“', async ({ page }) => {
+  test('Monat Dezember: ETF Sparplan „nur im Dezember, sonst € 400“, Haushalt „im Februar € 2.401,67“', async ({ page }) => {
     await start(page);
     const etf = row(page, 'ETF Sparplan');
     await etf.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await shot(page, 'monat');
     if (BEFORE) return;
     expect(plain(await etf.getByTestId('position-note').textContent())).toBe('nur im Dezember, sonst € 400');
-    expect(plain(await row(page, 'Haushalt').getByTestId('position-note').textContent())).toBe('im Februar € 2.477,67');
+    expect(plain(await row(page, 'Haushalt').getByTestId('position-note').textContent())).toBe('im Februar € 2.401,67');
     expect(plain(await row(page, 'Chelsea Boots').getByTestId('position-note').textContent())).toBe('einmalig am 1.12., statt € 600 geplant');
     // the amount on the right as before
     await expect(etf.getByTestId('position-amount')).toHaveText(/^€\s415$/);
@@ -71,6 +71,6 @@ test.describe('fix-nur-monat-anzeige · marc-dez-2026', () => {
     expect(plain(await etf.getByTestId('next-change').textContent())).toBe('nur im Dezember, sonst € 400');
     expect(plain(await etf.textContent())).toContain('€ 415');
     const haushalt = page.getByTestId('position-list-row').filter({ hasText: 'Haushalt' });
-    expect(plain(await haushalt.getByTestId('next-change').textContent())).toBe('im Februar € 2.477,67');
+    expect(plain(await haushalt.getByTestId('next-change').textContent())).toBe('im Februar € 2.401,67');
   });
 });

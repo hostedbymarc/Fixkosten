@@ -3,7 +3,7 @@
 //   Polster € 19.423, Ziel € 20.000. Rücklage: Anker € 142 am 24.11., Dezember-Überweisung € 946,81, bezahlt aus der
 //   Rücklage im Dezember: Parqet € 87 und Baurechtszins 1220 € 262 → vorhanden € 739,81.
 //   Unregelmäßig: Steuerberater € 840 (Jänner), Entgelt Depot € 35 und Entgelt Konto € 14 (Jän, Apr, Jul, Okt),
-//   Öffis € 686 (Februar). Gehälter: Dezember € 5.300 (eingetragen), Jänner € 6.500 (geplant).
+//   Öffis € 686 (Februar), Amex € 690 → € 717,80 ab 06.10.2027 und Amex Turbopunkte € 15 (Oktober). Gehälter: Dezember € 5.300 (eingetragen), Jänner € 6.500 (geplant).
 //
 // ETF Sparplan: „Betrag für Dezember“ → „Nur Dezember“ € 415 (setMonthAmount, scope 'only'). Das ergibt drei
 // Historien-Einträge: € 400 ab 2026-01, € 415 ab 2026-12 (changedOn 2026-12-01), € 400 ab 2027-01 (changedOn
@@ -35,11 +35,13 @@ const every = (amount: number, frequency: PlanEntry['frequency'], dueMonths: num
 
 export function marcDataset(): Dataset {
   order = 0;
-  // Haushalt: „Nur Februar“ € 2.477,67 (sonst € 2.478) – damit der Februar auf den Cent wie am Gerät ist
+  // Haushalt: „Nur Februar“ € 2.401,67 (sonst € 2.402) – damit der Februar auf den Cent wie am Gerät ist.
+  // redesign-2-grafiken: € 76 weniger als vorher (2.478), weil „Cash“ € 400 statt „Bausparen“ € 324 – die Überschüsse
+  // bleiben gleich
   const haushalt: PlanEntry[] = [
-    monthly(2478, 1),
-    monthly(2477.67, 1, '2027-02', { changedOn: '2027-02-01', recordedAt: '2026-12-10T08:00:00.000Z' }),
-    monthly(2478, 1, '2027-03', { changedOn: '2027-03-01', recordedAt: '2026-12-10T08:00:00.000Z' }),
+    monthly(2402, 1),
+    monthly(2401.67, 1, '2027-02', { changedOn: '2027-02-01', recordedAt: '2026-12-10T08:00:00.000Z' }),
+    monthly(2402, 1, '2027-03', { changedOn: '2027-03-01', recordedAt: '2026-12-10T08:00:00.000Z' }),
   ];
   return {
     categories: [
@@ -48,6 +50,8 @@ export function marcDataset(): Dataset {
       { id: 'm-ruecklage', name: 'Versicherung & Steuer', kind: 'expense', color: '#52525B', sortOrder: 2 },
       { id: 'm-sparen', name: 'Sparen', kind: 'savings', color: '#27272A', sortOrder: 3 },
       { id: 'm-freizeit', name: 'Freizeit', kind: 'expense', color: '#A1A1AA', sortOrder: 4 },
+      { id: 'm-investieren', name: 'Investieren', kind: 'savings', color: '#3F3F46', sortOrder: 5 },
+      { id: 'm-abos', name: 'Abos', kind: 'expense', color: '#71717A', sortOrder: 6 },
     ],
     positions: [
       pos('m-haushalt', 'Haushalt', 'm-wohnen', 'girokonto', haushalt),
@@ -57,7 +61,7 @@ export function marcDataset(): Dataset {
         monthly(415, 3, '2026-12', { changedOn: '2026-12-01', recordedAt: '2026-12-10T08:00:00.000Z' }),
         monthly(400, 3, '2027-01', { changedOn: '2027-01-01', recordedAt: '2026-12-10T08:00:00.000Z' }),
       ]),
-      pos('m-bauspar', 'Bausparen', 'm-sparen', 'girokonto', [monthly(324, 15)]),
+      pos('m-cash', 'Cash', 'm-investieren', 'girokonto', [monthly(400, 15)]),
       pos('m-miete', 'Miete 1220 & 1160', 'm-sparen', 'girokonto', [{ validFrom: '2026-12', amount: 1660, frequency: 'once', dueMonths: [12], dueDate: '2026-12-02' }], { fromNet: false }),
       pos('m-boots', 'Chelsea Boots', 'm-freizeit', 'girokonto', [{ validFrom: '2026-12', amount: 600, frequency: 'once', dueMonths: [12], dueDate: '2026-12-01' }]),
       pos('m-weihnacht', 'Weihnachten', 'm-freizeit', 'girokonto', [{ validFrom: '2026-12', amount: 1135, frequency: 'once', dueMonths: [12], dueDate: '2026-12-15' }]),
@@ -67,6 +71,12 @@ export function marcDataset(): Dataset {
       pos('m-oeffis', 'Öffis', 'm-ruecklage', 'fixkostenkonto', [every(686, 'annual', [2], 1)]),
       pos('m-parqet', 'Parqet', 'm-ruecklage', 'fixkostenkonto', [every(87, 'annual', [12], 1)]),
       pos('m-baurecht', 'Baurechtszins 1220', 'm-ruecklage', 'fixkostenkonto', [every(262, 'semiannual', [6, 12], 1)]),
+      // redesign-2-grafiken: Oktober wie am Gerät – „Amex € 690 → € 717,80, ab 06.10.2027“ und die Turbopunkte
+      pos('m-amex', 'Amex', 'm-abos', 'fixkostenkonto', [
+        every(690, 'annual', [10], 6),
+        { validFrom: '2027-10', amount: 717.8, frequency: 'annual', dueMonths: [10], dueDay: 6, changedOn: '2027-10-06', recordedAt: '2026-12-10T08:00:00.000Z' },
+      ]),
+      pos('m-turbo', 'Amex Turbopunkte', 'm-abos', 'fixkostenkonto', [every(15, 'annual', [10], 6)]),
     ],
     payments: [
       { id: 'm-boots-pay', positionId: 'm-boots', period: M_ACTIVE, status: 'paid', plannedAmount: 600, actualAmount: 158, paidAt: '2026-12-01T10:00:00.000Z' },
