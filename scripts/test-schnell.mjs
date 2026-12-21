@@ -5,7 +5,7 @@
 //      the branch touches against origin/main (committed or not).
 // Extra arguments go to Playwright (e.g. --project=desktop). SCHNELL_BASE sets the branch to compare with.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const t0 = Date.now();
 const run = (cmd, args, env = {}) => {
@@ -23,7 +23,10 @@ const git = (...args) => {
 const base = process.env.SCHNELL_BASE ?? 'origin/main';
 const kern = readdirSync('e2e').filter((f) => f.endsWith('.spec.ts') && readFileSync(`e2e/${f}`, 'utf8').includes('@kern')).map((f) => `e2e/${f}`);
 const touched = [...git('diff', '--name-only', `${base}...HEAD`), ...git('diff', '--name-only', 'HEAD'), ...git('ls-files', '--others', '--exclude-standard', 'e2e')]
-  .filter((f) => /^e2e\/.*\.spec\.ts$/.test(f));
+  .filter((f) => /^e2e\/.*\.spec\.ts$/.test(f))
+  // perf.spec.ts measures with the Chrome DevTools protocol on an idle machine (projects perf and perf-feier of
+  // test:voll): not in WebKit, not between other tests
+  .filter((f) => f !== 'e2e/perf.spec.ts' && existsSync(f));
 const specs = [...new Set([...kern, ...touched])].sort();
 console.log(`test:schnell – Specs (${specs.length}): ${specs.join(', ')}`);
 
