@@ -75,7 +75,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const value = half.getByTestId('dein-monat-free-value');
         await expect(value).toHaveAttribute('data-negative', 'true');
         expect(norm(await value.textContent())).toMatch(/^−\s?€\s?\d/);
-        await expect(half.getByTestId('hero-half-label')).toHaveText('fehlt');
+        await expect(card.getByTestId('hero-half-label')).toHaveText('fehlt');
         const keys = await half.getByTestId('hero-half-segment').evaluateAll((els) => els.map((e) => e.getAttribute('data-key')));
         expect(keys.length).toBeGreaterThan(1);
         expect(keys).not.toContain('ueberschuss');

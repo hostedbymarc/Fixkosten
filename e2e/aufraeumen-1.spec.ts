@@ -67,7 +67,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       test('Plan A–E, Dialog F–G, Hero H–I', async ({ page }) => {
         await importQuelle(page, 'even');
         const card = page.getByTestId('dein-monat');
-        const half = card.getByTestId('hero-half');
 
         // ── Hero (H, I)
         await shot(page, `${tag}-hero`, card);
@@ -75,7 +74,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           const counter = card.getByTestId('dein-monat-bills-open');
           await expect(counter).toHaveText(/^\d+ von \d+ bezahlt$/);
           // redesign-2-grafiken: the half circle with the Überschuss in its middle; the counter only above it
-          await expect(half.getByTestId('hero-half-label')).toHaveText(/^(bleibt nach allem übrig|fehlt)$/);
+          await expect(card.getByTestId('hero-half-label')).toHaveText(/^(bleibt nach allem übrig|fehlt)$/);
         }
 
         // ── Dein Plan (A – E)
