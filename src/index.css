@@ -669,7 +669,7 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
   }
   /* redesign-2-grafiken: the rest of a bar or column, finely striped (Board 28/29) */
   .bar-rest {
-    background-image: repeating-linear-gradient(90deg, var(--bar-stripe) 0 2px, transparent 2px 6px);
+    background-image: repeating-linear-gradient(90deg, var(--bar-stripe) 0 2px, var(--bar-gap) 2px 6px);
   }
   /* the ring fades in once; „Bewegung reduzieren“: it is simply there */
   .donut-ring {

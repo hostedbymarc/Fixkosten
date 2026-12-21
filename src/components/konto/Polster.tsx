@@ -1030,7 +1030,6 @@ const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slic
  * move in the window to today; the goal as a dashed line „Ziel € …“. Axis: the start date, one month name, „heute“.
  */
 export function PolsterChart({ moves, balance, goal }: { moves: CushionMove[]; balance: number; goal: number }) {
-  const gradient = `polster-area-${useId().replace(/:/g, '')}`;
   const today = localToday();
   const line = polsterLine(moves, balance, today);
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -1061,17 +1060,11 @@ export function PolsterChart({ moves, balance, goal }: { moves: CushionMove[]; b
   const label = t('cushion5.chart.aria', { datum: dayMonth(from), von: eur(line.start), bis: eur(line.end), ziel: eur(goal) });
   return (
     <svg className="mt-3 block h-auto w-full" viewBox={`0 0 ${CHART.w} ${CHART.h}`} role="img" aria-label={label} data-testid="polster-chart" data-start={line.start} data-end={line.end} data-steps={line.steps.length}>
-      <defs>
-        <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'rgb(var(--c-green))', stopOpacity: 0.45 }} />
-          <stop offset="1" style={{ stopColor: 'rgb(var(--c-green))', stopOpacity: 0 }} />
-        </linearGradient>
-      </defs>
       <line x1={CHART.left} x2={CHART.right} y1={gy} y2={gy} strokeDasharray="4 4" strokeWidth="1" style={{ stroke: 'rgb(var(--c-ink-soft))' }} data-testid="polster-chart-goal" />
       <text x={CHART.right} y={gy - 6} textAnchor="end" fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
         {t('cushion.goal', { betrag: eur(goal) })}
       </text>
-      <polygon points={`${poly} ${CHART.right},${CHART.bottom} ${CHART.left},${CHART.bottom}`} style={{ fill: `url(#${gradient})` }} />
+      <polygon points={`${poly} ${CHART.right},${CHART.bottom} ${CHART.left},${CHART.bottom}`} style={{ fill: 'var(--chart-area)' }} />
       <polyline points={poly} fill="none" strokeWidth="2.2" strokeLinejoin="round" style={{ stroke: 'rgb(var(--hero-progress))' }} data-testid="polster-chart-line" />
       <circle cx={CHART.right} cy={y(line.end)} r="4.5" strokeWidth="2" style={{ fill: 'rgb(var(--hero-progress))', stroke: 'var(--chart-dot-rim)' }} />
       <text x={CHART.left} y={142} fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>

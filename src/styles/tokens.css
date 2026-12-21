@@ -291,7 +291,9 @@
   --c-green: 79 174 58; /* Rücklage, Polster-Fortschritt */
   --c-green-from: #3e8f2e; /* Polster-Balken: Verlauf zwischen zwei deckenden Farben */
   --c-green-to: #8fd14f;
-  --bar-stripe: rgba(40, 80, 30, 0.18); /* redesign-2-grafiken: the striped rest of a bar / column (Board 28) */
+  --bar-stripe: #d3dbd1; /* redesign-2-grafiken: the striped rest of a bar / column (Board 28); opaque (iOS „Ganze Seite“) */
+  --bar-gap: #f9faf8; /* between the stripes: the flat sheet over the page */
+  --chart-area: rgba(79, 174, 58, 0.16); /* the area under the Polster line */
   --year-bar: rgba(20, 40, 20, 0.5); /* redesign-2-grafiken: a neutral column of a year chart */
   --sheet-flat-bg: rgba(250, 251, 249, 0.92); /* redesign-2-grafiken: Plan, Polster, Überschuss (≥ .90) */
   --sheet-x-bg: rgba(255, 255, 255, 0.66);
@@ -541,7 +543,9 @@
     --c-green: 108 203 82;
     --c-green-from: #4fae3a;
     --c-green-to: #b4e66a;
-    --bar-stripe: rgba(255, 255, 255, 0.16);
+    --bar-stripe: #3a403d;
+    --bar-gap: #151c18;
+    --chart-area: rgba(108, 203, 82, 0.18);
     --year-bar: rgba(255, 255, 255, 0.34);
     --sheet-flat-bg: rgba(22, 29, 25, 0.92);
     --sheet-x-bg: rgba(30, 40, 35, 0.62);
@@ -773,7 +777,9 @@
   --c-green: 108 203 82;
   --c-green-from: #4fae3a;
   --c-green-to: #b4e66a;
-  --bar-stripe: rgba(255, 255, 255, 0.16);
+  --bar-stripe: #3a403d;
+  --bar-gap: #151c18;
+  --chart-area: rgba(108, 203, 82, 0.18);
   --year-bar: rgba(255, 255, 255, 0.34);
   --sheet-flat-bg: rgba(22, 29, 25, 0.92);
   --sheet-x-bg: rgba(30, 40, 35, 0.62);
