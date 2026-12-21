@@ -28,7 +28,9 @@ import {
   type TrendChange,
 } from '../../lib/analytics';
 import { formatCompactEUR, formatDelta, formatAvg, formatEUR, formatEURSet, formatPercent, MINUS, needsCents } from '../../lib/format';
-import { periodLabel } from '../../lib/period';
+import { monthName, periodLabel } from '../../lib/period';
+import { t as kt } from '../../lib/kontoTexts';
+import { changeLines } from '../../lib/grafiken';
 import type { Dataset, Period } from '../../lib/types';
 import { Disclosure } from '../Disclosure';
 import { changesSomething, formatIsoDate, planDescription } from '../Chips';
@@ -416,6 +418,8 @@ export function OptimizationSection({ ds, today }: { ds: Dataset; today: Period 
   }
   const planned = t.entries.filter((e) => e.planned);
   const implemented = t.entries.filter((e) => !e.planned);
+  // redesign-2-grafiken: a „nur im {Monat}“ pair is one line
+  const many = changeLines(t.entries).length > 1;
   return (
     <section aria-labelledby="optimizations-title" data-testid="optimizations">
       <h2 id="optimizations-title" className="section-title mb-3 px-1">
@@ -424,10 +428,10 @@ export function OptimizationSection({ ds, today }: { ds: Dataset; today: Period 
       <div className="glass flex flex-col gap-6 p-4 md:p-5">
         {/* exactly one change: no label above it (the section title already says it) */}
         {planned.length > 0 && (
-          <OptimizationList title="Geplant" showTitle={t.entries.length > 1} total={t.plannedAnnual} entries={planned} testId="optimizations-planned" />
+          <OptimizationList title="Geplant" showTitle={many} total={t.plannedAnnual} entries={planned} testId="optimizations-planned" />
         )}
         {implemented.length > 0 && (
-          <OptimizationList title="Umgesetzt" showTitle={t.entries.length > 1} total={t.implementedAnnual} entries={implemented} testId="optimizations-list" />
+          <OptimizationList title="Umgesetzt" showTitle={many} total={t.implementedAnnual} entries={implemented} testId="optimizations-list" />
         )}
       </div>
     </section>
@@ -453,13 +457,14 @@ function OptimizationList({
   entries: OptimizationEntry[];
   testId: string;
 }) {
+  const lines = changeLines(entries);
   return (
     <div>
       {showTitle && (
         <h3 className="mb-1 text-[13px] font-medium text-ink-mute" data-testid={`${testId}-head`}>
           {title}
           {/* the sum line only says something new from two changes on */}
-          {entries.length >= 2 && (
+          {lines.length >= 2 && (
             <>
               {', '}
               <span className={`num whitespace-nowrap font-semibold ${deltaClass(total)}`}>{formatDelta(total)} / Jahr</span>
@@ -468,12 +473,32 @@ function OptimizationList({
         </h3>
       )}
       <ol className="flex flex-col divide-y divide-line" data-testid={testId}>
-        {entries.map((e) => {
+        {lines.map((l) => {
+          const e = l.entry;
+          if (l.kind === 'only') {
+            // redesign-2-grafiken: „nur im {Monat}“ as one line, the way back folded into it; counts 0 in the year
+            return (
+              <li key={e.id} className="flex items-start gap-3 py-2.5" data-testid="optimization-line" data-kind="only">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] text-ink" data-testid="optimization-text">
+                    <span className="font-medium">{kt('opt.only', { name: e.position.name, monat: monthName(l.period) })}</span>{' '}
+                    <span className="num whitespace-nowrap">
+                      {formatEUR(l.usual)} → {formatEUR(l.amount)}
+                    </span>
+                  </span>
+                  {e.reason && <span className="block text-[13px] text-ink-mute">{e.reason}</span>}
+                </span>
+                <span className={`num shrink-0 whitespace-nowrap text-[14px] font-semibold ${deltaClass(l.once)}`} data-testid="optimization-delta">
+                  {kt('opt.once', { betrag: formatDelta(l.once) })}
+                </span>
+              </li>
+            );
+          }
           const sameSchedule = planDescription(e.from) === planDescription(e.to);
           return (
-            <li key={e.id} className="flex items-start gap-3 py-2.5">
+            <li key={e.id} className="flex items-start gap-3 py-2.5" data-testid="optimization-line" data-kind="change">
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] text-ink">
+                <span className="block text-[15px] text-ink" data-testid="optimization-text">
                   <span className="font-medium">{e.position.name}</span>{' '}
                   <span className="num whitespace-nowrap">
                     {formatEUR(e.from.amount)} → {formatEUR(e.to.amount)}
@@ -485,7 +510,7 @@ function OptimizationList({
                   {!sameSchedule && `, ${planDescription(e.from)} → ${planDescription(e.to)}`}
                 </span>
               </span>
-              <span className={`num shrink-0 whitespace-nowrap text-[14px] font-semibold ${deltaClass(e.annualDelta)}`}>
+              <span className={`num shrink-0 whitespace-nowrap text-[14px] font-semibold ${deltaClass(e.annualDelta)}`} data-testid="optimization-delta">
                 {formatDelta(e.annualDelta)} / Jahr
               </span>
             </li>

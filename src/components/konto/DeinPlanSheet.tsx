@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { db } from '../../db/db';
 import { setPlanMode, setSaving } from '../../db/kontoActions';
 import { useKonto } from '../../db/useKonto';
@@ -18,6 +18,7 @@ import { AlertIcon, CheckIcon, ChevronDown } from '../Icons';
 import { InfoTip } from '../InfoTip';
 import { useMonthPlan } from './DeinMonatCard';
 import { dueGroups, planLegend, type LegendLine } from '../../lib/planLegend';
+import { irregularYear, surplusHue } from '../../lib/grafiken';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 /** cents → „€ 461,00“ */
@@ -61,9 +62,10 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   // at most one warning on the screen, in the card it concerns: ① first, else ③
   const warnSet = sum.missing > 0;
   return (
-    <BottomSheet title={t('plan2.title')} subtitle={<span data-testid="plan-sub">{t('plan3.sub', { gehalt: salaryName(sum.salaryPeriod, start) })}</span>} onClose={onClose} returnFocusTo={returnFocusTo}>
-      <div className="flex flex-col gap-4 pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
+    <BottomSheet flat title={t('plan2.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
+      <div className="flex flex-col pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
         <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} reason={reason} />
+        <YearSection plan={plan} active={active} />
         <DueCard sum={sum} active={active} start={start} />
         <LeftCard months={left} />
         <HowSection ds={ds} active={active} plan={plan} rows={rows} />
@@ -72,7 +74,9 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   );
 }
 
-const CARD = 'glass glass-tile surface flex flex-col gap-2 p-4';
+/** redesign-2-grafiken: one glass surface, sections separated by fine lines (no cards) */
+const CARD = 'sheet-sec flex flex-col gap-2';
+const H2 = 'text-[17px] font-medium text-ink';
 
 /** 28 px / 700, the cents 16 px; with its sign (+, −) when asked */
 function Amount({ cents, sign = false, big = false, className = '', testId }: { cents: number; sign?: boolean; big?: boolean; className?: string; testId: string }) {
@@ -150,7 +154,7 @@ function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; star
   const legend = planLegend(sum, start);
   return (
     <section className={CARD} data-testid="plan-card-set" data-period={sum.salaryPeriod} aria-labelledby="plan-card-set-label">
-      <h3 id="plan-card-set-label" className="text-[15px] font-semibold text-ink" data-testid="plan-set-title">
+      <h3 id="plan-card-set-label" className="text-[13px] font-normal text-ink-soft" data-testid="plan-set-title">
         {t('plan4.set.title', { gehalt: salaryName(sum.salaryPeriod, start) })}
       </h3>
       {sum.toSet === 0 ? (
@@ -244,12 +248,12 @@ function DueCard({ sum, active, start }: { sum: ReserveSummary; active: Period; 
   if (sum.next.length === 0 && sum.paid.length === 0) return null;
   return (
     <section className={CARD} data-testid="plan-card-due" aria-labelledby="plan-card-due-label">
-      <h3 id="plan-card-due-label" className="text-[15px] font-semibold text-ink">
+      <h3 id="plan-card-due-label" className={H2}>
         {t('plan4.due')}
       </h3>
       {dueGroups(shown).map((g) => (
         <div key={g.period} className="flex flex-col" data-testid="plan-due-group" data-period={g.period}>
-          <h4 className="pt-1 text-[14px] font-bold text-ink" data-testid="plan-due-month">
+          <h4 className="pt-1 text-[13px] font-normal text-ink-soft" data-testid="plan-due-month">
             {monthName(g.period)}
           </h4>
           <ul className="num flex flex-col divide-y divide-line text-[14px]">
@@ -263,7 +267,7 @@ function DueCard({ sum, active, start }: { sum: ReserveSummary; active: Period; 
                     </span>
                   )}
                 </span>
-                <span className="shrink-0 font-semibold text-ink">{eur(p.amount)}</span>
+                <span className="shrink-0 text-ink">{eur(p.amount)}</span>
               </li>
             ))}
           </ul>
@@ -301,33 +305,104 @@ function DueCard({ sum, active, start }: { sum: ReserveSummary; active: Period; 
   );
 }
 
-/** aufraeumen-3, Board 20: „Überschuss der nächsten Monate“ – the list of the month cards, always open */
+/**
+ * „Überschuss der nächsten Monate“ (redesign-2-grafiken, Board 28): one column per month on a striped background,
+ * its height relative to the largest, its colour by the share of THAT month's salary (surplusHue). Below: the amount
+ * with + / −, then the month.
+ */
 function LeftCard({ months }: { months: LeftMonth[] }) {
+  const max = Math.max(1, ...months.map((m) => Math.abs(m.left ?? 0)));
   return (
     <section className={CARD} data-testid="plan-card-left" aria-labelledby="plan-card-left-label">
-      <h3 id="plan-card-left-label" className="text-[15px] font-semibold text-ink">
+      <h3 id="plan-card-left-label" className={H2}>
         {t('plan4.left')}
       </h3>
-      <ul className="num flex flex-col divide-y divide-line text-[14px]" data-testid="plan-left-months">
-        {months.map((m) => (
-          <li key={m.period} className="flex items-baseline justify-between gap-3 py-2" data-testid="plan-left-row" data-period={m.period} data-cents={m.left ?? undefined} data-planned={m.estimated || undefined}>
-            <span className="min-w-0">
-              <span className="block text-ink">{periodLabel(m.period)}</span>
-              <span className="block text-[13px] leading-5 text-ink-mute" data-testid="plan-left-row-salary">
-                {m.salary === null ? t('plan2.noSalary') : t('plan3.left.salary', { betrag: money(m.salary), art: t(m.estimated ? 'plan3.left.planned' : 'plan3.left.entered') })}
+      <ul className="num mt-1 flex items-end justify-around gap-4" data-testid="plan-left-months">
+        {months.map((m) => {
+          const h = m.left === null || m.left === 0 ? 0 : Math.max(8, Math.round((Math.abs(m.left) / max) * 70));
+          const hue = surplusHue((m.left ?? 0) / 100, m.salary);
+          const aria = `${periodLabel(m.period)}: ${m.left === null ? t('plan2.noSalary') : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}`;
+          return (
+            <li
+              key={m.period}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
+              data-testid="plan-left-row"
+              data-period={m.period}
+              data-cents={m.left ?? undefined}
+              data-planned={m.estimated || undefined}
+              data-hue={Math.round(hue)}
+              aria-label={aria}
+            >
+              <span className="bar-rest relative block h-[70px] w-[46px] overflow-hidden rounded-[14px]" aria-hidden="true">
+                {h > 0 && <span className="surplus-fill absolute inset-x-0 bottom-0 rounded-[14px]" style={{ height: h, '--surplus-hue': hue } as CSSProperties} data-testid="plan-left-bar" />}
               </span>
-              {m.left !== null && m.left < 0 && (
-                <span className="block text-[13px] leading-5 text-ink-soft" data-testid="plan-left-row-cushion">
-                  {t('plan3.left.cushion')}
-                </span>
-              )}
-            </span>
-            <span className="shrink-0 font-semibold text-ink">{m.left === null ? '–' : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}</span>
-          </li>
-        ))}
+              <span className="whitespace-nowrap text-[14px] font-medium text-ink" data-testid="plan-left-amount">
+                {m.left === null ? '–' : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}
+              </span>
+              <span className="text-[13px] text-ink-soft" data-testid="plan-left-month">
+                {monthName(m.period)}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
+}
+
+/**
+ * „Unregelmäßig, nächste 12 Monate“ (redesign-2-grafiken, Board 28): one column per month from the month after the
+ * active one, the next month green, the others neutral. The amount above (no €), the month letter below; a month
+ * without payments as a flat line.
+ */
+function YearSection({ plan, active }: { plan: MonthPlan; active: Period }) {
+  const year = useMemo(() => irregularYear(plan, active), [plan, active]);
+  const max = Math.max(1, ...year.bars.map((b) => b.cents));
+  const n = year.bars.length;
+  const w = 23.7;
+  const step = n > 1 ? (350 - w) / (n - 1) : 0;
+  const label = t('plan5.year.aria', { teile: year.bars.map((b) => `${monthName(b.period)} ${eur(b.cents)}`).join(', ') });
+  return (
+    <section className={CARD} data-testid="plan-card-year" data-total={year.total} aria-labelledby="plan-card-year-label">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id="plan-card-year-label" className={H2}>
+          {t('plan5.year')}
+        </h3>
+        <span className="num shrink-0 text-[13px] text-ink-soft" data-testid="plan-year-total">
+          {eur(year.total)}
+        </span>
+      </div>
+      <svg className="mt-1 block h-auto w-full" viewBox="0 0 350 130" role="img" aria-label={label} data-testid="plan-year-chart">
+        {year.bars.map((b, i) => {
+          const x = i * step;
+          const cx = x + w / 2;
+          const h = b.cents > 0 ? Math.max(5.2, (b.cents / max) * 94) : 0;
+          return (
+            <g key={b.period} data-testid="plan-year-bar" data-period={b.period} data-cents={b.cents} data-next={b.next || undefined}>
+              {h > 0 ? (
+                <rect x={x} y={112 - h} width={w} height={h} rx={5} style={{ fill: b.next ? 'rgb(var(--hero-progress))' : 'var(--year-bar)' }} />
+              ) : (
+                <rect x={x} y={110} width={w} height={2} rx={1} style={{ fill: 'var(--line)' }} />
+              )}
+              {h > 0 && (
+                <text x={cx} y={112 - h - 5} textAnchor="middle" fontSize="10" className="num" style={{ fill: 'rgb(var(--c-ink))' }}>
+                  {yearAmount(b.cents)}
+                </text>
+              )}
+              <text x={cx} y={128} textAnchor="middle" fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
+                {b.letter}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </section>
+  );
+}
+
+/** 88900 → „889“, 78180 → „781,80“ (no €) */
+function yearAmount(cents: number): string {
+  return formatEUR(cents / 100, { fixed: cents % 100 !== 0 }).replace(/€/g, '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 }
 
 /**
@@ -352,7 +427,7 @@ function HowSection({ ds, active, plan, rows }: { ds: Dataset; active: Period; p
     </>
   );
   return (
-    <section className="flex flex-col" data-testid="plan-mode">
+    <section className="sheet-sec flex flex-col" data-testid="plan-mode">
       <Fold label={label} chevron={false} testId="plan-how">
         <div className="flex flex-col gap-2 pt-1">
           <div className="flex items-center gap-1">

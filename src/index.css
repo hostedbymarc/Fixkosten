@@ -463,6 +463,36 @@ body[data-sheets] #root :is(.glass, .glass-strong, .glass-clear) {
 body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-lilac, .tone-pea) {
   background-color: rgb(var(--tone));
 }
+/* redesign-2-grafiken: Plan, Polster, Überschuss – one glass surface, at least .90 opaque, with blur */
+[data-testid='bottom-sheet'][data-flat].glass-strong {
+  --glass-fill: var(--sheet-flat-bg);
+}
+.sheet-x {
+  border: 1px solid var(--sheet-x-rim);
+  background: var(--sheet-x-bg);
+}
+/* sections of a flat sheet: separated by fine lines, no cards */
+.surplus-fill {
+  --surplus-hue: 9;
+  background: linear-gradient(
+    0deg,
+    hsl(var(--surplus-hue) var(--surplus-s1) var(--surplus-l1)),
+    hsl(calc(var(--surplus-hue) + 10) var(--surplus-s2) var(--surplus-l2))
+  );
+}
+.t-link {
+  color: rgb(var(--c-link));
+}
+.amt-field {
+  background: var(--amount-field);
+}
+.sheet-sec {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.sheet-sec:first-child {
+  border-top: 0;
+}
 /* a sheet on top of another sheet: the opaque fallback, the sheet below does not show through */
 [data-testid='bottom-sheet'][data-nested].glass-strong {
   --glass-fill: var(--glass-fallback);
@@ -551,6 +581,12 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     letter-spacing: -0.01em;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
+  }
+  .t-balance {
+    font-size: var(--fs-balance);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
   }
   .t-sheet-title {
     font-size: var(--fs-sheet-title);
