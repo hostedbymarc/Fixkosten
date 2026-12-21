@@ -31,8 +31,8 @@ describe('„Nur {Monat}“ erkennen', () => {
     expect(onlyMonthAt(byName(ds, 'ETF Sparplan'), '2026-12')).toEqual({ period: '2026-12', amount: 415, usual: 400 });
     expect(onlyMonthAt(byName(ds, 'ETF Sparplan'), '2027-01')).toBeNull();
   });
-  it('Haushalt: Februar € 2.477,67, sonst € 2.478', () => {
-    expect(onlyMonthAt(byName(ds, 'Haushalt'), '2027-02')).toEqual({ period: '2027-02', amount: 2477.67, usual: 2478 });
+  it('Haushalt: Februar € 2.401,67, sonst € 2.402', () => {
+    expect(onlyMonthAt(byName(ds, 'Haushalt'), '2027-02')).toEqual({ period: '2027-02', amount: 2401.67, usual: 2402 });
   });
   it('kein Paar: Rückkehr auf einen anderen Betrag, ohne Rückkehr, erster Eintrag', () => {
     const p = (history: PlanEntry[]): Position => ({ id: 'p', name: 'P', categoryId: 'c', history, createdAt: '', sortOrder: 0 });
@@ -55,12 +55,12 @@ describe('Nebenzeile mit marc-dez-2026', () => {
   it('ETF Sparplan, Jänner: keine Nebenzeile', () => {
     expect(note(ds, 'ETF Sparplan', '2027-01')).toBeNull();
   });
-  it('Haushalt, Blick Dezember: „im Februar € 2.477,67“', () => {
-    expect(note(ds, 'Haushalt', '2026-12')).toBe('im Februar € 2.477,67');
-    expect(plain(changeNote(byName(ds, 'Haushalt'), '2026-12', TODAY))).toBe('im Februar € 2.477,67');
+  it('Haushalt, Blick Dezember: „im Februar € 2.401,67“', () => {
+    expect(note(ds, 'Haushalt', '2026-12')).toBe('im Februar € 2.401,67');
+    expect(plain(changeNote(byName(ds, 'Haushalt'), '2026-12', TODAY))).toBe('im Februar € 2.401,67');
   });
-  it('Haushalt, Februar: „nur im Februar, sonst € 2.478“', () => {
-    expect(note(ds, 'Haushalt', '2027-02')).toBe('nur im Februar, sonst € 2.478');
+  it('Haushalt, Februar: „nur im Februar, sonst € 2.402“', () => {
+    expect(note(ds, 'Haushalt', '2027-02')).toBe('nur im Februar, sonst € 2.402');
   });
   it('Haushalt, März: keine Nebenzeile', () => {
     expect(note(ds, 'Haushalt', '2027-03')).toBeNull();

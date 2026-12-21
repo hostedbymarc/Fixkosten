@@ -645,11 +645,10 @@ function MonthHeader({
 /** The month the hero showed last (module level: a swipe re-creates the hero). */
 const heroShown: { period: Period | null } = { period: null };
 /** polster-ziel: the Polster card in the active month, right under the green card (only once set up). */
-function PolsterSlot({ ds, active }: { ds: Dataset; active: Period }) {
+function PolsterSlot(_props: { ds: Dataset; active: Period }) {
   const { settings } = useKonto();
-  const plan = useMonthPlan(ds, active);
   if (!settings.enabled || !settings.setupDone) return null;
-  return <PolsterCard plan={plan} />;
+  return <PolsterCard />;
 }
 
 /** „Nächster großer Monat“ from the plan (only once set up): in the active month and every later one, from the month shown. */

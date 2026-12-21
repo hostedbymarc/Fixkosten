@@ -66,12 +66,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       test('Bezahlt aus → Direkt; Rücklage +€ vorziehen; Jänner geplant; Segment per Tap und Tastatur; Februar nicht rot', async ({ page }) => {
         await importQuelle(page, 'due');
         const card = page.getByTestId('dein-monat');
-        const donut = card.getByTestId('hero-donut');
+        const half = card.getByTestId('hero-half');
 
         // the month card: ② Direkt (legend), Überschuss; the plan: ② nötig, ① of the next salary
         const legend = async () => {
-          if ((await card.getByTestId('dein-monat-split').getAttribute('data-open')) === null) await tap(card.getByTestId('dein-monat-split-toggle'));
-          await expect(card.getByTestId('dein-monat-split')).toHaveAttribute('data-open', 'true');
+          await expect(card.getByTestId('hero-legend')).toBeVisible();
           return { direct: await centsOf(card.getByTestId('dein-monat-direct-value')), left: await centsOf(card.getByTestId('dein-monat-free-value')) };
         };
         const planValues = async () => {
@@ -100,39 +99,37 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(big.getByTestId('big-month-head')).toContainText(/Februar\s*€\s1\.946/);
         await expect(big).not.toHaveAttribute('data-level', 'short');
         await expect(big).toHaveAttribute('data-cover', 'comes');
-        await expect(big.getByTestId('big-month-status')).toHaveText('Kommt mit dem Jänner-Gehalt');
+        await expect(big.getByTestId('big-month-status')).toHaveText('kommt mit dem Jänner-Gehalt');
 
-        // ── Punkt 4/5: the ring of December: bills + Vermögensaufbau; a segment by tap
-        await expect(donut.getByTestId('hero-donut-basis')).toHaveCount(0);
+        // ── Punkt 4/5 (redesign-2-grafiken: the half circle of December): a segment by tap shows its positions
         await shot(page, `${tag}-hero-dezember`, card);
-        const hits = donut.getByTestId('hero-donut-hit');
+        const hits = half.getByTestId('hero-half-hit');
         const first = hits.first();
         const key = (await first.getAttribute('data-segment'))!;
-        await expect(first).toHaveAttribute('aria-label', /^.+, [\d.]+(,\d{2})? Euro, [\d,]+ Prozent\. Tippen zeigt Positionen\.$/);
+        await expect(first).toHaveAttribute('aria-label', /^.+, €\s?[\d.]+(,\d{2})?\. Tippen zeigt Positionen\.$/);
         const box = (await first.boundingBox())!;
         expect(Math.max(box.width, box.height)).toBeGreaterThanOrEqual(44);
-        await shot(page, `${tag}-segment-vorher`, card);
+        const legendRow = card.locator(`[data-testid="hero-legend"] > li[data-key="${key}"]`);
         await first.dispatchEvent('click');
-        await expect(donut.getByTestId('hero-donut-view-segment')).toBeVisible();
-        await expect(donut.getByTestId('hero-donut-chosen-share')).toHaveText(/ % vom Gehalt$/);
-        await expect(donut.getByTestId('hero-donut-edge')).toHaveCount(1);
-        await expect(card.getByTestId('dein-monat-split')).toHaveAttribute('data-open', 'true');
-        await expect(card.locator(`li[data-key="${key}"]`)).toHaveAttribute('data-focused', 'true');
+        await expect(first).toHaveAttribute('aria-pressed', 'true');
+        await expect(legendRow).toHaveAttribute('data-focused', 'true');
         await shot(page, `${tag}-segment`, card);
         // back: the same segment again
         await first.dispatchEvent('click');
-        await expect(donut.getByTestId('hero-donut-view-segment')).toHaveCount(0);
-        // by keyboard: Enter selects, Escape goes back
+        await expect(legendRow).not.toHaveAttribute('data-focused', 'true');
+        // by keyboard: Enter selects, Escape goes back; Space as Enter
         await first.focus();
         await page.keyboard.press('Enter');
-        await expect(donut.getByTestId('hero-donut-view-segment')).toBeVisible();
+        await expect(legendRow).toHaveAttribute('data-focused', 'true');
+        await first.focus();
         await page.keyboard.press('Escape');
-        await expect(donut.getByTestId('hero-donut-view-segment')).toHaveCount(0);
+        await expect(legendRow).not.toHaveAttribute('data-focused', 'true');
         await first.focus();
         await page.keyboard.press(' ');
-        await expect(donut.getByTestId('hero-donut-view-segment')).toBeVisible();
+        await expect(legendRow).toHaveAttribute('data-focused', 'true');
+        await first.focus();
         await page.keyboard.press('Escape');
-        await expect(donut.getByTestId('hero-donut-view-segment')).toHaveCount(0);
+        await expect(legendRow).not.toHaveAttribute('data-focused', 'true');
 
         // ── Punkt 1: „Bezahlt aus“ – Baurechtszins (Rücklage) → Direkt, still open
         const baurecht = row(page, 'h-baurecht');
@@ -197,11 +194,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await closeSheet(page, 'verteilen-sheet');
         expect({ ...(await legend()), ...(await planValues()) }).toEqual(start);
 
-        // ── Punkt 4: Jänner – GEPLANT with Vermögensaufbau, no arc; A: 0 % · 0 VON n
+        // ── Punkt 4: Jänner – planned, the same half circle, no progress bar (redesign-2-grafiken)
         await tap(page.getByRole('button', { name: 'Nächster Monat' }));
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jänner 2027');
-        const jan = page.getByTestId('dein-monat').getByTestId('hero-donut');
-        await expect(jan.getByTestId('hero-donut-progress')).toHaveCount(0);
+        const jan = page.getByTestId('dein-monat');
+        await expect(jan.getByTestId('hero-half')).toBeVisible();
+        await expect(jan.getByTestId('dein-monat-progress')).toHaveCount(0);
         // redesign-1-grundlook, C2: no view B any more – „Geplant / davon Vermögensaufbau“ in the fold under the ring
         const fold = page.getByTestId('dein-monat-amounts-toggle');
         if ((await fold.getAttribute('aria-expanded')) !== 'true') await tap(fold);
@@ -212,8 +210,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // the milestone toast (pull undone) gone first: it would cover the legend
         await expect(page.locator('[role="status"][aria-live="polite"] > div')).toHaveCount(0, { timeout: 15000 });
         await shot(page, `${tag}-hero-jaenner`, page.getByTestId('dein-monat'));
-        await expect(jan.getByTestId('hero-donut-percent')).toHaveText(/^0\s*%$/);
-        await expect(jan.getByTestId('hero-donut-sub')).toHaveText(/^0 von \d+/i);
       });
     });
   }

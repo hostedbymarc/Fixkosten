@@ -93,10 +93,9 @@ async function reserveList(page: Page, tap: (l: Locator) => Promise<void>) {
   return list;
 }
 
-async function openSplit(page: Page, tap: (l: Locator) => Promise<void>) {
-  const toggle = page.getByTestId('dein-monat-split-toggle');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await tap(toggle);
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+/** redesign-2-grafiken: the legend is always open */
+async function openSplit(page: Page, _tap: (l: Locator) => Promise<void>) {
+  await expect(page.getByTestId('hero-legend')).toBeVisible();
 }
 
 async function shot(page: Page, name: string, target?: Locator) {

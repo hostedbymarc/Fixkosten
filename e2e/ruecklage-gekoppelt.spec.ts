@@ -36,7 +36,6 @@ function backup() {
 
 async function look(page: Page) {
   const card = page.getByTestId('dein-monat');
-  if ((await card.getByTestId('dein-monat-split').getAttribute('data-open')) === null) await card.getByTestId('dein-monat-split-toggle').click();
   const left = cents((await card.getByTestId('dein-monat-free-value').textContent())!);
   await page.getByTestId('next-salary').click();
   await expect(page.getByTestId('plan-sheet')).toBeVisible();

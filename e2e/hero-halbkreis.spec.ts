@@ -1,18 +1,18 @@
 import { mkdirSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { animationsDone, appSettled, expect, setUpKonto, settled, test } from './fixtures';
+import { animationsDone, expect, setUpKonto, settled, test } from './fixtures';
 import { importLive, NOV_TODAY } from './live';
 
-// hero-donut (data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active):
-// - October, November, December: the card shows the ring (segments, the middle with the bills)
-// - „So teilt sich dein Gehalt“ folded by default; open/closed kept over a restart (reload)
-// - the legend adds up to the salary (to the cent), one line per segment, in the ring's order
-// - the chip „€ Y in den Polster ›“ opens „Dein Polster“ at „{Monat}-Überschuss“; „€ Y eingezahlt“ books as before
-// - every bill paid: „100 %“, „alles bezahlt“, the confetti in its strip, never over a text
+// redesign-2-grafiken, Hero als Halbkreis (was hero-donut: the ring, the fold and the Sparquote line are gone).
+// Data like yours, rebuilt; „Neuer Monat beginnt am“ 25, today 10 November → November active.
+// - October, November, December: the half circle, the Überschuss in its middle, the legend of four always open
+// - the legend plus the Überschuss add up to the salary (to the cent); a tap on a segment shows its positions
+// - the button „Überschuss verteilen“ opens „{Monat}-Überschuss“; booked → „✓ Verteilt“
+// - the progress bar only while bills are open
 // iPhone SE, iPhone 15, iPhone Pro Max, iPad portrait/landscape, desktop 1440 × light/dark; screenshots to
-// docs/screenshots/hero-donut/.
+// docs/screenshots/hero-halbkreis/.
 
-const DIR = 'docs/screenshots/hero-donut';
+const DIR = 'docs/screenshots/hero-halbkreis';
 mkdirSync(DIR, { recursive: true });
 
 const VIEWPORTS = {
@@ -85,78 +85,64 @@ async function tickAll(page: Page, tap: Tap) {
 for (const [vp, use] of Object.entries(VIEWPORTS)) {
   for (const scheme of ['light', 'dark'] as const) {
     const tag = `${vp}-${scheme === 'light' ? 'hell' : 'dunkel'}`;
-    test.describe(`Hero-Donut · ${vp} · ${scheme}`, () => {
+    test.describe(`Hero-Halbkreis · ${vp} · ${scheme}`, () => {
       test.use({ ...use, colorScheme: scheme });
       test.beforeEach(() => test.skip(test.info().project.name !== 'desktop', 'eigene Viewports, läuft im Projekt desktop'));
       test.setTimeout(300_000);
       const tap: Tap = (l) => (use.hasTouch ? l.tap() : l.click());
 
-      test('Donut in Oktober/November/Dezember; Aufteilung zu, gemerkt über Neustart; Legende = Netto; Chip → Polster → „€ Y eingezahlt“; 100 % mit Konfetti', async ({ page }) => {
+      test('Halbkreis in Oktober/November/Dezember; Legende + Überschuss = Gehalt; Segment zeigt Positionen; Knopf → Überschuss → „Verteilt“; alles bezahlt ohne Balken', async ({ page }) => {
         await importLive(page, NOV_TODAY, (b) => {
           b.settings = { ...(b.settings ?? {}), monthStartDay: 25 };
         });
         await page.getByTestId('konto-invite-enable').click();
         await setUpKonto(page, '0');
         const card = page.getByTestId('dein-monat');
-        const donut = card.getByTestId('hero-donut');
+        const half = card.getByTestId('hero-half');
 
         // Polster-Ziel € 20.000, Stand € 14.000
         await tap(page.getByTestId('polster-card-open'));
         await sheetOpen(page, 'polster-sheet');
         await enter(page.getByTestId('polster-goal-input'), '20000');
-        await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 20.000');
         await enter(page.getByTestId('polster-balance-input'), '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
+        await expect(page.getByTestId('polster-progress')).toHaveText(/^€\s6\.000 bis zum Ziel$/);
         await closeSheet(page, 'polster-sheet');
 
-        // November: the ring, the middle „x %“ and „x VON y / BEZAHLT“
-        await expect(donut).toBeVisible();
-        const svg = donut.getByTestId('hero-donut-svg');
+        // November: the half circle, the Überschuss in the middle, the progress bar under the status
+        await expect(half).toBeVisible();
+        const svg = half.getByTestId('hero-half-svg');
         await expect(svg).toHaveAttribute('role', 'img');
         await expect(svg).toHaveAttribute('aria-label', /^So teilt sich dein Gehalt: /);
-        expect(await donut.getByTestId('hero-donut-segment').count()).toBeGreaterThan(1);
-        const box = (await svg.boundingBox())!;
-        // hero-ring-betraege: min(310 px, the card's inner width), square
-        const inner = await card.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight));
-        expect(Math.abs(box.width - Math.min(310, inner))).toBeLessThanOrEqual(1);
-        expect(Math.abs(box.height - box.width)).toBeLessThanOrEqual(1);
-        await expect(donut.getByTestId('hero-donut-percent')).toHaveText(/^\d{1,2}\s?%$/);
-        await expect(donut.getByTestId('hero-donut-sub')).toHaveText(/^\d+ von \d+bezahlt$/i);
-        // the Überschuss at the bottom, not as the big number any more
-        await expect(card.getByTestId('dein-monat-free')).toContainText('Überschuss');
-        await shot(page, `${tag}-november-zu`, card);
-
-        // folded by default
-        const toggle = card.getByTestId('dein-monat-split-toggle');
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await expect(card.getByTestId('dein-monat-split-sum')).toBeHidden();
-        await tap(toggle);
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        const rows = card.locator('#dein-monat-split li[data-key]');
-        await expect(rows.first()).toBeVisible();
-        // the legend in the ring's order, adding up to the salary to the cent
+        expect(await half.getByTestId('hero-half-segment').count()).toBeGreaterThan(1);
+        await expect(half.getByTestId('hero-half-label')).toHaveText(/^(Überschuss|fehlt)$/);
+        await expect(card.getByTestId('dein-monat-progress')).toBeVisible();
+        await expect(card.getByTestId('dein-monat-split-toggle')).toHaveCount(0);
+        await expect(card.getByTestId('dein-monat-sparquote')).toHaveCount(0);
+        // the legend: always four rows, in the arc's order; with the Überschuss = the salary
+        const rows = card.getByTestId('hero-legend').locator(':scope > li');
+        await expect(rows).toHaveCount(4);
         const keys = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-key')));
-        const arcs = (await donut.getAttribute('data-segments'))!.split(' ');
-        expect(keys.filter((k) => k !== 'fehlbetrag')).toEqual(arcs.filter((k) => k !== 'fehlbetrag'));
+        expect(keys).toEqual(['direkt', 'spielgeld', 'vermoegen', 'ruecklage']);
         const values = await rows.evaluateAll((els) => els.map((e) => e.querySelector('[data-testid$="-value"]')!.textContent!));
-        const net = await centsOf(card.getByTestId('dein-monat-split-sum-value'));
-        expect(values.map(cents).reduce((a, v) => a + v, 0)).toBe(net);
-        expect(net).toBe(await centsOf(card.getByTestId('dein-monat-salary-value')));
-        await shot(page, `${tag}-november-auf`, card);
+        const salary = await centsOf(card.getByTestId('dein-monat-salary-value'));
+        const free = await centsOf(card.getByTestId('dein-monat-free-value'));
+        expect(values.map(cents).reduce((a, v) => a + v, 0) + free).toBe(salary);
+        await shot(page, `${tag}-november`, card);
 
-        // kept over a restart: open stays open, closed stays closed
-        await page.reload();
-        await expect(page.getByTestId('dein-monat')).toBeVisible({ timeout: 15_000 });
-        await appSettled(page);
-        await expect(card.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'true');
-        await tap(card.getByTestId('dein-monat-split-toggle'));
-        await expect(card.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'false');
-        await page.reload();
-        await expect(page.getByTestId('dein-monat')).toBeVisible({ timeout: 15_000 });
-        await appSettled(page);
-        await expect(card.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'false');
+        // a segment (Enter, as a tap: the arc's box centre lies off the stroke) opens its positions; again closes them
+        const first = half.getByTestId('hero-half-hit').first();
+        const key = (await first.getAttribute('data-segment'))!;
+        const row = card.locator(`[data-testid="hero-legend"] > li[data-key="${key}"]`);
+        await first.focus();
+        await page.keyboard.press('Enter');
+        await expect(row).toHaveAttribute('data-focused', 'true');
+        await expect(first).toHaveAttribute('aria-pressed', 'true');
+        await first.focus();
+        await page.keyboard.press('Enter');
+        await expect(row).not.toHaveAttribute('data-focused', 'true');
 
-        // October and December: the same ring
+        // October and December: the same half circle
         for (const [button, monat] of [
           ['Vorheriger Monat', 'Oktober 2026'],
           ['Nächster Monat', 'November 2026'],
@@ -165,15 +151,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         ] as const) {
           await tap(page.getByRole('button', { name: button }));
           await expect(page.getByRole('heading', { level: 1 })).toHaveText(monat);
-          await expect(page.getByTestId('dein-monat').getByTestId('hero-donut')).toBeVisible();
+          await expect(page.getByTestId('dein-monat').getByTestId('hero-half')).toBeVisible();
           if (monat === 'Dezember 2026') await shot(page, `${tag}-dezember`, page.getByTestId('dein-monat'));
         }
 
-        // chip-verteilt / verteilen-sheet: the chip „Verteilen ›“ (no amount, the Überschuss stands left of it) →
-        // „November-Überschuss“, nothing ticked; Polster € Y (and Investiert, if > 0) ticked and booked → the chip „✓ Verteilt ›“
+        // redesign-2-grafiken: the full-width button „Überschuss verteilen“ → „November-Überschuss“, nothing ticked;
+        // Polster € Y (and Investiert, if > 0) ticked and booked → „✓ Verteilt“
         const chip = card.getByTestId('dein-monat-chip');
         await expect(chip).toHaveAttribute('data-kind', 'split');
-        await expect(chip).toHaveText('Verteilen');
+        await expect(chip).toHaveText('Überschuss verteilen');
         const surplus = await centsOf(card.getByTestId('dein-monat-free-value'));
         const before = (await stored(page)).cushionBalance as number;
         await tap(chip);
@@ -212,10 +198,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(chip).toHaveAttribute('data-kind', 'done');
         await expect(chip).toHaveText('Verteilt');
 
-        // every bill paid: „100 %“, „alles bezahlt“; redesign-1-grundlook: no resting pea row any more
+        // every bill paid: the progress bar is gone
         await tickAll(page, tap);
-        await expect(donut.getByTestId('hero-donut-percent')).toHaveText(/^100\s?%$/);
-        await expect(donut.getByTestId('hero-donut-sub')).toHaveText(/^alles bezahlt$/i);
+        await expect(card.getByTestId('dein-monat-progress')).toHaveCount(0);
         await expect(card.getByTestId('hero-confetti')).toHaveCount(0);
         // the fall is over (its Web Animations finished): the peas where they rest
         await expect

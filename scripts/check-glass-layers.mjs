@@ -41,6 +41,8 @@ function opaqueValue(v, depth = 0) {
   if (/^#[0-9a-f]{6}$/i.test(v)) return true;
   if (/^rgb\(var\(--brand-\d+\)\)$/.test(v)) return true;
   if (/^\d+ \d+ \d+$/.test(v)) return true;
+  // hsl() with three parts (hue, saturation, lightness – tokens or calc() allowed) and no alpha is always opaque
+  if (/^hsl\(/.test(v) && !/[/,]|hsla|transparent|alpha/i.test(v)) return true;
   let m = /^var\((--[\w-]+)\)$/.exec(v);
   if (m) return (tokenValues.get(m[1]) ?? ['transparent']).every((t) => opaqueValue(t, depth + 1));
   m = /^rgb\(var\((--[\w-]+)\)\)$/.exec(v);
@@ -96,7 +98,7 @@ function gradients(body) {
       } else cur += ch;
     }
     args.push(cur.trim());
-    out.push(args.filter((a) => !/^(?:to |at |\d|circle|ellipse|from )/.test(a)).map((a) => a.replace(/\s+[\d.]+(?:%|px)?$/, '')));
+    out.push(args.filter((a) => !/^(?:to |at |\d|circle|ellipse|from )/.test(a)).map((a) => a.replace(/(?:\s+[\d.]+(?:%|px)?)+$/, '')));
   }
   return out;
 }

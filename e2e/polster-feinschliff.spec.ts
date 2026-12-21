@@ -157,13 +157,8 @@ async function reachable(page: Page, button: Locator) {
   expect(top).toBe('button');
 }
 
-/** „So teilt sich dein Gehalt“ and one of its rows open (each only when it is closed) */
+/** one row of the legend open (only when it is closed; redesign-2-grafiken: the legend itself is always open) */
 async function openRow(page: Page, tap: Tap, row: string) {
-  const fold = page.getByTestId('dein-monat-split-toggle');
-  await expect(async () => {
-    if ((await fold.getAttribute('aria-expanded')) !== 'true') await tap(fold);
-    await expect(fold).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
   const toggle = page.getByTestId(`${row}-toggle`);
   await expect(async () => {
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') await tap(toggle);
@@ -233,8 +228,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await enter(page.getByTestId('polster-balance-input'), '9000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 9.000');
         await closeSheet(page, 'polster-sheet');
-        await tap(page.getByTestId('polster-card-in'));
+        // redesign-2-grafiken: „Einzahlen“ only in the sheet
+        await tap(card);
         await sheetOpen(page, 'polster-sheet');
+        await tap(page.getByTestId('polster-in'));
         await expect(page.getByTestId('polster-move-form')).toHaveAttribute('data-dir', 'in');
         await page.getByTestId('polster-move-amount').fill('1500');
         await page.getByTestId('polster-move-note').fill('Bonus');

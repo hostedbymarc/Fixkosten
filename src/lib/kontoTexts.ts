@@ -223,12 +223,12 @@ export const KONTO_TEXTS = {
 
   // · Nächster großer Monat
   'big.title': 'Nächster großer Monat',
-  'big.ready': 'Mit deinem Plan bist du vorbereitet.',
   'big.short': 'Geht sich nicht aus. Dir fehlen {betrag}.',
   'big.saved': 'Schon angespart',
   'big.covered': 'Schon gedeckt',
-  'big.comes': 'Kommt mit dem {gehalt}',
+  'big.comes': 'kommt mit dem {gehalt}',
   'big.more': '+ {n} weitere',
+  'big.year.aria': 'Unregelmäßige Zahlungen je Monat: {teile}',
   'big.spielgeld': 'Dein Gehalt zum Planen reicht nicht fürs volle Spielgeld.',
 
   // · polster-ziel: Sheet „Dein Polster“, die Karte im Monat-Tab, der Block in der grünen Karte
@@ -243,6 +243,10 @@ export const KONTO_TEXTS = {
   'cushion4.info.spielgeld': 'Mit Spielgeld: {m} Monate.',
   'cushion4.info.goal': 'Am Ziel: {n2} Monate, mit Spielgeld {m2}.',
   'cushion4.correct': 'Stand korrigieren',
+  'cushion5.in': 'Einzahlen',
+  'cushion5.out': 'Entnehmen',
+  'cushion5.today': 'heute',
+  'cushion5.chart.aria': 'Polster seit {datum}: von {von} auf {bis}, Ziel {ziel}',
   'cushion4.fold': 'Ziel und Regel',
   'cushion4.change': 'Ändern',
   'cushion4.rule.all': 'Überschuss geht ganz in den Polster.',
@@ -345,6 +349,13 @@ export const KONTO_TEXTS = {
   'donut.chip.split': 'Verteilen',
   'donut.chip.done': 'Verteilt',
   'donut.chip.out': '{betrag} aus dem Polster',
+  // redesign-2-grafiken: the half circle and its button
+  'half.surplus': 'Überschuss',
+  'half.missing': 'fehlt',
+  'half.aria': 'So teilt sich dein Gehalt: {teile}',
+  'half.seg.aria': '{name}, {betrag}. Tippen zeigt Positionen.',
+  'half.split': 'Überschuss verteilen',
+  'half.legend': 'So teilt sich dein Gehalt',
   'cushion.surplus.title': '{monat}-Überschuss',
   // verteilen-sheet: „{Monat}-Überschuss“ (the title is cushion.surplus.title)
   'verteilen.reserve': 'In die Rücklage',
@@ -354,6 +365,9 @@ export const KONTO_TEXTS = {
   'verteilen.reset': 'zurücksetzen',
   'verteilen.reset.label': 'Auf den Vorschlag zurücksetzen',
   'verteilen.invested': 'Investiert',
+  'verteilen.rest': 'der Rest',
+  'opt.only': '{name}, nur im {monat}:',
+  'opt.once': 'einmalig {betrag}',
   'verteilen.book': '{n} buchen',
   // redesign-1-grundlook, C4: the button without a choice (greyed)
   'verteilen.none': 'Haken setzen, was du überwiesen hast',
@@ -434,6 +448,8 @@ export const KONTO_TEXTS = {
   'plan4.due.saved': '{betrag} schon da',
   'plan4.due.paid': 'Bezahlt im {monat} ({n})',
   'plan4.left': 'Überschuss der nächsten Monate',
+  'plan5.year': 'Unregelmäßig, nächste 12 Monate',
+  'plan5.year.aria': 'Unregelmäßige Zahlungen je Monat: {teile}',
   'plan3.set': 'Zur Seite legen',
   'plan3.set.from': 'vom {gehalt}',
   'plan3.set.covered': 'Damit sind alle Zahlungen bis {monat} gedeckt.',

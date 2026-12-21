@@ -54,12 +54,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat')).toHaveAttribute('data-state', 'no-salary');
         await shot(page, vp, scheme, '2-dein-monat');
 
-        // „Dein Plan“ from the settings: three answers (plan-drei-antworten), ③ with this month and the two after it
+        // „Dein Plan“ from the settings: the three answers and the year overview (redesign-2-grafiken), ③ with this
+        // month and the two after it
         await goTo(page, 'einstellungen');
         await page.getByTestId('settings-open-plan').click();
         const sheet = page.getByTestId('plan-sheet');
         await expect(sheet).toBeVisible();
-        await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(3);
+        await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(4);
         await expect(sheet.getByTestId('plan-left-row')).toHaveCount(3);
         await shot(page, vp, scheme, '3-plan');
         await page.keyboard.press('Escape');

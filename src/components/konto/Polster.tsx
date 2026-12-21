@@ -1,7 +1,7 @@
 // polster-ziel (Design-Canvas „Erbse – Polster-Ziel Mockups“, Screens 1–5): the Polster and its goal. Every number
 // comes from src/lib/polster.ts (cents), which reads the month cards (monthCard) and the plan (monthPlan). The
 // Polster changes only when the user confirms („Polster aufgefüllt“ / „Aus Polster genommen“) or enters it.
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db } from '../../db/db';
 import {
   addCushionMove,
@@ -51,7 +51,7 @@ import { BottomSheet } from '../BottomSheet';
 import { Confetti } from '../Confetti';
 import { AmountInput, SwitchField } from '../form';
 import { defaultFromSalary, fromSalaryOf } from '../../lib/sparquote';
-import { CheckIcon, ChevronRight, TrashIcon } from '../Icons';
+import { CheckIcon, TrashIcon } from '../Icons';
 import { useToast } from '../Toast';
 import { historyDate, polsterHead, polsterInfo, polsterSentence, ruleText } from '../../lib/polsterText';
 import { useMonthPlan } from './DeinMonatCard';
@@ -59,11 +59,11 @@ import { reserveSummary } from '../../lib/reserveSummary';
 import { chipOffer, type SurplusOffer } from '../../lib/verteilen';
 import { openVerteilen } from '../../lib/verteilenBus';
 import { InfoTip } from '../InfoTip';
+import { polsterLine } from '../../lib/grafiken';
+import { localToday } from '../../lib/activeMonth';
 
 /** cents → „€ 14.000“ (cents only when there are any) */
 const eur = (cents: number) => formatEUR(cents / 100);
-/** months with one decimal („4,1“) */
-const dec = (n: number) => n.toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[15px] font-semibold';
 /** the main action of a card or sheet (redesign-1-grundlook: filled pill in the text colour) */
 export const ACTION =
@@ -91,24 +91,28 @@ export function useSurplusOffer(ds: Dataset, period: Period, active: Period, lef
 }
 
 /** „Verteilen ›“ / „✓ Verteilt ›“ / „€ Z aus dem Polster ›“: opens „{Monat}-Überschuss“ (verteilen-sheet). */
-export function SurplusChip({ ds, period, active, left }: { ds: Dataset; period: Period; active: Period; left: number | null }) {
+/**
+ * redesign-2-grafiken: the button at the bottom of the hero, full width – „Überschuss verteilen“ (opens the sheet),
+ * „€ X aus dem Polster“ when the Überschuss is negative, „✓ Verteilt“ once everything is booked. Filled, unless
+ * another filled action is on the card (`secondary`: at most one filled button per screen).
+ */
+export function SurplusButton({ ds, period, active, left, secondary = false }: { ds: Dataset; period: Period; active: Period; left: number | null; secondary?: boolean }) {
   const offer = useSurplusOffer(ds, period, active, left);
   const button = useRef<HTMLButtonElement>(null);
   if (offer === null) return null;
   const done = offer.kind === 'done';
-  const label = done ? t('donut.chip.done') : offer.kind === 'split' ? t('donut.chip.split') : t('donut.chip.out', { betrag: eur(offer.amount) });
+  const label = done ? t('donut.chip.done') : offer.kind === 'split' ? t('half.split') : t('donut.chip.out', { betrag: eur(offer.amount) });
   return (
     <button
       ref={button}
       type="button"
       onClick={() => openVerteilen({ returnFocusTo: button.current, period })}
-      className="hero-chip focus-ring num inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-3 text-[13px] font-semibold"
+      className={`focus-ring press num mt-4 inline-flex w-full items-center justify-center gap-1 ${secondary || done ? 'btn-outline' : 'btn-primary'}`}
       data-testid="dein-monat-chip"
       data-kind={offer.kind}
     >
-      {done && <CheckIcon size={14} strokeWidth={2.6} className="mr-1 shrink-0" aria-hidden="true" />}
+      {done && <CheckIcon size={16} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />}
       {label}
-      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
     </button>
   );
 }
@@ -148,85 +152,54 @@ function progressText(balance: number, goal: number): string {
 }
 
 /**
- * Screen 5: the Polster card of the active month, right under the green card. Stand, „von € Ziel“, the bar with
- * the next stage, „{p} % · fehlt € X“, „{n} Monate Fixkosten“; without a goal „Leg dein Polster-Ziel fest ›“.
- * A tap opens „Dein Polster“. polster-feinschliff: „+ Einzahlen“ / „− Entnehmen“ open it with the field.
+ * redesign-2-grafiken, 2: „Dein Polster“ as a short card – title left, Stand right (26 px light), the bar (gradient,
+ * the rest striped), „€ X bis zum Ziel“. Einzahlen / Entnehmen only in the sheet; a tap opens it.
  */
-export function PolsterCard({ plan }: { plan: MonthPlan }) {
+export function PolsterCard() {
   const { settings } = useKonto();
   const button = useRef<HTMLButtonElement>(null);
   const balance = settings.cushionBalance ?? 0;
   const goal = settings.cushionGoal;
-  const cover = useMemo(() => cushionCover(plan, balance, goal), [plan, balance, goal]);
-  const moves = goal !== null || settings.cushionBalance !== null;
+  const head = polsterHead(balance, goal);
   return (
-    <div
-      className="glass glass-tile surface flex w-full min-w-0 flex-col gap-1 p-2 md:p-3"
-      data-testid="polster-card"
-      data-goal={goal ?? undefined}
-      data-balance={settings.cushionBalance ?? undefined}
-    >
+    <div className="glass glass-tile surface w-full min-w-0" data-testid="polster-card" data-goal={goal ?? undefined} data-balance={settings.cushionBalance ?? undefined}>
       <button
         ref={button}
         type="button"
         onClick={() => openPolster({ returnFocusTo: button.current })}
-        className="press focus-ring flex w-full min-w-0 flex-col gap-2.5 rounded-2xl p-2 text-left"
+        className="press focus-ring flex w-full min-w-0 flex-col gap-2 rounded-[inherit] px-[18px] py-4 text-left"
         data-testid="polster-card-open"
       >
-        <span className="flex w-full items-center justify-between gap-2">
-          <span className="text-[13px] font-medium text-ink-mute">{t('cushion.card')}</span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
+        <span className="flex w-full items-baseline justify-between gap-3">
+          <span className="t-head text-ink">{t('cushion.card')}</span>
+          {goal === null ? null : (
+            <span className="t-card text-ink" data-testid="polster-card-balance">
+              {eur(balance)}
+            </span>
+          )}
         </span>
         {goal === null ? (
-          <span className="text-[17px] font-semibold text-accent-ink" data-testid="polster-card-set-goal">
+          <span className="text-[15px] font-medium text-accent-ink" data-testid="polster-card-set-goal">
             {t('cushion.setGoal')}
           </span>
         ) : (
           <>
-            <span className="num flex w-full items-baseline justify-between gap-3">
-              <span className="text-[26px] font-light tracking-[-0.02em] text-ink" data-testid="polster-card-balance">
-                {eur(balance)}
-              </span>
-              <span className="text-[14px] text-ink-mute" data-testid="polster-card-goal">
-                {t('cushion.of', { betrag: eur(goal) })}
-              </span>
+            <span
+              className="bar-rest relative block h-2.5 w-full overflow-hidden rounded-full"
+              role="img"
+              aria-label={progressText(balance, goal)}
+              data-testid="polster-card-bar"
+              data-percent={cushionPercent(balance, goal) ?? 0}
+            >
+              <span className="fill-green absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (balance * 100) / goal)}%` }} />
             </span>
-            <CushionBar balance={balance} goal={goal} testId="polster-card-bar" />
-            <span className="num flex w-full flex-wrap justify-between gap-x-3 text-[13px]">
-              <span className="font-semibold text-accent-ink" data-testid="polster-card-progress">
-                {progressText(balance, goal)}
-              </span>
-              {cover.months !== null && (
-                <span className="text-ink-mute" data-testid="polster-card-months">
-                  {t('cushion.monthsN', { n: dec(cover.months) })}
-                </span>
-              )}
+            <span className="num text-[14px] text-ink-soft" data-testid="polster-card-progress">
+              {head.left}
             </span>
           </>
         )}
       </button>
-      {moves && <MoveButtons onMove={(dir, el) => openPolster({ returnFocusTo: el, move: dir })} testId="polster-card" />}
     </div>
-  );
-}
-
-/** „+ Einzahlen“ / „− Entnehmen“ */
-function MoveButtons({ onMove, testId, active }: { onMove: (dir: 'in' | 'out', el: HTMLButtonElement) => void; testId: string; active?: 'in' | 'out' | null }) {
-  return (
-    <span className="grid grid-cols-2 gap-2">
-      {(['in', 'out'] as const).map((dir) => (
-        <button
-          key={dir}
-          type="button"
-          onClick={(e) => onMove(dir, e.currentTarget)}
-          aria-pressed={active === undefined ? undefined : active === dir}
-          className={`${BUTTON} press bg-control text-ink ${active === dir ? 'ring-2 ring-accent' : ''}`}
-          data-testid={`${testId}-${dir}`}
-        >
-          {t(dir === 'in' ? 'cushion.move.in' : 'cushion.move.out')}
-        </button>
-      ))}
-    </span>
   );
 }
 
@@ -631,10 +604,34 @@ export function PolsterSheet({
     />
   );
   return (
-    <BottomSheet title={t('cushion.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
-      <div className="flex flex-col gap-5 pb-2" data-testid="polster-sheet">
-        <div className="flex flex-col gap-2.5">
-          <GoalCard settings={settings} party={party} cover={cover} correct={{ open: correcting, id: correctId, toggle: () => setCorrecting((x) => !x) }} />
+    <BottomSheet flat title={t('cushion.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
+      <div className="flex flex-col pb-2" data-testid="polster-sheet">
+        <GoalCard settings={settings} party={party} cover={cover}>
+          <div className="flex gap-2.5 pt-2" data-testid="polster-moves">
+            {(['in', 'out'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDir((x) => (x === d ? null : d))}
+                aria-pressed={dir === d}
+                className={`focus-ring press min-h-12 flex-1 ${d === 'in' ? 'btn-primary' : 'btn-outline'}`}
+                data-testid={`polster-${d}`}
+              >
+                {t(d === 'in' ? 'cushion5.in' : 'cushion5.out')}
+              </button>
+            ))}
+          </div>
+          {dir && <MoveForm key={dir} dir={dir} balance={balance ?? 0} onDone={() => setDir(null)} onStages={celebrate} />}
+          <button
+            type="button"
+            onClick={() => setCorrecting((x) => !x)}
+            aria-expanded={correcting}
+            aria-controls={correctId}
+            className="focus-ring t-link -ml-1 min-h-11 self-start px-1 text-[15px] font-medium"
+            data-testid="polster-correct"
+          >
+            {t('cushion4.correct')}
+          </button>
           {correcting && (
             <div id={correctId} className="flex flex-col gap-2.5" data-testid="polster-correct-body">
               <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-semibold text-ink-soft">
@@ -650,16 +647,12 @@ export function PolsterSheet({
               {clearing === 'balance' && clear('balance')}
             </div>
           )}
-        </div>
-        <div className="flex flex-col gap-2.5" data-testid="polster-moves">
-          <MoveButtons onMove={(d) => setDir((x) => (x === d ? null : d))} testId="polster" active={dir} />
-          {dir && <MoveForm key={dir} dir={dir} balance={balance ?? 0} onDone={() => setDir(null)} onStages={celebrate} />}
-        </div>
+        </GoalCard>
         {/* aufraeumen-3, Board 21: „Ziel und Regel“ as a card – title, „Ändern“, the rule in plain words */}
-        <section className="flex flex-col gap-2.5 rounded-2xl border border-edge bg-raised p-4" data-testid="polster-fold" data-open={fold ? '' : undefined}>
-          <div className="flex items-start justify-between gap-3">
+        <section className="flex flex-col gap-2.5 border-t border-line py-2" data-testid="polster-fold" data-open={fold ? '' : undefined}>
+          <div className="flex min-h-12 items-center justify-between gap-3">
             <span className="min-w-0">
-              <span className="block text-[15px] font-semibold text-ink">{t('cushion4.fold')}</span>
+              <span className="block text-[15px] text-ink">{t('cushion4.fold')}</span>
               <span className="num block text-[13px] leading-5 text-ink-mute" data-testid="polster-fold-summary">
                 {ruleText(settings.cushionRule, settings.cushionShare)}
               </span>
@@ -669,7 +662,7 @@ export function PolsterSheet({
               onClick={() => setFold((f) => !f)}
               aria-expanded={fold}
               aria-controls={foldId}
-              className="focus-ring -my-2 -mr-2 min-h-11 shrink-0 rounded-xl px-2 text-[15px] font-semibold text-accent-ink hover:bg-accent-soft"
+              className="focus-ring t-link -mr-1 min-h-11 shrink-0 px-1 text-[15px] font-medium"
               data-testid="polster-fold-toggle"
             >
               {t('cushion4.change')}
@@ -807,8 +800,8 @@ function History({ moves }: { moves: CushionMove[] }) {
   const list = useMemo(() => movesNewestFirst(moves), [moves]);
   const shown = all ? list : list.slice(0, 5);
   return (
-    <section className="flex flex-col gap-1.5" data-testid="polster-history" data-count={moves.length}>
-      <h3 className="text-[15px] font-semibold text-ink">{t('cushion.history')}</h3>
+    <section className="sheet-sec flex flex-col gap-1.5" data-testid="polster-history" data-count={moves.length}>
+      <h3 className="text-[17px] font-medium text-ink">{t('cushion.history')}</h3>
       {list.length === 0 ? (
         <p className="text-[14px] text-ink-mute">{t('cushion.history.empty')}</p>
       ) : (
@@ -836,7 +829,7 @@ function History({ moves }: { moves: CushionMove[] }) {
                       )}
                     </span>
                   </span>
-                  <span className={`shrink-0 font-semibold ${m.amount < 0 ? 'text-ink' : 'text-paid-ink'}`}>
+                  <span className="shrink-0 text-ink">
                     {m.amount < 0 ? '−' : '+'}
                     {eur(Math.abs(m.amount))}
                   </span>
@@ -978,22 +971,11 @@ function moveLabel(m: CushionMove): string {
 }
 
 /**
- * aufraeumen-3, Board 21: the green card of „Dein Polster“ – top left „€ {fehlt} bis zum Ziel“ (reached: „Ziel
- * erreicht“), top right „Ziel € {Ziel}“; the Stand large, the bar, „Reicht für {n} Monate Fixkosten.“ with an ⓘ (the
- * numbers of the former card „Damit zahlst du“), and one button „Stand korrigieren“ (full width, ≥ 44 px).
- * Without a goal: „Geschafft“ and the Stand (polster-head).
+ * redesign-2-grafiken, Board 28: the top section of „Dein Polster“ – the Stand 52/300, „€ X bis zum Ziel“ / „Ziel
+ * erreicht“, the step line of the last 6 months with the goal as a dashed line, „Reicht für …“ with ⓘ, then the
+ * actions (children). Without a goal: „Geschafft“ and the Stand (polster-head).
  */
-function GoalCard({
-  settings,
-  party,
-  cover,
-  correct,
-}: {
-  settings: KontoSettings;
-  party: { run: number; goal: boolean } | null;
-  cover: CushionCover;
-  correct: { open: boolean; id: string; toggle: () => void };
-}) {
+function GoalCard({ settings, party, cover, children }: { settings: KontoSettings; party: { run: number; goal: boolean } | null; cover: CushionCover; children: ReactNode }) {
   const goal = settings.cushionGoal;
   const balance = settings.cushionBalance ?? 0;
   const pct = goal === null ? 0 : (cushionPercent(balance, goal) ?? 0);
@@ -1002,26 +984,25 @@ function GoalCard({
   const info = polsterInfo(cover);
   return (
     <section
-      className="hero surface flex flex-col gap-2.5 p-5"
+      className="sheet-sec confetti-host relative flex flex-col gap-1"
       data-testid={goal === null ? 'polster-head' : 'polster-goal-card'}
+      data-confetti={party ? '' : undefined}
+      data-goal={goal ?? undefined}
       data-percent={goal === null ? undefined : pct}
       data-done={party ? '' : undefined}
       data-reached={head.reached || undefined}
     >
-      {/* a stage crossed by a move: the confetti in the strip at the bottom of the card */}
+      {/* a stage crossed by a move: the confetti in a strip of its own under the actions */}
       {party && <Confetti key={`polster-${party.run}`} seed={`polster-${party.run}`} falling />}
-      <p className="num flex flex-wrap items-baseline justify-between gap-x-3 text-[15px] text-ink-soft">
-        <span className={head.reached ? 'font-semibold text-ink' : ''} data-testid="polster-progress">
-          {head.left}
-        </span>
-        {head.right && <span data-testid="polster-goal">{head.right}</span>}
-      </p>
-      <span className="num t-big leading-tight text-ink" data-testid="polster-balance">
+      <span className="num t-balance text-ink" data-testid="polster-balance">
         {eur(balance)}
       </span>
-      {goal !== null && <CushionBar balance={balance} goal={goal} height={14} testId="polster-bar" />}
+      <span className={`num text-[14px] ${head.reached ? 'font-medium text-ink' : 'text-ink-soft'}`} data-testid="polster-progress">
+        {head.left}
+      </span>
+      {goal !== null && settings.cushionBalance !== null && <PolsterChart moves={settings.cushionMoves} balance={balance} goal={goal} />}
       {sentence && (
-        <p className="num flex items-center text-[15px] text-ink" data-testid="polster-pays">
+        <p className="num flex items-center text-[14px] text-ink" data-testid="polster-pays">
           <span data-testid="polster-pays-sentence" data-months={cover.months ?? undefined}>
             {sentence}
           </span>
@@ -1034,16 +1015,72 @@ function GoalCard({
           )}
         </p>
       )}
-      <button
-        type="button"
-        onClick={correct.toggle}
-        aria-expanded={correct.open}
-        aria-controls={correct.id}
-        className="focus-ring press btn-text mt-1 w-full"
-        data-testid="polster-correct"
-      >
-        {t('cushion4.correct')}
-      </button>
+      {children}
     </section>
+  );
+}
+
+const CHART = { w: 350, h: 150, left: 8, right: 342, top: 20, bottom: 124 };
+
+/** „25.11.“ */
+const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.`;
+
+/**
+ * The Polster over the last 6 months as a step line with an area (polsterLine): from the balance before the first
+ * move in the window to today; the goal as a dashed line „Ziel € …“. Axis: the start date, one month name, „heute“.
+ */
+export function PolsterChart({ moves, balance, goal }: { moves: CushionMove[]; balance: number; goal: number }) {
+  const today = localToday();
+  const line = polsterLine(moves, balance, today);
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const from = line.from;
+  const values = [line.start, ...line.steps.map((s) => s.value), line.end];
+  const lo = Math.max(0, Math.min(...values) * 0.95);
+  const hi = Math.max(goal, ...values);
+  const t0 = Date.parse(from);
+  const t1 = Math.max(Date.parse(todayIso), t0 + 86_400_000);
+  const x = (iso: string) => CHART.left + ((Date.parse(iso) - t0) / (t1 - t0)) * (CHART.right - CHART.left);
+  const y = (v: number) => CHART.bottom - ((v - lo) / Math.max(1, hi - lo)) * (CHART.bottom - CHART.top);
+  const pts: [number, number][] = [[CHART.left, y(line.start)]];
+  let last = line.start;
+  for (const s of line.steps) {
+    const sx = Math.max(CHART.left, x(s.date));
+    pts.push([sx, y(last)], [sx, y(s.value)]);
+    last = s.value;
+  }
+  pts.push([CHART.right, y(line.end)]);
+  const poly = pts.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ');
+  // one month name: the first 1st of a month inside the window, when it is not too close to either end
+  const next = new Date(t0);
+  const firstOf = new Date(next.getFullYear(), next.getMonth() + 1, 1);
+  const firstIso = `${firstOf.getFullYear()}-${String(firstOf.getMonth() + 1).padStart(2, '0')}-01`;
+  const mx = x(firstIso);
+  const showMonth = Date.parse(firstIso) < t1 && mx - CHART.left > 50 && CHART.right - mx > 50;
+  const gy = y(goal);
+  const label = t('cushion5.chart.aria', { datum: dayMonth(from), von: eur(line.start), bis: eur(line.end), ziel: eur(goal) });
+  return (
+    <svg className="mt-3 block h-auto w-full" viewBox={`0 0 ${CHART.w} ${CHART.h}`} role="img" aria-label={label} data-testid="polster-chart" data-start={line.start} data-end={line.end} data-steps={line.steps.length}>
+      <line x1={CHART.left} x2={CHART.right} y1={gy} y2={gy} strokeDasharray="4 4" strokeWidth="1" style={{ stroke: 'rgb(var(--c-ink-soft))' }} data-testid="polster-chart-goal" />
+      <text x={CHART.right} y={gy - 6} textAnchor="end" fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
+        {t('cushion.goal', { betrag: eur(goal) })}
+      </text>
+      <polygon points={`${poly} ${CHART.right},${CHART.bottom} ${CHART.left},${CHART.bottom}`} style={{ fill: 'var(--chart-area)' }} />
+      <polyline points={poly} fill="none" strokeWidth="2.2" strokeLinejoin="round" style={{ stroke: 'rgb(var(--hero-progress))' }} data-testid="polster-chart-line" />
+      <circle cx={CHART.right} cy={y(line.end)} r="4.5" strokeWidth="2" style={{ fill: 'rgb(var(--hero-progress))', stroke: 'var(--chart-dot-rim)' }} />
+      <text x={CHART.left} y={142} fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
+        {dayMonth(from)}
+      </text>
+      {showMonth && (
+        <text x={mx} y={142} textAnchor="middle" fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
+          {monthName(firstIso.slice(0, 7) as Period)}
+        </text>
+      )}
+      <text x={CHART.right} y={142} textAnchor="end" fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
+        {t('cushion5.today')}
+      </text>
+      <text x={CHART.left + 19.4} y={y(line.start) - 4} fontSize="11" className="num" style={{ fill: 'rgb(var(--c-ink))' }} data-testid="polster-chart-start">
+        {eur(line.start)}
+      </text>
+    </svg>
   );
 }

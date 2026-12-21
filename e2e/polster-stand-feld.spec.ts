@@ -92,7 +92,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(card);
         await sheetOpen(page, 'polster-sheet');
         await enter(page.getByTestId('polster-goal-input'), '20000');
-        await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 20.000');
+        await expect(page.getByTestId('polster-goal-card')).toHaveAttribute('data-goal', '2000000');
         await enter(page.getByTestId('polster-balance-input'), '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
         const surplus = await centsOf(page.getByTestId('dein-monat-free-value'));

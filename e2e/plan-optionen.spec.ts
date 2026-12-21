@@ -140,7 +140,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const after = await tableLeft(page);
         for (const [period, v] of seen) if (after.has(period)) expect(after.get(period), period).toBe(v.now);
         // ③ „Nächste Monate“: another year with its year
-        await expect(page.locator('[data-testid=plan-left-row][data-period="2027-01"]')).toContainText('Jänner 2027');
+        // redesign-2-grafiken: a column shows the month alone, the year is in its label
+        await expect(page.locator('[data-testid=plan-left-row][data-period="2027-01"]')).toHaveAttribute('aria-label', /^Jänner 2027: /);
         await page.getByTestId('plan-card-left').scrollIntoViewIfNeeded();
         await shot(page, `${tag}-tabelle`, page.getByTestId('plan-card-left'));
         await closePlan(page);

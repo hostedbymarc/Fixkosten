@@ -93,7 +93,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const goalField = page.getByTestId('polster-goal-input');
         const balanceField = page.getByTestId('polster-balance-input');
         await enter(goalField, '20000');
-        await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 20.000');
+        await expect(page.getByTestId('polster-goal-card')).toHaveAttribute('data-goal', '2000000');
         await enter(balanceField, '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
         await closeSheet(page, 'polster-sheet');

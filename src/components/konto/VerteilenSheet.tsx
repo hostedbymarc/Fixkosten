@@ -23,9 +23,13 @@ import { Confetti } from '../Confetti';
 import { CheckIcon, PencilIcon } from '../Icons';
 import { AmountInput } from '../form';
 import { useMonthPlan } from './DeinMonatCard';
+import { splitBar } from '../../lib/grafiken';
 import { ACTION, BUTTON, CushionSplit, SurplusDiff, useCushionWrite } from './Polster';
 
 const fixed = (cents: number) => formatEUR(cents / 100, { fixed: true });
+
+/** redesign-2-grafiken (Board 28): Rücklage and Polster green, Investiert in the colour of Vermögensaufbau */
+const SPLIT_COLOR: Record<SheetRowKey, string> = { reserve: '--hero-progress', cushion: '--hero-progress', invested: '--donut-vermoegen' };
 
 /** The one place „{Monat}-Überschuss“ lives: opened via openVerteilen() (the chip of the month card). */
 export function VerteilenHost({ ds, active }: { ds: Dataset; active: Period }) {
@@ -51,7 +55,7 @@ export function VerteilenSheet({ ds, active, period, returnFocusTo, onClose }: {
   const booked = bookedOf(settings, period);
   const rows = period <= active && (confirmed === undefined || confirmed > 0) && left !== null && toCents(left) + booked.reserve > 0;
   return (
-    <BottomSheet title={t('cushion.surplus.title', { monat: monthName(period) })} onClose={onClose} returnFocusTo={returnFocusTo}>
+    <BottomSheet flat title={t('cushion.surplus.title', { monat: monthName(period) })} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col gap-4 pb-2" data-testid="verteilen-sheet" data-period={period}>
         {rows ? <Rows ds={ds} period={period} active={active} plan={plan} left={left!} /> : left !== null && <CushionSplit ds={ds} period={period} active={active} left={left} />}
       </div>
@@ -82,6 +86,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
   const d = sheetDraft(input);
   if (!d) return null;
   const [a, b, f] = sheetShares(d, checked);
+  const parts = splitBar(d, checked).filter((p) => p.cents > 0);
   const changed = sheetChanged(input);
   const canUndo = period === active;
   const tick = (key: SheetRowKey, on: boolean) => setChecked((x) => ({ ...x, [key]: on }));
@@ -106,23 +111,32 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
   return (
     <section className="confetti-host flex flex-col gap-3" data-testid="verteilen" data-surplus={d.surplus} data-confetti={party ? '' : undefined} aria-label={t('cushion.surplus.title', { monat: monthName(period) })}>
       {party && <Confetti key={`cushion-${party.run}`} seed={`cushion-${period}-${party.run}`} falling />}
-      <span className="num t-big-sheet leading-tight text-ink" data-testid="verteilen-surplus">
+      <span className="num t-balance text-ink" data-testid="verteilen-surplus">
         {fixed(d.surplus)}
       </span>
-      <p className="-mt-2 text-[13px] leading-snug text-ink-soft" data-testid="verteilen-hint">
+      <p className="-mt-2 text-[14px] leading-snug text-ink-soft" data-testid="verteilen-hint">
         {t('verteilen.hint')}
       </p>
-      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-control-track" aria-hidden="true" data-testid="verteilen-bar" data-shares={[a, b, f].map((x) => x.toFixed(1)).join(' ')}>
-        <div className="h-full" style={{ width: `${a}%`, background: 'rgb(var(--verteilen-ruecklage))' }} />
-        <div className="h-full" style={{ width: `${b}%`, background: 'rgb(var(--verteilen-polster))' }} />
-        <div className="h-full" style={{ width: `${f}%`, background: 'rgb(var(--verteilen-frei))' }} />
+      {/* redesign-2-grafiken: three parts as long as their rows, live; ticked or booked in full colour, the rest pale */}
+      <div className="mt-1 flex h-3 w-full gap-[3px]" aria-hidden="true" data-testid="verteilen-bar" data-shares={[a, b, f].map((x) => x.toFixed(1)).join(' ')}>
+        {parts.map((p) => (
+          <span
+            key={p.key}
+            className="h-full rounded-md"
+            style={{ flex: `${Math.max(p.cents, 0)} 1 0`, background: `rgb(var(${SPLIT_COLOR[p.key]}))`, opacity: p.strong ? 1 : 0.3 }}
+            data-testid="verteilen-bar-part"
+            data-key={p.key}
+            data-cents={p.cents}
+            data-strong={p.strong || undefined}
+          />
+        ))}
       </div>
-      <ul className="flex flex-col divide-y divide-line rounded-2xl border border-edge bg-raised px-3">
+      <ul className="flex flex-col">
         {d.reserve && (
           <Row
             row={d.reserve}
             label={t('verteilen.reserve')}
-            dot="--verteilen-ruecklage"
+            dot={SPLIT_COLOR.reserve}
             checked={!!checked.reserve}
             onTick={(on) => tick('reserve', on)}
             text={typed.reserve}
@@ -142,7 +156,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
           <Row
             row={d.cushion}
             label={t('verteilen.cushion')}
-            dot="--verteilen-polster"
+            dot={SPLIT_COLOR.cushion}
             checked={!!checked.cushion}
             onTick={(on) => tick('cushion', on)}
             text={typed.cushion}
@@ -168,7 +182,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
             }
           />
         )}
-        <Row row={d.invested} label={t('verteilen.invested')} dot="--verteilen-frei" ring checked={!!checked.invested} onTick={(on) => tick('invested', on)} canUndo={canUndo} onUndo={() => undo('invested')} />
+        <Row row={d.invested} label={t('verteilen.invested')} note={t('verteilen.rest')} dot={SPLIT_COLOR.invested} checked={!!checked.invested} onTick={(on) => tick('invested', on)} canUndo={canUndo} onUndo={() => undo('invested')} />
       </ul>
       {party?.goal && (
         <p className="text-[15px] font-semibold text-ink" data-testid="cushion-split-reached">
@@ -189,7 +203,7 @@ function Row({
   row,
   label,
   dot,
-  ring = false,
+  note,
   checked,
   onTick,
   text,
@@ -205,7 +219,8 @@ function Row({
   row: SheetRow;
   label: string;
   dot: string;
-  ring?: boolean;
+  /** muted after the name („der Rest“) */
+  note?: string;
   checked: boolean;
   onTick: (on: boolean) => void;
   text?: string;
@@ -224,7 +239,7 @@ function Row({
   const editable = !row.booked && !!onText;
   return (
     <li
-      className="flex flex-col py-1.5"
+      className="flex flex-col border-t border-line py-1"
       data-testid={`verteilen-${row.key}`}
       data-cents={row.amount}
       data-checked={on ? '' : undefined}
@@ -247,20 +262,25 @@ function Row({
           className="focus-ring -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl disabled:cursor-default"
           data-testid={`verteilen-${row.key}-tick`}
         >
-          <span aria-hidden="true" className={`flex h-6 w-6 items-center justify-center rounded-md border-2 ${on ? 'border-accent bg-accent text-btn-on' : 'border-check-open bg-field'}`}>
+          <span aria-hidden="true" className={`flex h-[26px] w-[26px] items-center justify-center rounded-lg border-[1.5px] ${on ? 'btn-primary border-transparent' : 'border-check-open'}`}>
             {on && <CheckIcon size={14} strokeWidth={3} />}
           </span>
         </button>
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: `rgb(var(${dot}))`, boxShadow: ring ? 'inset 0 0 0 1px rgb(var(--verteilen-frei-rand))' : undefined }} />
-          <span className="font-medium">{label}</span>
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: `rgb(var(${dot}))` }} data-testid={`verteilen-${row.key}-swatch`} />
+          <span>{label}</span>
+          {note && (
+            <span className="text-[13px] text-ink-soft" data-testid={`verteilen-${row.key}-note`}>
+              {note}
+            </span>
+          )}
         </span>
         {row.booked || !onText ? (
-          <span className="shrink-0 font-bold" data-testid={`verteilen-${row.key}-amount`}>
+          <span className="shrink-0 pr-3 text-[16px]" data-testid={`verteilen-${row.key}-amount`}>
             {fixed(row.amount)}
           </span>
         ) : (
-          <span className="flex h-11 w-40 shrink-0 cursor-text items-center rounded-xl border border-edge bg-field px-2.5 focus-within:ring-2 focus-within:ring-focus/25">
+          <span className="flex h-11 w-36 shrink-0 cursor-text items-center rounded-xl amt-field px-3 focus-within:ring-2 focus-within:ring-focus/25">
             <PencilIcon size={14} aria-hidden="true" className="mr-1.5 shrink-0 text-ink-mute" data-testid={`verteilen-${row.key}-pencil`} />
             <span className="mr-1 text-[15px] text-ink-mute">{currencySymbol()}</span>
             <AmountInput
@@ -269,7 +289,7 @@ function Row({
               onChange={onText}
               onBlur={onBlur}
               aria-label={fieldLabel}
-              className={`num h-full w-full min-w-0 bg-transparent text-right text-[16px] font-bold outline-none ${tone}`}
+              className={`num h-full w-full min-w-0 bg-transparent text-right text-[16px] outline-none ${tone}`}
               data-testid={`verteilen-${row.key}-input`}
             />
           </span>

@@ -167,10 +167,10 @@
   --hero-shadow: 0 14px 34px -20px rgba(20, 70, 35, 0.45);
   /* hero-donut: the segments of „So teilt sich dein Gehalt“ on the green card – from the confetti palette, the same in
      light and dark (the card stays green); ≥ 3:1 against hero-from and hero-to (contrast-hero-donut.test.ts) */
-  --donut-direkt: 157 170 147; /* cream: pea-logo */
+  --donut-direkt: 134 150 121; /* sage: pea-logo hue, darker for ≥ 3:1 on the hero (redesign-2-grafiken; was 157 170 147) */
   --donut-ueberschuss: 30 156 128; /* mint: cat-6 (dark) */
-  --donut-spielgeld: 241 190 63; /* amber: butter-deep (light) */
-  --donut-ruecklage: 79 174 58; /* light green: brand-200 (light) */
+  --donut-spielgeld: 188 135 3; /* amber: butter-deep hue, darker and fuller for ≥ 3:1 on the hero (was 241 190 63) */
+  --donut-ruecklage: 75 164 55; /* green: brand-200 hue, darker for ≥ 3:1 on the hero (was 79 174 58) */
   --donut-vermoegen: 167 123 232; /* lavender: cat-3 (dark) */
   --donut-fehlbetrag: 232 112 88; /* coral: the gap (hero-ring-betraege); ≥ 3:1 on the card, hue apart from amber */
   --donut-track: rgba(20, 40, 20, 0.08);
@@ -291,6 +291,21 @@
   --c-green: 79 174 58; /* Rücklage, Polster-Fortschritt */
   --c-green-from: #3e8f2e; /* Polster-Balken: Verlauf zwischen zwei deckenden Farben */
   --c-green-to: #8fd14f;
+  --bar-stripe: #d3dbd1; /* redesign-2-grafiken: the striped rest of a bar / column (Board 28); opaque (iOS „Ganze Seite“) */
+  --bar-gap: #f9faf8; /* between the stripes: the flat sheet over the page */
+  --chart-area: rgba(79, 174, 58, 0.16); /* the area under the Polster line */
+  --year-bar: rgba(20, 40, 20, 0.5); /* redesign-2-grafiken: a neutral column of a year chart */
+  --sheet-flat-bg: rgba(250, 251, 249, 0.92); /* redesign-2-grafiken: Plan, Polster, Überschuss (≥ .90) */
+  --sheet-x-bg: rgba(255, 255, 255, 0.66);
+  --sheet-x-rim: rgba(255, 255, 255, 0.9);
+  /* redesign-2-grafiken: an Überschuss column, hsl(hue S L) → hsl(hue+10 S L); the hue comes from the share */
+  --c-link: 63 111 37; /* redesign-2-grafiken: text buttons in the flat sheets (Board 28 tlink) */
+  --amount-field: rgba(20, 40, 20, 0.05); /* redesign-2-grafiken: an amount field in the Überschuss sheet */
+  --chart-dot-rim: #f3f4f1; /* redesign-2-grafiken: the ring of the end dot of the Polster line */
+  --surplus-s1: 62%;
+  --surplus-l1: 36%;
+  --surplus-s2: 70%;
+  --surplus-l2: 58%;
   --c-tab-on: 210 245 169; /* aktiver Tab */
   /* Knöpfe: gefüllt (Pille in Textfarbe, Schrift invertiert), Umriss, Text */
   --c-btn: 20 32 15;
@@ -304,6 +319,10 @@
   --fs-big: 44px; /* große Zahl */
   --fw-big: 300;
   --fs-big-sheet: 52px; /* große Zahl in Sheets */
+  --fs-half: 36px; /* redesign-2-grafiken: Überschuss in der Mitte des Halbkreises (300) */
+  --fs-card: 26px; /* redesign-2-grafiken: Stand in der Polster-Kurzkarte (300) */
+  --fs-sheet-title: 24px; /* redesign-2-grafiken: Titel eines Sheets (500) */
+  --fs-balance: 52px; /* redesign-2-grafiken: Stand im Polster- und Überschuss-Sheet (300) */
   --fs-head: 17px; /* Überschrift */
   --fw-head: 500;
   --fs-text: 15px; /* Text */
@@ -522,8 +541,22 @@
 
     /* redesign-1-grundlook (Board 29) */
     --c-green: 108 203 82;
-    --c-green-from: #3e8f2e;
-    --c-green-to: #6ccb52;
+    --c-green-from: #4fae3a;
+    --c-green-to: #b4e66a;
+    --bar-stripe: #3a403d;
+    --bar-gap: #151c18;
+    --chart-area: rgba(108, 203, 82, 0.18);
+    --year-bar: rgba(255, 255, 255, 0.34);
+    --sheet-flat-bg: rgba(22, 29, 25, 0.92);
+    --sheet-x-bg: rgba(30, 40, 35, 0.62);
+    --sheet-x-rim: rgba(255, 255, 255, 0.08);
+    --c-link: 169 220 126;
+    --amount-field: rgba(255, 255, 255, 0.06);
+    --chart-dot-rim: #0e1411;
+    --surplus-s1: 58%;
+    --surplus-l1: 50%;
+    --surplus-s2: 72%;
+    --surplus-l2: 66%;
     --c-tab-on: 46 90 34;
     --c-btn: 238 244 234;
     --c-on-btn: 14 20 17;
@@ -742,8 +775,22 @@
 
   /* redesign-1-grundlook (Board 29) */
   --c-green: 108 203 82;
-  --c-green-from: #3e8f2e;
-  --c-green-to: #6ccb52;
+  --c-green-from: #4fae3a;
+  --c-green-to: #b4e66a;
+  --bar-stripe: #3a403d;
+  --bar-gap: #151c18;
+  --chart-area: rgba(108, 203, 82, 0.18);
+  --year-bar: rgba(255, 255, 255, 0.34);
+  --sheet-flat-bg: rgba(22, 29, 25, 0.92);
+  --sheet-x-bg: rgba(30, 40, 35, 0.62);
+  --sheet-x-rim: rgba(255, 255, 255, 0.08);
+  --c-link: 169 220 126;
+  --amount-field: rgba(255, 255, 255, 0.06);
+  --chart-dot-rim: #0e1411;
+  --surplus-s1: 58%;
+  --surplus-l1: 50%;
+  --surplus-s2: 72%;
+  --surplus-l2: 66%;
   --c-tab-on: 46 90 34;
   --c-btn: 238 244 234;
   --c-on-btn: 14 20 17;

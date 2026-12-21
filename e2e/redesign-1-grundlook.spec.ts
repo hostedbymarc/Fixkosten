@@ -92,15 +92,14 @@ for (const scheme of ['light', 'dark'] as const) {
         }, name);
       const paint = (l: Locator, prop: 'fill' | 'stroke') => l.evaluate((el, p) => getComputedStyle(el)[p], prop);
       await importPolster(page);
-      // tick the first open payment: the inner ring then shows the paid share
+      // tick the first open payment (redesign-2-grafiken: the progress bar under the status, not an inner ring)
       await tap(page.locator('[data-testid="toggle-paid"][aria-pressed="false"]').first());
 
-      const progress = page.getByTestId('hero-donut-progress');
+      const progress = page.getByTestId('dein-monat-progress');
       await expect(progress).toHaveCount(1);
       const ring = await token('--hero-progress');
       expect(ring).not.toBe('rgb(0, 0, 0)');
-      expect(await paint(progress.locator('circle').first(), 'stroke')).toBe(ring);
-      expect(await paint(progress.locator('circle').nth(1), 'fill')).toBe(ring);
+      expect(await progress.locator('div').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(ring);
       await settled(page);
       await page.getByTestId('dein-monat').screenshot({ path: `${DIR}/${info.project.name}-${scheme === 'light' ? 'hell' : 'dunkel'}-9-hero-ring.jpg`, type: 'jpeg', quality: 80 });
 

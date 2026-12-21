@@ -8,7 +8,7 @@ import { animationsDone, appSettled, expect, settled, test } from './fixtures';
 import { DEC_TODAY } from './quelle';
 
 // texte-naechster-monat: the case seen on the device, rebuilt in tests/fixtures/naechster-monat.ts (invented,
-// „Bei Fälligkeit“). Karte „Nächster großer Monat“: Jänner with 3 lines 840,00 · 35,00 · 14,00 = 889,00.
+// „Bei Fälligkeit“). Karte „Nächster großer Monat“: Jänner € 889 (redesign-2-grafiken: no lines, a mini year chart).
 // „Plan ansehen“ → under € 149,19 „Wegen Jänner. Danach ca. € 686.“
 // iPhone 15, iPad portrait/landscape, desktop 1440; screenshots to docs/screenshots/texte-naechster-monat/.
 // TEXTE_SHOTS=vorher: only the screenshots (for the state before the fix), no assertions.
@@ -72,13 +72,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       await expect(page.getByTestId('big-month-head')).toHaveText(/^Jänner\s*€\s889$/);
       await shot(page, `${vp}-karte`, big);
       if (!BEFORE) {
-        const lines = big.getByTestId('big-month-line');
-        await expect(lines).toHaveCount(3);
-        expect(await lines.evaluateAll((els) => els.map((e) => e.getAttribute('data-cents')))).toEqual(['84000', '3500', '1400']);
-        await expect(lines.nth(0)).toHaveText(/^Steuerberater\s*€\s840$/);
-        await expect(lines.nth(1)).toHaveText(/^Entgelt Depot\s*€\s35$/);
-        await expect(lines.nth(2)).toHaveText(/^Entgelt Konto\s*€\s14$/);
-        await expect(big.getByTestId('big-month-more')).toHaveCount(0);
+        // redesign-2-grafiken: a short card – no lines; the status and a mini year chart (Jänner = the next month)
+        await expect(big.getByTestId('big-month-line')).toHaveCount(0);
+        // redesign-2-grafiken: ready without anything to add → no subline
+        if ((await big.getByTestId('big-month-status').count()) > 0) await expect(big.getByTestId('big-month-status')).toHaveText(/^(kommt mit dem Dezember-Gehalt|Schon angespart)$/);
+        expect(await big.getAttribute('aria-label')).not.toContain('vorbereitet');
+        const bars = big.getByTestId('big-month-year').locator('rect');
+        await expect(bars).toHaveCount(12);
+        await expect(bars.first()).toHaveAttribute('data-cents', '88900');
+        await expect(bars.first()).toHaveAttribute('data-next', 'true');
         await nothingCut(big);
       }
 

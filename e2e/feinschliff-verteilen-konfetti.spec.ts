@@ -71,7 +71,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(row('invested')).toContainText('Investiert');
         const hint = page.getByTestId('verteilen-hint');
         await expect(hint).toHaveText('Vorschlag. Beträge änderbar, der Rest rechnet sich mit.');
-        expect(await hint.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(13);
+        // redesign-2-grafiken: 14 px under the 52 px amount (Board 28)
+        expect(await hint.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(14);
         const below = (await hint.boundingBox())!.y >= (await page.getByTestId('verteilen-surplus').boundingBox())!.y;
         expect(below, 'under the amount').toBe(true);
         await expect(page.getByTestId('reserve-pull-info')).toHaveCount(0);

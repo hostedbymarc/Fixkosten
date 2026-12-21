@@ -67,18 +67,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       test('Plan A–E, Dialog F–G, Hero H–I', async ({ page }) => {
         await importQuelle(page, 'even');
         const card = page.getByTestId('dein-monat');
-        const donut = card.getByTestId('hero-donut');
+        const half = card.getByTestId('hero-half');
 
         // ── Hero (H, I)
         await shot(page, `${tag}-hero`, card);
         if (!BEFORE) {
-          await expect(donut.getByTestId('hero-donut-basis')).toHaveCount(0);
           const counter = card.getByTestId('dein-monat-bills-open');
           await expect(counter).toHaveText(/^\d+ von \d+ bezahlt$/);
-          const [, x, n] = /^(\d+) von (\d+)/.exec((await counter.textContent())!)!;
-          // the middle (view A) says the same „x von n“
-          await expect(donut.getByTestId('hero-donut-sub')).toContainText(new RegExp(`${x} von ${n}`, 'i'));
-          await expect(donut).toHaveAttribute('data-count', n!);
+          // redesign-2-grafiken: the half circle with the Überschuss in its middle; the counter only above it
+          await expect(half.getByTestId('hero-half-label')).toHaveText(/^(Überschuss|fehlt)$/);
         }
 
         // ── Dein Plan (A – E)

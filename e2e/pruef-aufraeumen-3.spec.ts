@@ -114,10 +114,11 @@ test.describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
       ['2027-01', '1381'],
       ['2027-02', '67733'],
     ]);
+    // redesign-2-grafiken: columns – amount and month; the salary line is gone (Board 28)
     expect((await left.allTextContents()).map(plain)).toEqual([
-      expect.stringMatching(/^Dezember 2026 ?Gehalt € 10\.884, eingetragen ?\+ ?€ 3\.492,19$/),
-      expect.stringMatching(/^Jänner 2027 ?Gehalt € 5\.300, eingetragen ?\+ ?€ 13,81$/),
-      expect.stringMatching(/^Februar 2027 ?Gehalt € 6\.500, geplant ?\+ ?€ 677,33$/),
+      expect.stringMatching(/^\+ ?€ 3\.492,19 ?Dezember$/),
+      expect.stringMatching(/^\+ ?€ 13,81 ?Jänner$/),
+      expect.stringMatching(/^\+ ?€ 677,33 ?Februar$/),
     ]);
   });
 
@@ -130,7 +131,7 @@ test.describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
     await shot(page, 'polster');
     if (BEFORE) return;
     await expect(page.getByTestId('polster-progress')).toHaveText(/^€\s577 bis zum Ziel$/);
-    await expect(page.getByTestId('polster-goal')).toHaveText(/^Ziel €\s20\.000$/);
+    await expect(page.getByTestId('polster-goal-card')).toHaveAttribute('data-goal', '2000000');
     await expect(page.getByTestId('polster-balance')).toHaveText(/^€\s19\.423$/);
     await expect(page.getByTestId('polster-pays-sentence')).toHaveText('Reicht für 5,7 Monate Fixkosten.');
   });

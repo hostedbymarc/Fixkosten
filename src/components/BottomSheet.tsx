@@ -72,6 +72,8 @@ interface Props {
   children: ReactNode;
   /** element to focus after closing (Safari does not focus buttons on tap) */
   returnFocusTo?: HTMLElement | null;
+  /** redesign-2-grafiken: one glass surface without cards, title 24/500, a round close button */
+  flat?: boolean;
 }
 
 /** False when the entry animation is switched off (reduced motion): then no animationend comes. */
@@ -82,7 +84,7 @@ export function entersAnimated(): boolean {
 /** fired when a sheet opens; a toast shown before closes, so it never covers the sheet's controls */
 export const SHEET_OPEN = 'erbse:sheet-open';
 
-export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo }: Props) {
+export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo, flat = false }: Props) {
   useScrollLock();
   const keyboard = useKeyboardInset();
   const panel = useRef<HTMLDivElement>(null);
@@ -163,13 +165,14 @@ export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo 
           style={{ maxHeight: `calc(100dvh - ${keyboard}px - var(--safe-top) - 24px)` }}
           data-testid="bottom-sheet"
           data-nested={nested ? '' : undefined}
+          data-flat={flat ? '' : undefined}
         >
           <div className="relative flex justify-center pt-2 lg:hidden" aria-hidden="true">
             <div className="h-1 w-9 rounded-full bg-zinc-200" />
           </div>
-          <div className="relative flex items-start gap-3 px-5 pb-2 pt-3">
+          <div className={`relative flex gap-3 px-5 pb-2 pt-3 ${flat ? 'items-center' : 'items-start'}`}>
             <div className="min-w-0 flex-1">
-              <h2 id={titleId} className="truncate text-[19px] font-semibold text-ink">
+              <h2 id={titleId} className={`truncate text-ink ${flat ? 't-sheet-title' : 'text-[19px] font-semibold'}`}>
                 {title}
               </h2>
               {subtitle && <div className="mt-0.5 text-[14px] text-ink-mute">{subtitle}</div>}
@@ -178,7 +181,12 @@ export function BottomSheet({ title, subtitle, onClose, children, returnFocusTo 
               type="button"
               onClick={onClose}
               aria-label="Schließen"
-              className="focus-ring -mr-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-full text-ink-mute hover:bg-zinc-100"
+              className={
+                flat
+                  ? 'sheet-x focus-ring press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink'
+                  : 'focus-ring -mr-2 -mt-1 flex h-11 w-11 items-center justify-center rounded-full text-ink-mute hover:bg-zinc-100'
+              }
+              data-testid={flat ? 'sheet-close' : undefined}
             >
               <CloseIcon />
             </button>
