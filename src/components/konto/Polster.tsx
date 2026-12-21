@@ -59,7 +59,7 @@ import { reserveSummary } from '../../lib/reserveSummary';
 import { chipOffer, type SurplusOffer } from '../../lib/verteilen';
 import { openVerteilen } from '../../lib/verteilenBus';
 import { InfoTip } from '../InfoTip';
-import { polsterLine } from '../../lib/grafiken';
+import { polsterAxis, polsterLine } from '../../lib/grafiken';
 import { localToday } from '../../lib/activeMonth';
 
 /** cents → „€ 14.000“ (cents only when there are any) */
@@ -1021,6 +1021,8 @@ function GoalCard({ settings, party, cover, children }: { settings: KontoSetting
 }
 
 const CHART = { w: 350, h: 150, left: 8, right: 342, top: 20, bottom: 124 };
+/** the line's last piece after the last day (px of the viewBox) */
+const TAIL = 14;
 
 /** „25.11.“ */
 const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}.${Number(iso.slice(5, 7))}.`;
@@ -1034,12 +1036,12 @@ export function PolsterChart({ moves, balance, goal }: { moves: CushionMove[]; b
   const line = polsterLine(moves, balance, today);
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const from = line.from;
-  const values = [line.start, ...line.steps.map((s) => s.value), line.end];
-  const lo = Math.max(0, Math.min(...values) * 0.95);
-  const hi = Math.max(goal, ...values);
+  // hero-umschalter-polster-fix: the axis from the values (−10 % / +5 % of the span), not from € 0
+  const { lo, hi } = polsterAxis(line, goal);
   const t0 = Date.parse(from);
   const t1 = Math.max(Date.parse(todayIso), t0 + 86_400_000);
-  const x = (iso: string) => CHART.left + ((Date.parse(iso) - t0) / (t1 - t0)) * (CHART.right - CHART.left);
+  // the days run to CHART.right − TAIL: a step on today stays a visible step, the line then runs on to the end point
+  const x = (iso: string) => CHART.left + ((Date.parse(iso) - t0) / (t1 - t0)) * (CHART.right - TAIL - CHART.left);
   const y = (v: number) => CHART.bottom - ((v - lo) / Math.max(1, hi - lo)) * (CHART.bottom - CHART.top);
   const pts: [number, number][] = [[CHART.left, y(line.start)]];
   let last = line.start;
@@ -1059,14 +1061,14 @@ export function PolsterChart({ moves, balance, goal }: { moves: CushionMove[]; b
   const gy = y(goal);
   const label = t('cushion5.chart.aria', { datum: dayMonth(from), von: eur(line.start), bis: eur(line.end), ziel: eur(goal) });
   return (
-    <svg className="mt-3 block h-auto w-full" viewBox={`0 0 ${CHART.w} ${CHART.h}`} role="img" aria-label={label} data-testid="polster-chart" data-start={line.start} data-end={line.end} data-steps={line.steps.length}>
+    <svg className="mt-3 block h-auto w-full" viewBox={`0 0 ${CHART.w} ${CHART.h}`} role="img" aria-label={label} data-testid="polster-chart" data-start={line.start} data-end={line.end} data-steps={line.steps.length} data-lo={Math.round(lo)} data-hi={Math.round(hi)}>
       <line x1={CHART.left} x2={CHART.right} y1={gy} y2={gy} strokeDasharray="4 4" strokeWidth="1" style={{ stroke: 'rgb(var(--c-ink-soft))' }} data-testid="polster-chart-goal" />
       <text x={CHART.right} y={gy - 6} textAnchor="end" fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
         {t('cushion.goal', { betrag: eur(goal) })}
       </text>
       <polygon points={`${poly} ${CHART.right},${CHART.bottom} ${CHART.left},${CHART.bottom}`} style={{ fill: 'var(--chart-area)' }} />
       <polyline points={poly} fill="none" strokeWidth="2.2" strokeLinejoin="round" style={{ stroke: 'rgb(var(--hero-progress))' }} data-testid="polster-chart-line" />
-      <circle cx={CHART.right} cy={y(line.end)} r="4.5" strokeWidth="2" style={{ fill: 'rgb(var(--hero-progress))', stroke: 'var(--chart-dot-rim)' }} />
+      <circle cx={CHART.right} cy={y(line.end)} r="4.5" data-testid="polster-chart-end" strokeWidth="2" style={{ fill: 'rgb(var(--hero-progress))', stroke: 'var(--chart-dot-rim)' }} />
       <text x={CHART.left} y={142} fontSize="11" style={{ fill: 'rgb(var(--c-ink-soft))' }}>
         {dayMonth(from)}
       </text>

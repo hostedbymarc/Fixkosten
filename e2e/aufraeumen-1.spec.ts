@@ -75,7 +75,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           const counter = card.getByTestId('dein-monat-bills-open');
           await expect(counter).toHaveText(/^\d+ von \d+ bezahlt$/);
           // redesign-2-grafiken: the half circle with the Überschuss in its middle; the counter only above it
-          await expect(half.getByTestId('hero-half-label')).toHaveText(/^(Überschuss|fehlt)$/);
+          await expect(half.getByTestId('hero-half-label')).toHaveText(/^(bleibt nach allem übrig|fehlt)$/);
         }
 
         // ── Dein Plan (A – E)

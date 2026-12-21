@@ -108,35 +108,67 @@ export function surplusHue(left: number, salary: number | null): number {
 
 export interface PolsterStep {
   date: string;
-  /** cents: the balance after this move */
+  /** cents: the balance after this day's moves */
   value: number;
-  /** cents: the move */
+  /** cents: the day's moves together (several entries on one day: one step) */
   amount: number;
 }
 
 export interface PolsterLine {
-  /** the first day drawn: the first move within the window (else the window's start) */
+  /** the first day drawn: the Polster's beginning or the first move within the window (else the window's start) */
   from: string;
-  /** cents: the balance before `from` */
+  /** cents: where the line begins – the beginning's value, else the balance before the first move in the window */
   start: number;
   steps: PolsterStep[];
   /** cents: today's balance (the line's last point) */
   end: number;
 }
 
+type LineMove = Pick<CushionMove, 'date' | 'amount'> & Partial<Pick<CushionMove, 'source'>>;
+
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** The balance as steps over the last 6 months: start = the balance before the first move in the window, end = today. */
-export function polsterLine(moves: Pick<CushionMove, 'date' | 'amount'>[], balance: number, today: Date): PolsterLine {
+/**
+ * The balance as steps over the last 6 months, one step per day (today too), ending at today's balance.
+ * hero-umschalter-polster-fix: when the Polster's beginning (its first move, a „start“ or „fix“ entry) lies in the
+ * window, the line begins at that day's value – never a jump up from € 0. Else at the balance before the first move
+ * in the window. Only a view of the moves; the balance itself is not computed anew.
+ */
+export function polsterLine(moves: LineMove[], balance: number, today: Date): PolsterLine {
   const windowStart = iso(new Date(today.getFullYear(), today.getMonth() - 6, today.getDate()));
+  const todayIso = iso(today);
   const sorted = [...moves].sort((a, b) => a.date.localeCompare(b.date));
-  const inside = sorted.filter((m) => m.date >= windowStart && m.date <= iso(today));
-  const after = inside.reduce((a, m) => a + m.amount, 0) + sorted.filter((m) => m.date > iso(today)).reduce((a, m) => a + m.amount, 0);
+  const inside = sorted.filter((m) => m.date >= windowStart && m.date <= todayIso);
+  const later = sorted.filter((m) => m.date > todayIso).reduce((a, m) => a + m.amount, 0);
   // the balance before the window: today's balance minus what happened since (the moves sum to the balance)
-  const start = balance - after;
+  const before = balance - later - inside.reduce((a, m) => a + m.amount, 0);
+  // one entry per day
+  const days: { date: string; amount: number }[] = [];
+  for (const m of inside) {
+    const last = days.at(-1);
+    if (last && last.date === m.date) last.amount += m.amount;
+    else days.push({ date: m.date, amount: m.amount });
+  }
+  const first = sorted[0];
+  const begins = !!first && first.date >= windowStart && first.date <= todayIso && (first.source === 'start' || first.source === 'fix');
+  let start = before;
+  if (begins) start += days.shift()!.amount;
   let value = start;
-  const steps = inside.map((m) => ({ date: m.date, amount: m.amount, value: (value += m.amount) }));
-  return { from: inside[0]?.date ?? windowStart, start, steps, end: balance };
+  const steps = days.map((d) => ({ date: d.date, amount: d.amount, value: (value += d.amount) }));
+  return { from: begins ? first.date : (steps[0]?.date ?? windowStart), start, steps, end: balance };
+}
+
+/**
+ * The chart's value axis: at the bottom the smallest value minus 10 % of the span, at the top max(largest value,
+ * goal) plus 5 % – so the goal line stays in sight and nothing starts at € 0 unless the Polster stood at 0. Cents.
+ */
+export function polsterAxis(line: PolsterLine, goal: number | null): { lo: number; hi: number } {
+  const values = [line.start, ...line.steps.map((s) => s.value), line.end];
+  const min = Math.min(...values);
+  const max = Math.max(...values, goal ?? -Infinity);
+  const span = max - min > 0 ? max - min : Math.max(Math.abs(max), 10000);
+  const lo = min - span * 0.1;
+  return { lo: min >= 0 ? Math.max(0, lo) : lo, hi: max + span * 0.05 };
 }
 
 // ---- 5 · the split bar of the Überschuss sheet ----

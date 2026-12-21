@@ -27,6 +27,7 @@ import { HalfSwatch, HeroHalf } from './HeroHalf';
 import { SurplusButton } from './Polster';
 import { ringAmounts, ringFigures, type RingAmounts, type RingFigures } from '../../lib/heroDonut';
 import { halfCircle, type HalfKey } from '../../lib/grafiken';
+import { toPay, useHeroMode } from '../../lib/heroMode';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 const minus = (v: number) => `− ${money(v)}`;
@@ -102,6 +103,8 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const rf = useMemo(() => ringFigures(monthItems(ds, period, start)), [ds, period, start]);
   const planned = period > active && rf.paidCount === 0;
   const amounts = ringAmounts(rf, planned);
+  // hero-umschalter: „Überschuss“ or „Zu zahlen“, remembered on the device
+  const [heroMode, setHeroMode] = useHeroMode();
   // a segment tapped: its row of the legend opens
   const [selected, setSelected] = useState<HalfKey | null>(null);
   useEffect(() => setSelected(null), [period]);
@@ -139,7 +142,7 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       <BillsLine figures={rf} period={period} reserve={check ? (account ? 'account' : 'aside') : null} bar={!planned} />
 
       {/* the half circle: where the salary goes, the Überschuss in the middle */}
-      <HeroHalf half={half} selected={selected} onSelect={setSelected} />
+      <HeroHalf half={half} selected={selected} onSelect={setSelected} mode={heroMode} onMode={setHeroMode} pay={toPay(rf)} />
 
       {noSalary ? (
         <div className="flex flex-col items-center gap-2" data-testid="dein-monat-no-salary">
