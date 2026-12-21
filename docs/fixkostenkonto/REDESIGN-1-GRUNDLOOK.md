@@ -266,3 +266,15 @@ Danach: kein „Netto“ mehr in sichtbaren Texten. Rechnung und Datenfelder (`n
   Rücklage-Grün; 3 Projekte × hell/dunkel. Bilder `*-9-hero-ring.jpg`
 - Specs mit den alten Texten angepasst: audit, dom-figures, hero-abzuege, infotip, savings, help-texts
   (tooltips), explain.test
+
+### Prüfung Fix-Commit
+
+| Prüfung | Ergebnis |
+|---|---|
+| `SCHNELL_BASE=c3c8fb6 npm run test:schnell` (8 Specs) | grün: 164 bestanden, **13,7 min** (Unit 0,9, Playwright 12,8) |
+| dazu tooltips, hero-donut, plan-drei-antworten | grün (Lauf mit diesen 3 Specs: 198 bestanden, 21,9 min) |
+| vitest inkl. Golden, #78, Migrationen | 90 Dateien, 2306 Tests grün; Golden identisch |
+| `npm run build` | sauber, check-bundle ok |
+| Netlify Deploy Preview | gebaut für f60f9fa |
+
+Die Überschreitung von 20 min im Haupt-Commit (57 berührte Specs) hat Marc einmalig freigegeben.
