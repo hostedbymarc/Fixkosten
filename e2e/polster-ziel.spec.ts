@@ -90,8 +90,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await enter(page.getByTestId('polster-balance-input'), '14000');
         await expect(page.getByTestId('polster-balance')).toHaveText('€ 14.000');
         await expect(page.getByTestId('polster-progress')).toHaveText('€ 6.000 bis zum Ziel');
-        // aufraeumen-3 (Board 21): no „Nächstes Etappenziel“ line; the bar marks it
-        await expect(page.getByTestId('polster-bar')).toHaveAttribute('data-next', '75');
+        // redesign-2-grafiken (Board 28): no bar in the sheet – the step line with the goal as a dashed line
+        await expect(page.getByTestId('polster-chart-goal')).toHaveCount(1);
         // aufraeumen-2, J: no hint box „Noch € X bis …“ – „{p} % · fehlt € X“ stays
         await expect(page.getByTestId('polster-nudge')).toHaveCount(0);
         // aufraeumen-3 (Board 21): one sentence „Reicht für {n} Monate Fixkosten.“; n as on the card
@@ -102,9 +102,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // Screen 5: the card shows the same
         await expect(page.getByTestId('polster-card-balance')).toHaveText('€ 14.000');
-        await expect(page.getByTestId('polster-card-goal')).toHaveText('von € 20.000');
-        await expect(page.getByTestId('polster-card-progress')).toHaveText('70 %, es fehlen € 6.000');
-        await expect(page.getByTestId('polster-card-months')).toHaveText(`${months} Monate Fixkosten`);
+        // redesign-2-grafiken: the short card – Stand, bar, „€ X bis zum Ziel“ (the months only in the sheet)
+        await expect(page.getByTestId('polster-card-bar')).toHaveAttribute('data-percent', '70');
+        await expect(page.getByTestId('polster-card-progress')).toHaveText('€ 6.000 bis zum Ziel');
         await shot(page, `${tag}-5-monat-polster`);
 
         // Screen 4 (plan-drei-antworten): the Polster is not in „Dein Plan“ any more – only „aus dem Polster“ in ③

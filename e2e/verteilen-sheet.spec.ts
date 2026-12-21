@@ -74,10 +74,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await importPolster(page);
         const card = page.getByTestId('dein-monat');
         const chip = card.getByTestId('dein-monat-chip');
-        const left = async () => {
-          if ((await card.getByTestId('dein-monat-split').getAttribute('data-open')) === null) await tap(card.getByTestId('dein-monat-split-toggle'));
-          return centsOf(card.getByTestId('dein-monat-free-value'));
-        };
+        // redesign-2-grafiken: the Überschuss stands in the middle of the half circle
+        const left = () => centsOf(card.getByTestId('dein-monat-free-value'));
         const topf = async () => {
           await tap(page.getByTestId('next-salary'));
           await sheetOpen(page, 'plan-sheet');

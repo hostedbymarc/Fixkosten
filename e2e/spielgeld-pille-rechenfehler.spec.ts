@@ -67,9 +67,8 @@ async function toMonth(page: Page, name: string, tap: (l: Locator) => Promise<vo
   await expect(title).toContainText(name);
   await expect(page.getByTestId('dein-monat')).toBeVisible();
   await appSettled(page);
-  const toggle = page.getByTestId('dein-monat-split-toggle');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await tap(toggle);
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  // redesign-2-grafiken: the legend is always there (no fold)
+  await expect(page.getByTestId('hero-legend')).toBeVisible();
 }
 
 /** ticks (or unticks) every position of the month shown */

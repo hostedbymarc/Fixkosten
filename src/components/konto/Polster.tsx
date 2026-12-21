@@ -984,14 +984,15 @@ function GoalCard({ settings, party, cover, children }: { settings: KontoSetting
   const info = polsterInfo(cover);
   return (
     <section
-      className="sheet-sec relative flex flex-col gap-1"
+      className="sheet-sec confetti-host relative flex flex-col gap-1"
       data-testid={goal === null ? 'polster-head' : 'polster-goal-card'}
+      data-confetti={party ? '' : undefined}
       data-goal={goal ?? undefined}
       data-percent={goal === null ? undefined : pct}
       data-done={party ? '' : undefined}
       data-reached={head.reached || undefined}
     >
-      {/* a stage crossed by a move: the confetti over the section */}
+      {/* a stage crossed by a move: the confetti in a strip of its own under the actions */}
       {party && <Confetti key={`polster-${party.run}`} seed={`polster-${party.run}`} falling />}
       <span className="num t-balance text-ink" data-testid="polster-balance">
         {eur(balance)}
