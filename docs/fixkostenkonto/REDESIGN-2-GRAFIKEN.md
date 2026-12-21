@@ -123,6 +123,8 @@ Neue Tokens für 3:1: `--year-bar` hell .50 / dunkel .34 (vorher .22), `--surplu
 | Prüfung | Ergebnis |
 |---|---|
 | test:schnell (28 Specs, ein Lauf) | grün: 399 bestanden, 717 übersprungen, 0 Fehler, **51,5 min** |
+| test:schnell für den Fix-Commit (ein Lauf) | grün: 399 bestanden, 717 übersprungen, 0 Fehler, 57,3 min |
+| Golden | identisch: keine Golden-Datei geändert, Golden-Tests grün (vitest 92 Dateien, 2390 Tests) |
 | vitest | 90 Dateien grün, darin Golden, #78, Migrationen, Token-Test (css-vars) |
 | Neue Unit-Tests | `grafiken.test.ts` (Halbkreis, Jahr, Polster-Linie, Split, Analyse-Paar), `contrast-grafiken.test.ts` |
 | Desktop-Projekt, alle berührten und folgenden Specs | grün; zwei start-screen-Tests (CPU 6× gedrosselt) nur unter Last rot, allein grün |
