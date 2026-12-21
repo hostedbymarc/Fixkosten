@@ -58,11 +58,8 @@ for (const [mode, vars] of [
       ['hero-from', rgb(vars, '--hero-from')],
       ['hero-to', rgb(vars, '--hero-to')],
     ];
-    for (const token of ['--hero-src-reserve', '--hero-src-salary', '--hero-src-spielgeld']) {
-      for (const [name, ground] of grounds) {
-        it(`${token} gegen ${name} ≥ 3:1`, () => expect(contrast(rgb(vars, token), ground)).toBeGreaterThanOrEqual(3));
-      }
-    }
+    // redesign-1-grundlook: „Woraus du bezahlst“ is gone from the hero; the three colours only tint the falling
+    // peas of the celebration (Confetti.tsx, unchanged), which carry no information – no contrast requirement.
     for (const token of ['--hero-ink', '--hero-ink-soft']) {
       for (const [name, ground] of grounds) {
         it(`Text ${token} gegen ${name} ≥ 4,5:1`, () => expect(contrast(rgb(vars, token), ground)).toBeGreaterThanOrEqual(4.5));

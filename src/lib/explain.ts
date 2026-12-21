@@ -28,7 +28,7 @@ export function averageMonthExplanation(ds: Dataset, period: Period): AverageMon
     fixedCostsAvg: avg,
     wealthAvg,
     free,
-    formula: `Netto ${formatEUR(netSalary)} − Ø Fixkosten ${formatAvg(avg)} − Ø Vermögensaufbau ${formatAvg(wealthAvg)} = ${formatAvg(free)}`,
+    formula: `Gehalt ${formatEUR(netSalary)} − Ø Fixkosten ${formatAvg(avg)} − Ø Vermögensaufbau ${formatAvg(wealthAvg)} = ${formatAvg(free)}`,
   };
 }
 
@@ -51,7 +51,7 @@ export function deductionsExplanation(
     formula:
       f.netSalary === null || f.free === null
         ? `${breakdown} = ${formatEUR(f.deductions)}`
-        : `Netto ${formatEUR(f.netSalary)} − Abzüge ${formatEUR(f.deductions)} = Frei verfügbar ${formatEUR(f.free)}`,
+        : `Gehalt ${formatEUR(f.netSalary)} − Abzüge ${formatEUR(f.deductions)} = Frei verfügbar ${formatEUR(f.free)}`,
     notFromNet: Math.round(f.wealthNotFromNet * 100) > 0 ? `${formatEUR(f.wealthNotFromNet)} Vermögensaufbau nicht vom Gehalt, nicht abgezogen` : null,
   };
 }

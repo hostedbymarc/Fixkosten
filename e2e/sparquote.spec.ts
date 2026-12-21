@@ -199,7 +199,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await page.keyboard.press('Escape');
         await expect(entry).toHaveCount(0);
         await expect(page.getByTestId('polster-sheet')).toBeVisible();
-        await expect(bonus.getByTestId('polster-history-not-salary')).toHaveText('nicht vom Gehalt');
+        // aufraeumen-3 (Board 21): „vom Gehalt“ only for entries from the salary – switched off, it is gone
+        await expect(bonus.getByTestId('polster-history-salary')).toHaveCount(0);
         await closeSheet(page, 'polster-sheet');
         extra -= 100000;
         const after = pct(permille(wealth + extra + free, net));

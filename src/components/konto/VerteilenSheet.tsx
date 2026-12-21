@@ -106,7 +106,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
   return (
     <section className="confetti-host flex flex-col gap-3" data-testid="verteilen" data-surplus={d.surplus} data-confetti={party ? '' : undefined} aria-label={t('cushion.surplus.title', { monat: monthName(period) })}>
       {party && <Confetti key={`cushion-${party.run}`} seed={`cushion-${period}-${party.run}`} falling />}
-      <span className="num text-[32px] font-bold leading-tight tracking-[-0.02em] text-ink" data-testid="verteilen-surplus">
+      <span className="num t-big-sheet leading-tight text-ink" data-testid="verteilen-surplus">
         {fixed(d.surplus)}
       </span>
       <p className="-mt-2 text-[13px] leading-snug text-ink-soft" data-testid="verteilen-hint">
@@ -247,7 +247,7 @@ function Row({
           className="focus-ring -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl disabled:cursor-default"
           data-testid={`verteilen-${row.key}-tick`}
         >
-          <span aria-hidden="true" className={`flex h-6 w-6 items-center justify-center rounded-md border-2 ${on ? 'border-accent bg-accent text-white' : 'border-check-open bg-field'}`}>
+          <span aria-hidden="true" className={`flex h-6 w-6 items-center justify-center rounded-md border-2 ${on ? 'border-accent bg-accent text-btn-on' : 'border-check-open bg-field'}`}>
             {on && <CheckIcon size={14} strokeWidth={3} />}
           </span>
         </button>

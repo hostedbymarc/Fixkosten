@@ -165,7 +165,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         let list = await reserveList(page, tap);
         const line = list.locator('[data-kind="for"]').filter({ hasText: 'Steuerberater' });
         await expect(line).toHaveCount(1);
-        expect(await textOf(line)).toContain('Steuerberater · für Februar');
+        expect(await textOf(line)).toContain('Steuerberater, für Februar');
         expect(-(await centsOf(line.getByTestId('dein-monat-transfer-item-amount')))).toBe(-moved);
         await page.getByTestId('dein-monat').scrollIntoViewIfNeeded();
         await shot(page, `${tag}-dezember`, page.getByTestId('dein-monat'));
@@ -177,8 +177,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         expect(await centsOf(note)).toBe(noted0 + moved);
         list = await reserveList(page, tap);
         const due = list.locator('[data-kind="due"]').filter({ hasText: 'Steuerberater' });
-        expect(await textOf(due)).toContain('Steuerberater · fällig Februar');
-        expect(await textOf(due.getByTestId('dein-monat-transfer-item-saved'))).toMatch(/\(€.1\.260,00 schon angespart\)/);
+        expect(await textOf(due)).toContain('Steuerberater, fällig Februar');
+        expect(await textOf(due.getByTestId('dein-monat-transfer-item-saved'))).toMatch(/\(€.1\.260 schon angespart\)/);
         await page.getByTestId('dein-monat').scrollIntoViewIfNeeded();
         await shot(page, `${tag}-februar`, page.getByTestId('dein-monat'));
 
@@ -190,7 +190,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(amount).toBeFocused();
         await amount.fill('500');
         await amount.press('Enter');
-        await expect(pay.getByTestId('plan-payment-state')).toHaveText('€ 500,00 vom November-Gehalt, Rest bei Fälligkeit');
+        await expect(pay.getByTestId('plan-payment-state')).toHaveText('€ 500 vom November-Gehalt, Rest bei Fälligkeit');
         await closePlan(page);
         await toMonth(page, 'Dezember', tap);
         await openSplit(page, tap);

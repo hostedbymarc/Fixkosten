@@ -62,12 +62,7 @@ const blurState = (page: Page) =>
     return {
       count: blurred.length,
       nested: blurred.filter((e) => blurred.some((o) => o !== e && o.contains(e))).length,
-      visibleWithout: [...document.querySelectorAll('.glass')]
-        .filter((e) => !e.parentElement?.closest('.glass, .glass-strong, .glass-clear, .glass-group') && !e.closest('[data-tab-hidden]'))
-        .filter((e) => {
-          const r = e.getBoundingClientRect();
-          return r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).backdropFilter === 'none';
-        }).length,
+      cardsWith: blurred.filter((e) => !e.matches('.hero, .glass-strong, .glass-clear')).length,
     };
   });
 
@@ -98,67 +93,65 @@ test.describe('Liquid-Glass-Material', () => {
         after: getComputedStyle(el, '::after').content,
       };
     });
-    expect(m.bg).toBe('rgba(255, 255, 255, 0.56)');
-    expect(m.radius).toBe('28px');
-    // rim: 1 px border, bright top/left .9, dim bottom/right .15; inner light; coloured shadow
+    // redesign-1-grundlook (Board 28): card rgba(255,255,255,.66), rim .9, radius 26, soft shadow, NO blur
+    expect(m.bg).toBe('rgba(255, 255, 255, 0.66)');
+    expect(m.radius).toBe('26px');
     expect(m.border).toBe('1px solid rgba(255, 255, 255, 0.9)');
-    expect(m.borderBottom).toBe('rgba(255, 255, 255, 0.15)');
-    expect(m.shadow).toContain('rgba(255, 255, 255, 0.7) 0px 1px 0px 0px inset');
-    expect(m.shadow).toContain('rgba(255, 255, 255, 0.4) 26px 26px 52px -30px inset');
-    expect(m.shadow).toContain('0px 10px 40px -12px');
-    expect(m.blur).toBe('blur(24px) saturate(1.8) brightness(1.05)');
+    expect(m.borderBottom).toBe('rgba(255, 255, 255, 0.9)');
+    expect(m.shadow).toContain('rgba(255, 255, 255, 0.6) 0px 1px 0px 0px inset');
+    expect(m.shadow).toContain('0px 14px 34px -20px');
+    expect(m.blur).toBe('none');
     // no specular: iOS „Ganze Seite“ captures a gradient into transparency as black (PR #36)
     expect(m.image).toBe('none');
     expect([m.before, m.after]).toEqual(['none', 'none']);
-    // tiles: tinted glass (sky at .80), radius 22; their blur comes from the group layer, masked to the tiles
+    // tiles: tinted glass (sky at .80), radius 22, no blur (neither their own nor a group layer)
     await expect(page.getByTestId('salary-tile')).toHaveCSS('border-top-left-radius', '22px');
     await expect(page.getByTestId('salary-tile')).toHaveCSS('background-color', 'rgba(220, 235, 255, 0.8)');
     await expect(page.getByTestId('salary-tile')).toHaveCSS('backdrop-filter', 'none');
-    await expect(page.getByTestId('glass-group-blur')).toHaveCSS('backdrop-filter', 'blur(24px) saturate(1.8) brightness(1.05)');
-    // hero: opaque gradient (two opaque stops), light edge, no backdrop blur
+    if (await page.getByTestId('glass-group-blur').count()) await expect(page.getByTestId('glass-group-blur').first()).toHaveCSS('backdrop-filter', 'none');
+    // hero: glass .72 with blur (one of the three blurred surfaces), rim .9
     const h = page.getByTestId('hero');
-    await expect(h).toHaveCSS('backdrop-filter', 'none');
-    expect(await h.evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/^linear-gradient\(135deg, rgb\(47, 67, 24\), rgb\(90, 122, 46\)\)$/);
-    await expect(h).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.42)');
-    expect(await page.getByTestId('glass-group-blur').evaluate((el) => el.style.maskImage)).toContain('data:image/svg+xml');
-    // rows inside cards stay transparent, fields .85
+    await expect(h).toHaveCSS('backdrop-filter', 'blur(24px) saturate(1.6)');
+    await expect(h).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(h).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.9)');
+    // rows inside cards stay transparent
     const row = page.locator('[data-testid="position-row"]').first();
     await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    if (!isSidebarLayout(page)) {
-      await expect(page.getByTestId('tabbar-surface')).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.4)');
-      await expect(page.getByTestId('tabbar-surface')).toHaveCSS('backdrop-filter', 'blur(24px) saturate(1.8) brightness(1.05)');
-    } else {
-      await expect(page.getByTestId('sidebar')).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.4)');
-    }
-    // sheet: glass-strong .72
+    // tab bar / sidebar: blurred glass
+    const nav = isSidebarLayout(page) ? page.getByTestId('sidebar') : page.getByTestId('tabbar-surface');
+    expect(await nav.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^blur\(24px\)/);
+    // sheet: opaque fallback (.92) only while it slides in, then glass-strong .74 with blur
     await page.getByTestId('salary-tile').click();
     const sheet = page.getByTestId('bottom-sheet');
     await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.72)');
+    await expect(sheet).not.toHaveAttribute('data-animating', /.*/);
+    await expect(sheet).toHaveCSS('background-color', 'rgba(250, 251, 249, 0.74)');
+    expect(await sheet.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^blur\(24px\)/);
     await expect(sheet.getByTestId('close-salary')).toBeVisible();
   });
 
   test.describe('dunkel', () => {
     test.use({ colorScheme: 'dark' });
-    test('Fläche .76, Lichtkante .35 → .05', async ({ page }) => {
+    test('Fläche .62, Rand .08 (Board 29)', async ({ page }) => {
       await importLive(page, OKT_TODAY);
       const hero = page.locator('[data-testid="category-group"]').first();
-      await expect(hero).toHaveCSS('background-color', 'rgba(28, 32, 28, 0.76)');
-      await expect(hero).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.35)');
-      await expect(hero).toHaveCSS('border-bottom-color', 'rgba(255, 255, 255, 0.05)');
+      await expect(hero).toHaveCSS('background-color', 'rgba(30, 40, 35, 0.62)');
+      await expect(hero).toHaveCSS('border-top-color', 'rgba(255, 255, 255, 0.08)');
+      await expect(hero).toHaveCSS('border-bottom-color', 'rgba(255, 255, 255, 0.08)');
       const shadow = await hero.evaluate((el) => getComputedStyle(el).boxShadow);
-      expect(shadow).toContain('rgba(255, 255, 255, 0.18) 0px 1px 0px 0px inset');
+      expect(shadow).toContain('rgba(255, 255, 255, 0.06) 0px 1px 0px 0px inset');
     });
   });
 
-  test('höchstens 8 Blur-Flächen an jeder Scrollposition, kein verschachteltes Blur, sichtbare Karten alle mit Blur', async ({ page }) => {
+  test('höchstens 8 Blur-Flächen an jeder Scrollposition, kein verschachteltes Blur, Karten ohne Blur', async ({ page }) => {
     await importLive(page, OKT_TODAY);
     for (const route of ROUTES) {
       await goTo(page, route);
       const height = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
       for (const y of [0, height / 3, (2 * height) / 3, height]) {
         await scrollTo(page, Math.round(y));
-        await expect.poll(async () => (await blurState(page)).visibleWithout, { message: `${route} @${Math.round(y)}: visible cards blur` }).toBe(0);
+        // redesign-1-grundlook: only hero, sheets and tab bar / sidebar blur – a plain card never
+        await expect.poll(async () => (await blurState(page)).cardsWith, { message: `${route} @${Math.round(y)}: cards without blur` }).toBe(0);
         const s = await blurState(page);
         expect(s.count, `${route} @${Math.round(y)}`).toBeLessThanOrEqual(8);
         expect(s.nested, `${route}: nested blur`).toBe(0);
@@ -272,22 +265,19 @@ test.describe('Tab-Leiste und Sidebar', () => {
     const sidebar = isSidebarLayout(page);
     const nav = page.getByTestId(sidebar ? 'sidebar' : 'tabbar');
     const pill = page.getByTestId(sidebar ? 'sidebar-indicator' : 'tab-indicator');
-    // records every animation the indicator gets, frame by frame
+    // records every animation the indicator gets, at the call (a frame-by-frame poll missed the 380 ms glide
+    // when WebKit under load skipped frames longer than that)
     await pill.evaluate((el) => {
       const w = window as unknown as { pillAnims: { duration: unknown; easing: string; props: string[] }[] };
       w.pillAnims = [];
-      const seen = new Set<Animation>();
-      const poll = () => {
-        for (const a of el.getAnimations()) {
-          if (seen.has(a)) continue;
-          seen.add(a);
-          const e = a.effect as KeyframeEffect;
-          const t = e.getTiming();
-          w.pillAnims.push({ duration: t.duration, easing: t.easing ?? '', props: e.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))) });
-        }
-        requestAnimationFrame(poll);
+      const animate = el.animate.bind(el);
+      el.animate = (keyframes, options) => {
+        const a = animate(keyframes, options);
+        const e = a.effect as KeyframeEffect;
+        const t = e.getTiming();
+        w.pillAnims.push({ duration: t.duration, easing: t.easing ?? '', props: e.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))) });
+        return a;
       };
-      poll();
     });
     for (const route of ['analyse', 'einstellungen', 'positionen', 'monat'] as const) {
       const before = await pill.evaluate((el) => getComputedStyle(el).transform);

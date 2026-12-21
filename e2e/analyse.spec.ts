@@ -59,7 +59,7 @@ test.describe('Analyse mit 1 Monat Daten (Seed)', () => {
     await openAnalyse(app);
 
     await expect(app.getByTestId('forecast-headline-label')).toHaveText('Teuerster Monat');
-    await expect(app.getByTestId('forecast-headline-value')).toHaveText(eur('Feb 2027 · € 4.610'));
+    await expect(app.getByTestId('forecast-headline-value')).toHaveText(eur('Feb 2027: € 4.610'));
     await expect(app.getByTestId('forecast-headline-sub')).toHaveText(eur('€ 1.658 über Ø'));
     // Verteilung: no second head line, only the sum on top (spread amounts always with cents)
     await expect(app.getByTestId('distribution-headline')).toHaveCount(0);
@@ -70,7 +70,7 @@ test.describe('Analyse mit 1 Monat Daten (Seed)', () => {
       eur('Ab 3 Monaten siehst du hier die Entwicklung.Bisher 1 Monat Daten: € 2.952,17 Ø pro Monat seit Okt 2026.'),
     );
     await expect(app.getByTestId('planactual-empty')).toHaveText(
-      eur('Oktober 2026 ist noch nicht abgeschlossen. Ist € 3.368 · Plan € 3.403.Der Vergleich startet nach dem ersten Monatsabschluss.'),
+      eur('Oktober 2026 ist noch nicht abgeschlossen. Ist € 3.368, Plan € 3.403.Der Vergleich startet nach dem ersten Monatsabschluss.'),
     );
     await expect(app.getByText('Bisher 1 Monat Daten', { exact: true })).toHaveCount(0);
     await expect(app.getByTestId('optimizations-empty')).toHaveText(
@@ -140,7 +140,10 @@ test.describe('Analyse mit 1 Monat Daten (Seed)', () => {
     await app.getByTestId('position-form').getByLabel('Betrag').fill('8');
     await app.getByTestId('change-mode').getByLabel('Gilt ab').selectOption({ label: 'November 2026' });
     await app.getByTestId('position-form').getByRole('button', { name: 'Speichern' }).click();
-    await app.keyboard.press('Escape');
+    // the detail sheet of Handy stays open after saving: close it
+    await expect(app.getByTestId('position-form')).toHaveCount(0);
+    await app.getByRole('dialog', { name: 'Handy' }).getByRole('button', { name: 'Schließen' }).click();
+    await expect(app.getByRole('dialog')).toHaveCount(0);
     await openAnalyse(app);
     // November lies after "today" (October): a planned change
     await expect(app.getByTestId('optimizations-planned-head')).toHaveCount(0); // exactly one change: no „Geplant“ label
@@ -221,7 +224,7 @@ test.describe('Analyse mit 24-Monats-Fixture', () => {
     const t = optimizationTimeline(historyDataset(), OCT);
     const plain = (v: number) => formatDelta(v).replace(/ /g, ' ');
     // the sum line only from two changes on
-    const head = (title: string, n: number, total: number) => (n >= 2 ? eur(`${title} · ${plain(total)} / Jahr`) : title);
+    const head = (title: string, n: number, total: number) => (n >= 2 ? eur(`${title}, ${plain(total)} / Jahr`) : title);
     await expect(page.getByTestId('optimizations-planned-head')).toHaveText(head('Geplant', t.entries.filter((e) => e.planned).length, t.plannedAnnual));
     await expect(page.getByTestId('optimizations-list-head')).toHaveText(head('Umgesetzt', t.entries.filter((e) => !e.planned).length, t.implementedAnnual));
     await expect(page.getByTestId('optimizations-planned').locator('> li')).toHaveCount(t.entries.filter((e) => e.planned).length);

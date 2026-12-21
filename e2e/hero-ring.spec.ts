@@ -125,7 +125,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       test.setTimeout(300_000);
       const tap: Tap = (l) => (use.hasTouch ? l.tap() : l.click());
 
-      test('Ring min(310, Karte); Tippen/Enter/Leertaste A ↔ B; Beträge; gemerkt; Mitte im inneren Ring; Fehlbetrag Koralle mit Schraffur; alles bezahlt', async ({ page }) => {
+      test('Ring min(310, Karte); Mitte im inneren Ring; Beträge in der Faltung, gemerkt; Fehlbetrag Koralle mit Schraffur; alles bezahlt', async ({ page }) => {
         await importLive(page, NOV_TODAY, (b) => {
           b.settings = { ...(b.settings ?? {}), monthStartDay: 25 };
           // November: no ticks, but one paid one-off of € 12.345,67 – the longest amount of the task, and a gap
@@ -153,52 +153,39 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const tb = (await toggle.boundingBox())!;
         expect(Math.min(tb.width, tb.height)).toBeGreaterThanOrEqual(44);
 
-        // view A (default): „x %“, „x VON n / BEZAHLT“, the first dot active
+        // the middle: „x %“, „x von n / bezahlt“ – redesign-1-grundlook, C2: no view B, no dots, no swipe
         await expect(donut).toHaveAttribute('data-view', 'percent');
-        await expect(toggle).toHaveAttribute('aria-label', /^\d+ von \d+ Rechnungen bezahlt\. Tippen zeigt die Beträge\.$/);
+        await expect(toggle).toHaveAttribute('aria-label', /^\d+ von \d+ Rechnungen bezahlt\.$/);
         await expect(donut.getByTestId('hero-donut-percent')).toHaveText(/^\d{1,2}\s?%$/);
-        await expect(donut.locator('[data-testid=hero-donut-dots] > [data-active]')).toHaveCount(1);
+        await expect(donut.getByTestId('hero-donut-dots')).toHaveCount(0);
         await middleInsideRing(donut, 'percent');
         await shot(page, `${tag}-a-prozent`, card.getByTestId('hero-donut'));
-
-        // a tap → view B: „€ 12.345,67 BEZAHLT“ · „€ … NOCH OFFEN“
+        // a tap / Enter / Space on the middle keeps it (nothing chosen)
         await tap(toggle);
-        await expect(donut).toHaveAttribute('data-view', 'amounts');
-        await expect(donut.getByTestId('hero-donut-view-amounts')).toHaveCSS('opacity', '1');
-        const amounts = donut.getByTestId('hero-donut-amounts');
-        await expect(amounts).toHaveAttribute('data-kind', 'open');
-        expect(norm(await donut.getByTestId('hero-donut-paid').textContent())).toBe('€ 12.345,67');
-        await expect(donut.getByTestId('hero-donut-paid-label')).toHaveText(/^bezahlt$/i);
-        await expect(donut.getByTestId('hero-donut-paid-label')).toHaveCSS('text-transform', 'uppercase');
-        const open = norm(await donut.getByTestId('hero-donut-open').textContent());
-        expect(open).toMatch(/^€ \d{1,3}(\.\d{3})*,\d{2}$/);
-        await expect(donut.getByTestId('hero-donut-open-label')).toHaveText(/^noch offen$/i);
-        expect(norm(await toggle.getAttribute('aria-label'))).toBe(`€ 12.345,67 bezahlt, ${open} noch offen. Tippen zeigt den Anteil.`);
-        // the longest amount: inside the inner ring, maybe a step smaller, never wrapped
-        const fit = await middleInsideRing(donut, 'amounts');
-        expect(['24', '20', '18']).toContain(fit.size);
-        const paidBox = (await donut.getByTestId('hero-donut-paid').boundingBox())!;
-        expect(paidBox.height).toBeLessThan(40);
-        await expect(donut.locator('[data-testid=hero-donut-dots] > span').nth(1)).toHaveAttribute('data-active', 'true');
-        await shot(page, `${tag}-b-betraege`, card.getByTestId('hero-donut'));
-
-        // again → A; Enter and Space switch as well
-        await tap(toggle);
-        await expect(donut).toHaveAttribute('data-view', 'percent');
         await toggle.focus();
         await page.keyboard.press('Enter');
-        await expect(donut).toHaveAttribute('data-view', 'amounts');
         await page.keyboard.press(' ');
         await expect(donut).toHaveAttribute('data-view', 'percent');
-        await page.keyboard.press('Enter');
-        await expect(donut).toHaveAttribute('data-view', 'amounts');
+        await expect(donut.getByTestId('hero-donut-view-percent')).toHaveCSS('opacity', '1');
+
+        // what page 2 showed: in a fold under the ring, closed by default – „Bezahlt € 12.345,67“, „Noch offen € …“
+        const fold = card.getByTestId('dein-monat-amounts-toggle');
+        await expect(fold).toHaveAttribute('aria-expanded', 'false');
+        expect((await fold.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await tap(fold);
+        await expect(fold).toHaveAttribute('aria-expanded', 'true');
+        const rows = card.getByTestId('dein-monat-amounts-row');
+        await expect(rows).toHaveCount(2);
+        expect(norm(await rows.first().textContent())).toBe('Bezahlt€ 12.345,67');
+        expect(norm(await rows.last().textContent())).toMatch(/^Noch offen€ \d{1,3}(\.\d{3})*(,\d{2})?$/);
+        await shot(page, `${tag}-b-betraege`, card);
 
         // kept over a restart
         await page.reload();
         await expect(page.getByTestId('dein-monat')).toBeVisible({ timeout: 15_000 });
         await appSettled(page);
-        await expect(donut).toHaveAttribute('data-view', 'amounts');
-        expect(norm(await donut.getByTestId('hero-donut-paid').textContent())).toBe('€ 12.345,67');
+        await expect(fold).toHaveAttribute('aria-expanded', 'true');
+        expect(norm(await rows.first().textContent())).toBe('Bezahlt€ 12.345,67');
 
         // the gap: coral with a hatching, clearly apart from the Spielgeld's amber
         const gap = donut.locator('[data-testid=hero-donut-segment][data-key=fehlbetrag]');
@@ -224,12 +211,12 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-fehlbetrag`, card);
         await tap(card.getByTestId('dein-monat-split-toggle'));
 
-        // every bill paid: „ALLES BEZAHLT“ instead of „NOCH OFFEN“
+        // every bill paid: only „Bezahlt“ in the fold, the status line with a check
         await tickAll(page, tap);
-        await expect(amounts).toHaveAttribute('data-kind', 'all');
-        await expect(donut.getByTestId('hero-donut-all')).toHaveText(/^alles bezahlt$/i);
-        await expect(donut.getByTestId('hero-donut-open-label')).toHaveCount(0);
-        await middleInsideRing(donut, 'amounts');
+        await expect(rows).toHaveCount(1);
+        await expect(rows.first()).toContainText('Bezahlt');
+        await expect(card.getByTestId('dein-monat-status-text')).toHaveText(/^(Alle \d+ bezahlt|Alles bezahlt)/);
+        await middleInsideRing(donut, 'percent');
       });
     });
   }

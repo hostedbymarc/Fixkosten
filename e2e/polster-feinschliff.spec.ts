@@ -212,7 +212,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('verteilen-confirm')).toHaveText('1 buchen');
         await tap(page.getByTestId('verteilen-confirm'));
         await expect(page.getByTestId('verteilen-cushion')).toHaveAttribute('data-booked', '');
-        await expect(page.getByTestId('verteilen-cushion-amount')).toHaveText(/^€\s1\.000,00$/);
+        await expect(page.getByTestId('verteilen-cushion-amount')).toHaveText(/^€\s1\.000$/);
         await cardShows(page, 1500000);
 
         // 2 the confetti under the text, „Rückgängig“ free and ≥ 44 px

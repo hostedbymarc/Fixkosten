@@ -7,12 +7,22 @@ zählt der Lauf als grün. Wird der Test im PR geändert oder ist er auf dem Bra
 **Ab aufraeumen-3 gilt für `npm run test:schnell`:** Der rote Test läuft je 5× auf dem Branch und 5× auf main.
 Ist er auf main genauso rot und berührt der PR seine Datei nicht, zählt er als grün. Eintrag hier in der Tabelle.
 
-**`npm run test:voll`** (die alte, volle Suite) ist ab aufraeumen-3 keine Merge-Bedingung mehr.
-Ihre Vergleichsbilder werden nicht erneuert. Viele alte Specs prüfen Texte, die aufraeumen-3 ändert;
-sie sind dort rot, bis ein eigener Sprint sie nachzieht (siehe `AUFRAEUMEN-3.md`).
+**Ab redesign-1-grundlook:** `npm run test:voll` heißt jetzt: **alle** Specs auf den 3 Projekten
+`iphone-pro-max`, `ipad-pro` und `desktop` (`playwright.voll.config.ts`; `perf.spec` läuft in Chromium mit dem
+Viewport des iPhone Pro Max, weil die Messung das Chrome-Protokoll braucht). Die Specs sind auf die Texte nach
+#82–#84 nachgezogen (`REDESIGN-1-GRUNDLOOK.md`). Die alte Konfiguration mit 19 Projekten bleibt als
+`npm run test:archiv` (`playwright.config.ts`) im Repo, läuft aber nicht mehr.
+
+<details><summary>Bis redesign-1-grundlook (aufraeumen-3)</summary>
+
+`npm run test:voll` (die alte, volle Suite) war ab aufraeumen-3 keine Merge-Bedingung mehr.
+Ihre Vergleichsbilder wurden nicht erneuert. Viele alte Specs prüften Texte, die aufraeumen-3 änderte.
+</details>
 
 | Test | Häufigkeit Branch / main | vermutete Ursache | gefunden |
 |---|---|---|---|
+| `plan-drei-antworten.spec` · desktop (Viewport iPad hochkant, hell) · „Dein Plan“ öffnen | 1× im ersten test:voll, einzeln grün | Tipp auf „Plan ansehen“ unter Last, bevor die Karte steht: Sheet öffnet nicht | redesign-1-grundlook, `openPlan` tippt erneut bis das Sheet da ist |
+| `luxe2.spec` · iPhone Pro Max (WebKit) · Zahl zählt | 1× im ersten test:voll, einzeln 2/2 grün | Unter Last rendert der neue Monat später als das 900-ms-Fenster | redesign-1-grundlook, Fenster 3 s plus MutationObserver; iPad Pro: zählt gar nicht (offener Befund, `fixme`) |
 | `gehalt-zum-planen.spec` · iPhone Pro Max hell · Tabwechsel (`toTab`) | 0/20 / 0/20 einzeln; 1× im Gesamtlauf | Hash-Wechsel unter Last der vollen Suite länger als 5 s, bis `main[data-screen="monat"]` sichtbar ist | tests-stabil-2 |
 | `perf.spec` „Scrollen Monat: Ø Frame-Zeit < 16 ms“ | 2/20 / 4/20 (16,1–16,5 ms) | Messung liegt knapp an der Grenze (60 Hz ≈ 16,7 ms je Bild); Grenze bewusst nicht gelockert | tests-stabil-2 |
 | `import-watchdog.spec` · SIGSTOP · Chromium | 13/13 / 2/2 (immer) | Nach SIGCONT antwortet die Seite nicht in 20 s; `test.fail` überdeckt die Prüfung, der Test zählt deshalb grün | tests-stabil-2 |

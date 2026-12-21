@@ -28,7 +28,7 @@ test.describe('Audit: November 2026 (Golden Fixture)', () => {
     await importNovember(page);
     await expect(page.getByTestId('hero-paid')).toHaveText(eur('€ 450'));
     await expect(page.getByTestId('hero-planned')).toHaveText(eur('€ 5.649'));
-    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen · € 5.199'));
+    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen, € 5.199'));
     await expect(page.getByRole('img', { name: '8 Prozent abgebucht' })).toBeVisible();
     await expect(page.getByTestId('salary-value')).toHaveText(eur('€ 7.819'));
     await expect(page.getByTestId('free-value')).toHaveText(eur('€ 1.370')); // 7.819 − 5.649 − Vermögensaufbau 800
@@ -44,12 +44,12 @@ test.describe('Audit: November 2026 (Golden Fixture)', () => {
     expect(await header('Meine Immos')).toEqual(['0/3 bezahlt', expect.stringMatching(eur('€ 991'))]);
     expect(await header('Abos & Freizeit')).toEqual(['0/4 bezahlt', expect.stringMatching(eur('€ 71'))]);
     expect(await header('Sonstiges')).toEqual(['0/2 bezahlt', expect.stringMatching(eur('€ 3.015'))]);
-    expect(await header('Investing')).toEqual(['Vermögensaufbau · 1/2 bezahlt', expect.stringMatching(eur('€ 800'))]);
+    expect(await header('Investing')).toEqual(['Vermögensaufbau, 1/2 bezahlt', expect.stringMatching(eur('€ 800'))]);
 
-    // rounding rule: spread (Ø) amounts always with cents, month amounts without „,00“
+    // rounding rule (aufraeumen-3, R3): no „,00“ anywhere; real cents stay
     await expect(page.getByTestId('kpi-hint')).toHaveText(eur('davon € 288,17 nicht monatlich'));
     await expect(page.getByTestId('free-average')).toHaveText(/^im Ø-Monat €[\s\u00a0]4\.066,83$/);
-    await expect(group(page, 'Wohnen & Leben').getByTestId('group-spread')).toHaveText(/^Ø €[\s\u00a0]1\.602,00$/);
+    await expect(group(page, 'Wohnen & Leben').getByTestId('group-spread')).toHaveText(/^Ø €[\s\u00a0]1\.602$/);
     await expect(group(page, 'Meine Immos').getByTestId('group-sum')).toHaveText(/^€[\s\u00a0]991$/);
 
     await expectClean(page, 'main');
@@ -58,54 +58,19 @@ test.describe('Audit: November 2026 (Golden Fixture)', () => {
     await page.screenshot({ path: `${DIR}/${info.project.name}-november-nachher.png`, fullPage: true });
   });
 
-  test('Lebensmittel: Ist 450 in der Zeile, Notiz bleibt, Chip „−€ 30“ brand-grün mit Vorzeichen (U+2212)', async ({ page }) => {
+  // aufraeumen-3 (Board 19): the delta chip and „Kommt bald“ are gone – their tests were removed (REDESIGN-1-GRUNDLOOK.md)
+  test('Lebensmittel: Ist 450 in der Zeile, Notiz bleibt', async ({ page }) => {
     await importNovember(page);
     const row = page.locator('[data-position="pos-lebensmittel"]');
     await expect(row).toContainText('€30 vom Vormonat abgehoben');
     await expect(row).toContainText(eur('€ 450'));
-    const chip = row.getByTestId('delta-chip');
-    await expect(chip).toHaveText('\u2212€\u00a030');
-    await expect(chip).toHaveAttribute('aria-label', /Weniger als geplant: \u2212€/);
-    await expect(chip).toHaveAttribute('data-tone', 'paid');
-    expect(await chipColors(chip)).toEqual(await probeColors(page, 'bg-paid-soft text-paid-ink'));
-  });
-
-  test('Chip „+€ …“ rot, wenn mehr abgebucht wurde als geplant', async ({ page }) => {
-    await importNovember(page);
-    // tick Miete with more than planned (UI flow, nothing stored by hand)
-    const miete = page.locator('[data-position="pos-miete"]');
-    await miete.getByRole('button', { name: 'Miete als bezahlt markieren' }).click();
-    await miete.getByRole('button', { name: 'Miete – Details' }).click();
-    await page.getByLabel('Tatsächlich abgebucht').fill('1.020');
-    await page.getByRole('button', { name: 'Speichern' }).click();
-    const chip = miete.getByTestId('delta-chip');
-    await expect(chip).toHaveText('+€\u00a012');
-    await expect(chip).toHaveAttribute('aria-label', /Mehr als geplant: \+€/);
-    await expect(chip).toHaveAttribute('data-tone', 'over');
-    expect(await chipColors(chip)).toEqual(await probeColors(page, 'bg-over-soft text-over'));
-  });
-
-  test('Kommt bald: Quartal mit Fälligkeitsmonaten, umbrechend aber nie abgeschnitten', async ({ page }) => {
-    await importNovember(page);
-    const upcoming = page.getByRole('region', { name: 'Kommt bald' }).or(page.locator('section[aria-labelledby="upcoming-title"]'));
-    for (const name of ['Entgelt Kontoführung', 'Depotentgelt']) {
-      const li = upcoming.locator('li', { hasText: name });
-      await expect(li).toContainText('Quartal · Jän, Apr, Jul, Okt');
-      await expect(li).toContainText('Jänner');
-    }
-    await expect(upcoming.locator('li', { hasText: 'Baurechtszins' })).toContainText('Halbjährlich · Jun, Dez');
-    await expectClean(page, 'section[aria-labelledby="upcoming-title"]');
-    const clipped = await upcoming.locator('li span').evaluateAll((els) =>
-      els.filter((e) => !e.classList.contains('truncate') && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
-    );
-    expect(clipped).toEqual([]);
   });
 
   for (const dark of [false, true]) {
-    test(`Screenshot Monat-Screen November ${dark ? 'dunkel' : 'hell'} (Chip, Kategorie-Punkte, Kommt bald)`, async ({ page }, info) => {
+    test(`Screenshot Monat-Screen November ${dark ? 'dunkel' : 'hell'} (Kategorie-Punkte)`, async ({ page }, info) => {
       if (dark) await page.emulateMedia({ colorScheme: 'dark' });
       await importNovember(page);
-      await expect(page.locator('[data-position="pos-lebensmittel"]').getByTestId('delta-chip')).toBeVisible();
+      await expect(page.locator('[data-position="pos-lebensmittel"]')).toBeVisible();
       // the dots (Luxe 2: <Pea>) of Investing (Mokka) and Sonstiges (Pflaume) are different colours
       const dots = await page.getByTestId('category-group').evaluateAll((els) =>
         Object.fromEntries(els.map((e) => [e.getAttribute('aria-label'), getComputedStyle(e.querySelector('[data-testid="group-toggle"] span.pea')!).backgroundColor])),
@@ -129,7 +94,7 @@ test.describe('Audit: November 2026 (Golden Fixture)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oktober 2026');
     await expect(page.getByTestId('hero-planned')).toHaveText(eur('€ 3.403'));
     await page.getByRole('button', { name: 'Nächster Monat' }).click();
-    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen · € 5.199'));
+    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen, € 5.199'));
   });
 });
 
@@ -165,7 +130,7 @@ test.describe('Frei verfügbar positiv und negativ', () => {
     await expect(page.getByTestId('free-average')).toHaveText(eur('im Ø-Monat € 4.066,83'));
     const icon = page.getByRole('button', { name: 'Erklärung: im Ø-Monat' });
     await (isTouchProject() ? icon.tap() : icon.hover());
-    await expect(page.getByTestId('free-average-formula')).toHaveText(eur('Netto € 7.819 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800,00 = € 4.066,83'));
+    await expect(page.getByTestId('free-average-formula')).toHaveText(eur('Gehalt € 7.819 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 4.066,83'));
     await expect(page.getByRole('tooltip')).toContainText(
       'So viel bleibt dir im Schnitt pro Monat. Jahreszahlungen sind anteilig drin, dein Vermögensaufbau ist abgezogen.',
     );
@@ -190,7 +155,7 @@ test.describe('Frei verfügbar positiv und negativ', () => {
     await expectWhole(avg);
     // the ring does not care about „Frei verfügbar“
     await expect(page.getByRole('img', { name: '8 Prozent abgebucht' })).toBeVisible();
-    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen · € 5.199'));
+    await expect(page.getByTestId('hero-open')).toHaveText(eur('14 offen, € 5.199'));
     // one minus sign everywhere on the screen
     const text = await page.locator('main').innerText();
     expect(text).not.toMatch(/[-\u2010-\u2014][\s\u00a0]?€/);
@@ -203,7 +168,7 @@ test.describe('Frei verfügbar positiv und negativ', () => {
     const sheet = page.getByRole('dialog', { name: 'Monatsabschluss November 2026' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByTestId('close-average')).toHaveText(
-      eur('Rechnerisch frei diesen Monat \u2212€ 3.449 · im Ø-Monat \u2212€ 752,17, jeweils nach den Fixkosten und dem Vermögensaufbau'),
+      eur('Rechnerisch frei diesen Monat \u2212€ 3.449 , im Ø-Monat \u2212€ 752,17, jeweils nach den Fixkosten und dem Vermögensaufbau'),
     );
     for (const id of ['close-calculated', 'close-average-value']) {
       expect(await sheet.getByTestId(id).evaluate((el) => getComputedStyle(el).color)).toBe(red);
@@ -211,18 +176,3 @@ test.describe('Frei verfügbar positiv und negativ', () => {
     }
   });
 });
-
-async function chipColors(chip: ReturnType<Page['getByTestId']>) {
-  return chip.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, fg: getComputedStyle(el).color }));
-}
-
-async function probeColors(page: Page, className: string) {
-  return page.evaluate((cls) => {
-    const probe = document.createElement('span');
-    probe.className = cls;
-    document.body.append(probe);
-    const s = { bg: getComputedStyle(probe).backgroundColor, fg: getComputedStyle(probe).color };
-    probe.remove();
-    return s;
-  }, className);
-}

@@ -43,8 +43,11 @@ async function shot(page: Page, name: string, target: Locator) {
 }
 
 async function openPlan(page: Page, tap: Tap) {
-  await tap(page.getByTestId('next-salary'));
-  await expect(page.getByTestId('plan-sheet')).toBeVisible();
+  // under load a tap can land while the card still settles: tap again until the sheet is there
+  await expect(async () => {
+    if (!(await page.getByTestId('plan-sheet').count())) await tap(page.getByTestId('next-salary'));
+    await expect(page.getByTestId('plan-sheet')).toBeVisible({ timeout: 2000 });
+  }).toPass({ intervals: [300, 800], timeout: 15000 });
   await animationsDone(page, 'bottom-sheet');
 }
 
@@ -60,9 +63,9 @@ async function values(page: Page) {
   const set = page.getByTestId('plan-set-amount');
   return {
     set: (await set.count()) ? await data(set) : 0,
-    have: await data(page.getByTestId('plan-have-amount')),
-    needed: await data(page.getByTestId('plan-have-needed')),
-    left: await data(page.getByTestId('plan-left-amount')),
+    have: await data(page.locator('[data-testid=plan-legend-row][data-key=have]')),
+    needed: Number(await page.getByTestId('plan-legend').getAttribute('data-needed')),
+    left: await data(page.getByTestId('plan-left-row').first()),
   };
 }
 
@@ -91,7 +94,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('plan-sub')).toHaveText(/^Für unregelmäßige Zahlungen\. Ab \S+-Gehalt\.$/);
         // exactly three cards, in this order, then „Ansparen“
         const order = await sheet.evaluate((el) => [...el.children].map((c) => c.getAttribute('data-testid')));
-        expect(order).toEqual(['plan-card-set', 'plan-card-have', 'plan-card-left', 'plan-mode']);
+        // aufraeumen-3, Board 20: ① zur Seite legen, „Fällig“, ③ Überschuss der nächsten Monate, then „Ansparen“
+        expect(order).toEqual(['plan-card-set', 'plan-card-due', 'plan-card-left', 'plan-mode']);
         await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(3);
         const before = await values(page);
         expect(before.left).toBe(surplus);
@@ -119,34 +123,23 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         expect(inSheet).toBe(inLeft);
         await shot(page, `${tag}-zu`, page.getByTestId('bottom-sheet'));
 
-        // the folds: by tap …
-        const what = page.getByTestId('plan-set-what-toggle');
-        if (await what.count()) {
-          await tap(what);
-          await expect(what).toHaveAttribute('aria-expanded', 'true');
-          await expect(page.getByTestId('plan-set-sum')).toBeVisible();
-          // plan-horizont: the lines (and the rounding) add up to ①
-          const lines = await page.getByTestId('plan-set-row').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cents') ?? 0)));
-          const round = page.getByTestId('plan-set-round');
-          const rounding = (await round.count()) ? cents((await round.locator('span').last().textContent())!) : 0;
-          expect(lines.reduce((a, c) => a + c, 0) + rounding).toBe(before.set);
-          await expect(what).toHaveText(new RegExp(`^Wofür\\? ${lines.length === 1 ? '1 Zahlung' : `${lines.length} Zahlungen`}$`));
-        }
+        // aufraeumen-3, Board 20: no „Wofür?“ fold any more, „Fällig“ lists the payments
+        await expect(page.getByTestId('plan-set-what-toggle')).toHaveCount(0);
         // plan-horizont: the bar in three parts, their percent add up to 100; aufraeumen-1, B: one line, no legend
         const bar = page.getByTestId('plan-have-bar');
         const pct = await bar.evaluate((e) => ['data-have', 'data-new', 'data-open'].map((k) => Number(e.getAttribute(k))));
         expect(pct.reduce((a, c) => a + c, 0)).toBe(100);
-        await expect(page.getByTestId('plan-have-legend')).toHaveCount(0);
-        await expect(page.getByTestId('plan-have-split')).toHaveAttribute('data-pct', [pct[0], ...pct.slice(1).filter((p) => p > 0)].join(' '));
-        expect(norm(await page.getByTestId('plan-have-split').textContent())).toMatch(new RegExp(`^${pct[0]} % da( · \\d+ % \\S+){0,2}$`));
-        const next = page.getByTestId('plan-have-next-toggle');
-        await tap(next);
-        await expect(next).toHaveAttribute('aria-expanded', 'true');
+        // aufraeumen-3, Board 20: the legend under the bar, Σ = nötig
+        const legend = await page.getByTestId('plan-legend-row').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cents'))));
+        expect(legend.reduce((a, c) => a + c, 0)).toBe(before.needed);
+        // „Fällig“ is always open; „Alle anzeigen ›“ when there are more than five
+        const all = page.getByTestId('plan-next-all');
+        if ((await all.count()) && !(await page.locator(`[data-testid=plan-next-row][data-name="${PAYMENT}"]`).count())) await tap(all);
         const row = page.locator(`[data-testid=plan-next-row][data-name="${PAYMENT}"]`);
         await expect(row).toHaveCount(1);
         const planned = await data(row);
         expect(planned).toBe(50400);
-        // … and by keyboard (Enter opens, Space closes)
+        // the fold „Ansparen“ by keyboard (Enter opens, Space closes)
         const how = page.getByTestId('plan-how-toggle');
         await how.focus();
         await page.keyboard.press('Enter');
@@ -159,13 +152,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await tap(page.getByTestId('plan-mode-even'));
         await expect(page.getByTestId('plan-mode-even')).toHaveAttribute('aria-checked', 'true');
         const evenSet = await data(page.getByTestId('plan-set-amount'));
-        const whatEven = page.getByTestId('plan-set-what-toggle');
-        if ((await whatEven.getAttribute('aria-expanded')) !== 'true') await tap(whatEven);
-        const shares = await page.getByTestId('plan-set-row').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cents'))));
-        expect(shares.length).toBeGreaterThan(1);
-        expect(shares.every((c) => c > 0)).toBe(true);
-        expect(shares.reduce((a, c) => a + c, 0)).toBe(evenSet);
-        await expect(page.getByTestId('plan-set-sum')).toContainText('Gleichmäßig pro Monat');
+        expect(evenSet).toBeGreaterThan(0);
         await page.getByTestId('plan-card-set').evaluate((e) => e.scrollIntoView({ block: 'start' }));
         await settled(page);
         await page.getByTestId('bottom-sheet').screenshot({ path: `${DIR}/${tag}-gleichmaessig.jpg`, type: 'jpeg', quality: 78 });
@@ -193,13 +180,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // „Dein Plan“ at once: ✓ with the actual amount, „+ € 20,00 teurer“, ② changes
         await openPlan(page, tap);
-        await tap(page.getByTestId('plan-have-next-toggle'));
+        // the paid ones folded behind „Bezahlt im {Monat} (n)“
+        await tap(page.getByTestId('plan-due-paid-toggle'));
         const paid = page.locator(`[data-testid=plan-paid-row][data-name="${PAYMENT}"]`);
         await expect(paid).toHaveCount(1);
         expect(await data(paid)).toBe(52400);
         // plan-mehrkosten-hinweis: the € 20 raise ① of the running period (paid from the Oktober-Gehalt), not the pot
         await expect(paid.getByTestId('plan-paid-extra')).toHaveAttribute('data-where', 'salary');
-        expect(norm(await paid.getByTestId('plan-paid-extra').textContent())).toBe('+ € 20,00 teurer · aus dem Oktober-Gehalt');
+        expect(norm(await paid.getByTestId('plan-paid-extra').textContent())).toBe('+ € 20 teurer, aus dem Oktober-Gehalt');
         await expect(page.locator(`[data-testid=plan-next-row][data-name="${PAYMENT}"]`)).toHaveCount(0);
         // aufraeumen-1, C: no „Seit …“ line
         await expect(page.getByTestId('plan-have-since')).toHaveCount(0);
@@ -211,8 +199,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const surplusAfter = await centsOf(card.getByTestId('dein-monat-free-value'));
         await openPlan(page, tap);
         expect((await values(page)).left).toBe(surplusAfter);
-        await tap(page.getByTestId('plan-have-next-toggle'));
-        await shot(page, `${tag}-abgehakt`, page.getByTestId('plan-card-have'));
+        await tap(page.getByTestId('plan-due-paid-toggle'));
+        await shot(page, `${tag}-abgehakt`, page.getByTestId('plan-card-due'));
         await closeSheet(page, 'plan-sheet');
 
         // the tick taken back: exactly the values from before

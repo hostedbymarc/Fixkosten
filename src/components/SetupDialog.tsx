@@ -69,7 +69,7 @@ export function SetupDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="setup-title"
-        className="glass w-full max-w-md p-6"
+        className="glass-strong w-full max-w-md p-6"
         data-testid="setup-dialog"
         data-step={step}
       >
@@ -111,7 +111,7 @@ export function SetupDialog() {
                 type="button"
                 disabled={busy}
                 onClick={() => fileInput.current?.click()}
-                className="focus-ring h-12 rounded-2xl bg-accent text-[16px] font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+                className="focus-ring press btn-primary h-12"
               >
                 {busy ? 'Importiere …' : 'Daten importieren'}
               </button>
@@ -181,7 +181,7 @@ function CountryStep({ country, onChange, onBack, onNext }: { country: Country; 
         <button
           type="button"
           onClick={onNext}
-          className="focus-ring h-12 rounded-2xl bg-accent text-[16px] font-semibold text-white hover:bg-accent-hover"
+          className="focus-ring press btn-primary h-12"
           data-testid="setup-next"
         >
           Weiter
@@ -247,7 +247,7 @@ function TemplatesStep({ country, onBack }: { country: Country; onBack: () => vo
                 <span
                   aria-hidden="true"
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[14px] font-bold ${
-                    draft ? 'border-accent bg-accent text-white' : 'border-edge text-transparent'
+                    draft ? 'border-accent bg-accent text-btn-on' : 'border-edge text-transparent'
                   }`}
                 >
                   ✓
@@ -285,7 +285,7 @@ function TemplatesStep({ country, onBack }: { country: Country; onBack: () => vo
           type="button"
           disabled={invalid || busy}
           onClick={() => void finish()}
-          className="focus-ring h-12 rounded-2xl bg-accent text-[16px] font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
+          className="focus-ring press btn-primary h-12"
           data-testid="setup-finish"
         >
           {selected.length === 0 ? 'Ohne Vorlagen starten' : `Fertig (${selected.length})`}

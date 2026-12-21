@@ -96,14 +96,14 @@ test.describe('Golden aktiver Monat (Live-Export 29.10.2026, heute 26.10.2026, M
     await expect(title(page)).toHaveText('November 2026');
     await expect(page.getByTestId('open-previous')).toHaveCount(0);
     await expect(page.getByTestId('to-active-month')).toHaveCount(0);
-    await expect(page.getByTestId('hero-open')).toHaveText(eur('5 offen · € 3.084,45'));
+    await expect(page.getByTestId('hero-open')).toHaveText(eur('5 offen, € 3.084,45'));
 
     await goTo(page, 'analyse');
     await expect(page.getByTestId('savings-headline-label')).toHaveText('November 2026');
-    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('10,2 % · € 800'));
+    await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('10,2 %, € 800'));
     await expect(page.getByTestId('savings-other')).toHaveText(eur('+ € 860 aus anderen Quellen'));
     await expect(page.getByTestId('forecast-period')).toHaveText('Nov 2026 – Okt 2027');
-    await expect(page.getByTestId('forecast-footer')).toHaveText(eur('12 Monate € 43.182,25 · davon einmalig € 3.158,45'));
+    await expect(page.getByTestId('forecast-footer')).toHaveText(eur('12 Monate € 43.182,25, davon einmalig € 3.158,45'));
     const card = page.getByTestId('forecast');
     await tap(card.getByRole('button', { name: 'Details anzeigen' }));
     const wide = (page.viewportSize()?.width ?? 0) >= 1024;
@@ -287,47 +287,7 @@ test.describe('Monat-Screen einfacher', () => {
     await expect(page.getByTestId('hero-done-title')).toHaveText('Oktober erledigt');
   });
 
-  test('Kommt bald: iPhone 3 Einträge + „Alle anzeigen (5)“, iPad/Desktop alle; zwei Zeilen, Rhythmus einheitlich', async ({ page }) => {
-    await importLive29(page, { start: { monthStartDay: 25 } });
-    const list = page.getByTestId('upcoming-list');
-    const rows = list.getByTestId('upcoming-row');
-    await expect(rows).toHaveCount(5);
-    const phone = (page.viewportSize()?.width ?? 0) < 768;
-    const visible = async () => rows.evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).length);
-    if (phone) {
-      expect(await visible()).toBe(3);
-      await expect(page.getByTestId('upcoming-more')).toHaveText('Alle anzeigen (5)');
-      await tap(page.getByTestId('upcoming-more'));
-      expect(await visible()).toBe(5);
-      await expect(page.getByTestId('upcoming-more')).toHaveCount(0);
-    } else {
-      expect(await visible()).toBe(5);
-      await expect(page.getByTestId('upcoming-more')).toBeHidden();
-    }
-    // line 1 title + amount, line 2 chip + rhythm side by side; if one rhythm would wrap, all move to line 3
-    const layout = await list.evaluate((ul) =>
-      Array.from(ul.querySelectorAll<HTMLElement>('[data-testid="upcoming-row"]'))
-        .filter((r) => r.offsetParent !== null)
-        .map((r) => {
-          const chip = r.querySelector('[data-testid="upcoming-month"]')!.getBoundingClientRect();
-          const rhythm = r.querySelector('[data-testid="upcoming-rhythm"]')?.getBoundingClientRect();
-          const lh = parseFloat(getComputedStyle(r.querySelector('[data-testid="upcoming-rhythm"]') ?? r).lineHeight) || 20;
-          return {
-            same: rhythm ? Math.abs(rhythm.top + rhythm.height / 2 - (chip.top + chip.height / 2)) < 4 : null,
-            rhythmLines: rhythm ? Math.round(rhythm.height / lh) : 0,
-            below: rhythm ? rhythm.top >= chip.bottom - 1 : null,
-          };
-        }),
-    );
-    const stacked = (await list.getAttribute('data-stacked')) === 'true';
-    for (const r of layout) {
-      expect(r.rhythmLines).toBeLessThanOrEqual(1);
-      if (r.same === null) continue;
-      expect(r.same).toBe(!stacked);
-      expect(r.below).toBe(stacked);
-    }
-    await expectClean(page, 'main');
-  });
+  // „Kommt bald“ test removed: the section is gone since aufraeumen-3 (REDESIGN-1-GRUNDLOOK.md)
 });
 
 test.describe('Analyse: Achse, aktiver Balken, Tooltip, Details', () => {

@@ -10,12 +10,13 @@ describe('Start-Bildschirm aus den Tokens (kein Weiß, keine eigenen Farben)', (
   const { light, dark } = bootThemes(tokens);
 
   it('Grundfarbe = --nebel-base hell und dunkel; Logo = --c-mark (brand-500 / brand-300)', () => {
-    expect(light.base).toBe('#f4f5f1');
-    expect(dark.base).toBe('#121612');
+    expect(light.base).toBe('#f3f4f1');
+    expect(dark.base).toBe('#0e1411');
     expect(light.mark).toEqual([90, 122, 46]); // brand-500
     expect(dark.mark).toEqual([167, 192, 124]); // brand-300
-    expect(light.meshAlpha).toBe(1);
-    expect(dark.meshAlpha).toBeLessThan(1);
+    // Grundlook (Board 28/29): each of the five fields has its own alpha from the tokens
+    expect(light.meshA).toEqual({ sky: 0.38, peach: 0.36, lilac: 0.32, mint: 0.4, lime: 0.34 });
+    expect(dark.meshA).toEqual({ sky: 0.28, peach: 0.22, lilac: 0.24, mint: 0.3, lime: 0.18 });
   });
 
   it('jede Farbe im Inline-CSS stammt aus den Tokens', () => {
@@ -39,8 +40,8 @@ describe('Start-Bildschirm aus den Tokens (kein Weiß, keine eigenen Farben)', (
   it('index.html: alle Platzhalter gefüllt, theme-color je Theme', () => {
     const out = renderBootHtml(html, tokens);
     expect(out).not.toMatch(/%BOOT_|<!-- boot:/);
-    expect(out).toContain('<meta name="theme-color" content="#f4f5f1" media="(prefers-color-scheme: light)" />');
-    expect(out).toContain('<meta name="theme-color" content="#121612" media="(prefers-color-scheme: dark)" />');
+    expect(out).toContain('<meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)" />');
+    expect(out).toContain('<meta name="theme-color" content="#0e1411" media="(prefers-color-scheme: dark)" />');
     expect(out).toContain('<style id="boot-css">');
     // the start screen needs no script: the one logo is markup, three peas
     expect(html.match(/class="splash-mark"/g)).toHaveLength(1);

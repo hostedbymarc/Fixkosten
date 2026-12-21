@@ -3,8 +3,8 @@
 // screen in index.html draws the same fields as CSS before any script runs).
 import type { Route } from './routes';
 
-export type Hue = 'brand' | 'butter' | 'peach' | 'sky' | 'lilac';
-/** One colour field: centre (share of the viewport), radius in vmax, alpha (light theme). */
+export type Hue = 'sky' | 'peach' | 'lilac' | 'mint' | 'lime';
+/** One colour field: centre (share of the viewport), radius in vmax, alpha factor (× --mesh-a-{hue}). */
 export interface Field {
   hue: Hue;
   x: number;
@@ -18,52 +18,26 @@ export interface Composition {
   drift: [number, number];
 }
 
-/** The screens' compositions (bottom field first). Dark multiplies alpha by --mesh-alpha (.55 → .20–.30). */
+/**
+ * redesign-1-grundlook (Variante C, Boards 28/29): ONE soft multi-colour shimmer behind every screen – blue top left,
+ * peach top right, lilac right, mint bottom left, lime bottom. Places and sizes from Board 28 (390 × 844: the
+ * ellipses' 70 % stop, a little wider for the bell falloff); colour and alpha per field are tokens (--mesh-{hue},
+ * --mesh-a-{hue}), light and dark differ. No strong green any more.
+ */
+const SHIMMER: Field[] = [
+  { hue: 'lime', x: 0.7, y: 1.0, r: 27, a: 1 },
+  { hue: 'mint', x: 0.0, y: 0.88, r: 41, a: 1 },
+  { hue: 'lilac', x: 0.92, y: 0.62, r: 33, a: 1 },
+  { hue: 'peach', x: 1.0, y: 0.18, r: 37, a: 1 },
+  { hue: 'sky', x: 0.08, y: 0.04, r: 33, a: 1 },
+];
+
+/** The screens' compositions (bottom field first): the same shimmer everywhere, only the gentle drift differs. */
 export const COMPOSITIONS: Record<Route, Composition> = {
-  // warm: butter and peach on top
-  monat: {
-    fields: [
-      { hue: 'sky', x: 0.1, y: 1.05, r: 62, a: 0.35 },
-      { hue: 'lilac', x: 1.0, y: 0.82, r: 62, a: 0.38 },
-      { hue: 'brand', x: -0.05, y: 0.55, r: 70, a: 0.36 },
-      { hue: 'peach', x: 0.95, y: 0.12, r: 78, a: 0.5 },
-      { hue: 'butter', x: 0.15, y: -0.02, r: 85, a: 0.55 },
-    ],
-    drift: [4, 2.5],
-  },
-  // balanced
-  positionen: {
-    fields: [
-      { hue: 'lilac', x: 0.55, y: 1.05, r: 80, a: 0.38 },
-      { hue: 'peach', x: 0.95, y: 0.7, r: 64, a: 0.4 },
-      { hue: 'sky', x: 0.02, y: 0.62, r: 72, a: 0.42 },
-      { hue: 'butter', x: 0.92, y: 0.05, r: 68, a: 0.42 },
-      { hue: 'brand', x: 0.12, y: 0.0, r: 82, a: 0.45 },
-    ],
-    drift: [-3.5, 3],
-  },
-  // cool: sky and lilac
-  analyse: {
-    fields: [
-      { hue: 'butter', x: 0.98, y: 1.0, r: 60, a: 0.35 },
-      { hue: 'peach', x: 0.02, y: 0.95, r: 60, a: 0.35 },
-      { hue: 'brand', x: 0.6, y: 0.7, r: 80, a: 0.36 },
-      { hue: 'lilac', x: 0.92, y: 0.08, r: 76, a: 0.5 },
-      { hue: 'sky', x: 0.1, y: 0.0, r: 86, a: 0.55 },
-    ],
-    drift: [5, -2.5],
-  },
-  // calm: little colour
-  einstellungen: {
-    fields: [
-      { hue: 'lilac', x: 0.95, y: 0.95, r: 60, a: 0.35 },
-      { hue: 'sky', x: 0.02, y: 0.9, r: 60, a: 0.35 },
-      { hue: 'peach', x: 0.95, y: 0.1, r: 60, a: 0.35 },
-      { hue: 'butter', x: 0.5, y: 0.5, r: 70, a: 0.35 },
-      { hue: 'brand', x: 0.1, y: 0.0, r: 70, a: 0.4 },
-    ],
-    drift: [-3, -2],
-  },
+  monat: { fields: SHIMMER, drift: [4, 2.5] },
+  positionen: { fields: SHIMMER, drift: [-3.5, 3] },
+  analyse: { fields: SHIMMER, drift: [5, -2.5] },
+  einstellungen: { fields: SHIMMER, drift: [-3, -2] },
 };
 
 /** Bell-shaped falloff, the same curve as the Nebel: share of the alpha at distance t (1 = rim). */

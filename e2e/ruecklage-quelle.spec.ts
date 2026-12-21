@@ -32,6 +32,8 @@ const cents = (text: string) => {
 };
 const centsOf = async (l: Locator) => cents((await l.textContent())!);
 const data = async (l: Locator) => Number(await l.getAttribute('data-cents'));
+/** the pot covers everything up to the horizon: „Bis {Monat} alles da“ shows no amount (Board 20) */
+const ALL = -1;
 type Tap = (l: Locator) => Promise<void>;
 
 async function shot(page: Page, name: string, target: Locator) {
@@ -76,7 +78,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           await tap(page.getByTestId('next-salary'));
           await sheetOpen(page, 'plan-sheet');
           const set = page.getByTestId('plan-set-amount');
-          const v = { set: (await set.count()) ? await data(set) : 0, have: await data(page.getByTestId('plan-have-amount')), needed: await data(page.getByTestId('plan-have-needed')) };
+          // aufraeumen-3 (Board 20): when the pot covers everything only „alles da“, no legend, no amount – ALL then
+          await expect(page.locator('[data-testid=plan-legend], [data-testid=plan-have-state][data-state=all]').first()).toBeVisible();
+          const all = (await page.locator('[data-testid=plan-have-state][data-state=all]').count()) > 0;
+          const v = {
+            set: (await set.count()) ? await data(set) : 0,
+            have: all ? ALL : await data(page.locator('[data-testid=plan-legend-row][data-key=have]')),
+            needed: all ? ALL : Number(await page.getByTestId('plan-legend').getAttribute('data-needed')),
+          };
           await closeSheet(page, 'plan-sheet');
           return v;
         };
@@ -88,7 +97,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // ── Punkt 6: „Nächster großer Monat“ Februar € 1.946,00 – with the planned salaries, not red
         const big = page.getByTestId('big-month');
         await expect(big).toHaveAttribute('data-period', '2027-02');
-        await expect(big.getByTestId('big-month-head')).toContainText(/Februar\s*€\s1\.946,00/);
+        await expect(big.getByTestId('big-month-head')).toContainText(/Februar\s*€\s1\.946/);
         await expect(big).not.toHaveAttribute('data-level', 'short');
         await expect(big).toHaveAttribute('data-cover', 'comes');
         await expect(big.getByTestId('big-month-status')).toHaveText('Kommt mit dem Jänner-Gehalt');
@@ -144,7 +153,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await shot(page, `${tag}-bearbeiten`, page.getByTestId('bottom-sheet'));
         await tap(page.getByTestId('amount-save'));
         await expect(page.getByTestId('amount-sheet')).toHaveCount(0);
-        await expect(baurecht.getByTestId('paid-from-off')).toHaveText('Direkt geplant · abweichend');
+        await expect(baurecht.locator('[data-testid=position-note][data-paid-from-off]')).toContainText('direkt geplant, abweichend');
         const direct = { ...(await legend()), ...(await planValues()) };
         expect(direct.direct - start.direct).toBe(26200);
         expect(direct.left).toBe(start.left - 26200);
@@ -152,16 +161,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         expect(direct.have).toBe(start.have);
         // ticked: „✓ direkt bezahlt · abweichend“ – still one tap
         await tap(baurecht.getByTestId('toggle-paid'));
-        await expect(baurecht.getByTestId('paid-from-off')).toHaveText('✓ direkt bezahlt · abweichend');
+        await expect(baurecht.locator('[data-testid=position-note][data-paid-from-off]')).toContainText('✓ direkt bezahlt, abweichend');
         await tap(baurecht.getByTestId('toggle-paid'));
-        await expect(baurecht.getByTestId('paid-from-off')).toHaveText('Direkt geplant · abweichend');
+        await expect(baurecht.locator('[data-testid=position-note][data-paid-from-off]')).toContainText('direkt geplant, abweichend');
         // back to the standard: no line, the start values
         await tap(baurecht.getByTestId('position-amount-edit'));
         await sheetOpen(page, 'amount-sheet');
         await tap(page.getByTestId('paid-from-reserve'));
         await tap(page.getByTestId('amount-save'));
         await expect(page.getByTestId('amount-sheet')).toHaveCount(0);
-        await expect(baurecht.getByTestId('paid-from-off')).toHaveCount(0);
+        await expect(baurecht.locator('[data-testid=position-note][data-paid-from-off]')).toHaveCount(0);
         expect({ ...(await legend()), ...(await planValues()) }).toEqual(start);
 
         // ── Punkt 2: „Überschuss verteilen“ → „Rücklage +€ 1.255,19“ → Plan ① 0,00 → Rückgängig
@@ -180,7 +189,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const pulled = { ...(await legend()), ...(await planValues()) };
         expect(pulled.set).toBe(0);
         expect(pulled.left).toBe(225351);
-        expect(pulled.have).toBe(225700);
+        expect(pulled.have).toBe(ALL); // € 2.257: covers everything
         await tap(card.getByTestId('dein-monat-chip'));
         await sheetOpen(page, 'verteilen-sheet');
         await tap(page.getByTestId('verteilen-reserve-undo'));
@@ -193,18 +202,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jänner 2027');
         const jan = page.getByTestId('dein-monat').getByTestId('hero-donut');
         await expect(jan.getByTestId('hero-donut-progress')).toHaveCount(0);
-        const shownB = async () => (await jan.getByTestId('hero-donut-view-amounts').evaluate((el) => getComputedStyle(el).opacity)) === '1';
-        await settled(page);
-        if (!(await shownB())) await tap(jan.getByTestId('hero-donut-toggle'));
-        await expect.poll(shownB).toBe(true);
-        await expect(jan.getByTestId('hero-donut-paid-label')).toHaveText(/geplant/i);
-        await expect(jan.getByTestId('hero-donut-wealth-label')).toHaveText(/vermögensaufbau/i);
-        await expect(jan.getByTestId('hero-donut-wealth')).toHaveText(/^davon €\s[\d.]+,\d{2}$/);
+        // redesign-1-grundlook, C2: no view B any more – „Geplant / davon Vermögensaufbau“ in the fold under the ring
+        const fold = page.getByTestId('dein-monat-amounts-toggle');
+        if ((await fold.getAttribute('aria-expanded')) !== 'true') await tap(fold);
+        const rows = page.getByTestId('dein-monat-amounts-row');
+        await expect(rows).toHaveCount(2);
+        await expect(rows.first()).toContainText('Geplant');
+        await expect(rows.last()).toHaveText(/^davon Vermögensaufbau\s*€\s[\d.]+(,\d{2})?$/);
         // the milestone toast (pull undone) gone first: it would cover the legend
         await expect(page.locator('[role="status"][aria-live="polite"] > div')).toHaveCount(0, { timeout: 15000 });
         await shot(page, `${tag}-hero-jaenner`, page.getByTestId('dein-monat'));
-        await tap(jan.getByTestId('hero-donut-toggle'));
-        await expect(jan.getByTestId('hero-donut-view-percent')).toHaveCSS('opacity', '1');
         await expect(jan.getByTestId('hero-donut-percent')).toHaveText(/^0\s*%$/);
         await expect(jan.getByTestId('hero-donut-sub')).toHaveText(/^0 von \d+/i);
       });

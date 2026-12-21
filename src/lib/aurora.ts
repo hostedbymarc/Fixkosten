@@ -49,12 +49,19 @@ export interface Viewport {
 }
 
 /** The colour of the composition at a viewport point (CSS px): used by the contrast measurement. */
-export function meshColour(c: Composition, at: { x: number; y: number }, vp: Viewport, colours: Record<Hue | 'base', [number, number, number]>, alphaScale: number): [number, number, number] {
+export function meshColour(
+  c: Composition,
+  at: { x: number; y: number },
+  vp: Viewport,
+  colours: Record<Hue | 'base', [number, number, number]>,
+  alphaScale: number,
+  alphas?: Partial<Record<Hue, number>>,
+): [number, number, number] {
   const vmax = Math.max(vp.width, vp.height) / 100;
   const out = [...colours.base] as [number, number, number];
   for (const f of c.fields) {
     const d = Math.hypot(at.x - f.x * vp.width, at.y - f.y * vp.height) / (f.r * vmax);
-    const a = Math.min(1, f.a * alphaScale) * bell(d);
+    const a = Math.min(1, f.a * (alphas?.[f.hue] ?? 1) * alphaScale) * bell(d);
     const col = colours[f.hue];
     for (let k = 0; k < 3; k++) out[k]! += (col[k]! - out[k]!) * a;
   }
@@ -76,7 +83,8 @@ export function paintAurora(c: Composition, vp: Viewport, style: CSSStyleDeclara
   const scale = (Number(style.getPropertyValue('--mesh-alpha')) || 1) * (reduced ? Number(style.getPropertyValue('--mesh-reduced')) || 0.35 : 1);
   const fields = c.fields.map((f) => ({
     col: rgb(ctx, style.getPropertyValue(`--mesh-${f.hue}`)),
-    a: Math.min(1, f.a * scale),
+    // redesign-1-grundlook: the alpha of each field is a token (light and dark differ per field)
+    a: Math.min(1, f.a * (Number(style.getPropertyValue(`--mesh-a-${f.hue}`)) || 1) * scale),
     // in bitmap px
     cx: (m + f.x * vp.width) * SCALE,
     cy: (m + f.y * vp.height) * SCALE,
@@ -148,7 +156,7 @@ export function initAurora() {
     const vp = viewport();
     const reduced = media('(prefers-reduced-transparency: reduce)');
     // the height in steps of 120 px: the iOS toolbar showing or hiding does not repaint
-    const key = [route, vp.width, Math.ceil(vp.height / 120), vp.safeTop, reduced, style.getPropertyValue('--mesh-base'), style.getPropertyValue('--mesh-alpha')].join('|');
+    const key = [route, vp.width, Math.ceil(vp.height / 120), vp.safeTop, reduced, style.getPropertyValue('--mesh-base'), style.getPropertyValue('--mesh-alpha'), style.getPropertyValue('--mesh-a-sky')].join('|');
     let url = cache.get(key);
     if (!url) {
       url = paintAurora(COMPOSITIONS[route], { ...vp, height: Math.ceil(vp.height / 120) * 120 }, style, reduced) ?? undefined;

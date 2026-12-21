@@ -66,14 +66,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
       // Polster 500 → „geändert · zurücksetzen“, Investiert 1.737,00
       await page.getByTestId('verteilen-cushion-input').fill('500');
-      await expect(page.getByTestId('verteilen-cushion-changed')).toHaveText('geändert · zurücksetzen');
-      await expect(invested).toHaveText(euro('1.737,00'));
+      await expect(page.getByTestId('verteilen-cushion-changed')).toHaveText('geändert, zurücksetzen');
+      await expect(invested).toHaveText(euro('1.737'));
       await tap(page.getByTestId('verteilen-cushion-reset'));
       await expect(page.getByTestId('verteilen-cushion-changed')).toHaveCount(0);
       await expect(invested).toHaveText(euro('1.660,12'));
 
       // nothing was booked
-      await expect(page.getByTestId('verteilen-confirm')).toHaveText(/buchen|Nichts ausgewählt/);
+      await expect(page.getByTestId('verteilen-confirm')).toHaveText(/buchen|Haken setzen, was du überwiesen hast/);
       for (const k of ['reserve', 'cushion', 'invested']) await expect(row(k)).not.toHaveAttribute('data-booked', '');
     });
   });

@@ -139,7 +139,7 @@ export function MonthCloseSheet({ ds, period, onClose, onSave, returnFocusTo }: 
         <button
           type="submit"
           disabled={invalid}
-          className="focus-ring mt-1 h-12 rounded-2xl bg-accent text-[16px] font-semibold text-white hover:bg-accent-hover disabled:opacity-40"
+          className="focus-ring press btn-primary mt-1 h-12"
         >
           Speichern
         </button>

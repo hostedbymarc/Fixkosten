@@ -69,15 +69,15 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       // ── 1: the card
       const big = page.getByTestId('big-month');
       await expect(big).toHaveAttribute('data-period', '2027-01');
-      await expect(page.getByTestId('big-month-head')).toHaveText(/^Jänner\s*€\s889,00$/);
+      await expect(page.getByTestId('big-month-head')).toHaveText(/^Jänner\s*€\s889$/);
       await shot(page, `${vp}-karte`, big);
       if (!BEFORE) {
         const lines = big.getByTestId('big-month-line');
         await expect(lines).toHaveCount(3);
         expect(await lines.evaluateAll((els) => els.map((e) => e.getAttribute('data-cents')))).toEqual(['84000', '3500', '1400']);
-        await expect(lines.nth(0)).toHaveText(/^Steuerberater\s*€\s840,00$/);
-        await expect(lines.nth(1)).toHaveText(/^Entgelt Depot\s*€\s35,00$/);
-        await expect(lines.nth(2)).toHaveText(/^Entgelt Konto\s*€\s14,00$/);
+        await expect(lines.nth(0)).toHaveText(/^Steuerberater\s*€\s840$/);
+        await expect(lines.nth(1)).toHaveText(/^Entgelt Depot\s*€\s35$/);
+        await expect(lines.nth(2)).toHaveText(/^Entgelt Konto\s*€\s14$/);
         await expect(big.getByTestId('big-month-more')).toHaveCount(0);
         await nothingCut(big);
       }
@@ -90,10 +90,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       await expect(page.getByTestId('plan-set-amount')).toHaveText(euro('149,19'));
       await shot(page, `${vp}-zur-seite-legen`, set);
       if (!BEFORE) {
-        await expect(page.getByTestId('plan-set-state')).toHaveText('Wegen Jänner. Danach ca. € 686.');
+        await expect(page.getByTestId('plan-set-state')).toHaveText('Deckt alles, was im Jänner fällig ist.');
         await expect(page.getByTestId('plan-set-state')).toHaveAttribute('data-because', '2027-01');
-        await expect(page.getByTestId('plan-set-state')).toHaveAttribute('data-after', '68600');
-        await expect(page.getByTestId('plan-set-what-toggle')).toHaveText(/Wofür\? 3 Zahlungen/);
+        // aufraeumen-3 (Board 20): no „Danach“, no „Wofür?“ – „Fällig“ lists the three Jänner payments
+        await expect(page.locator('[data-testid=plan-due-group][data-period="2027-01"] [data-testid=plan-next-row]')).toHaveCount(3);
       }
     });
   });

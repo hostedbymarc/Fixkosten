@@ -25,7 +25,7 @@ const VIEWPORTS = {
   'desktop-1440': { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
 } as const;
 
-/** „€ 1.008,00“ / „− € 1.008,00“ → 1008 */
+/** „€ 1.008“ / „− € 1.008“ → 1008 */
 const amountOf = (text: string) => Number(text.replace(/[^\d,]/g, '').replace(',', '.'));
 const valueOf = async (l: Locator) => amountOf((await l.textContent())!);
 /** hero-donut: a row of the legend with 0 € is left out – then 0 */
@@ -100,7 +100,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat-salary-when')).toHaveText('ausgezahlt am 1. Oktober');
         // monat-feinschliff: no „geschätzt“ – the last salary is used without a hint
         await expect(page.getByTestId('dein-monat')).not.toContainText('geschätzt');
-        await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302,00/);
+        await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302/);
         await expect(page.getByTestId('dein-monat-transfer')).toContainText('Rücklage');
         // hero-donut: a row with 0 € is not in the legend
         const rowValue = async (id: string) => ((await page.getByTestId(id).count()) > 0 ? valueOf(page.getByTestId(id)) : 0);
@@ -118,8 +118,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // „Plan ansehen“ with a Spielgeld of € 1.200 (aufraeumen-1: set in the settings; no field in „Dein Plan“)
         await spielgeldViaPlan(page, tap, '1.200');
         await expect(page.getByTestId('plan-spielgeld')).toHaveCount(0);
-        // plan-drei-antworten: ③ „Übrig nach allem“ not below zero – no warning in the plan
-        const leftCents = () => page.getByTestId('plan-left-amount').getAttribute('data-cents').then(Number);
+        // aufraeumen-3: „Übrig nach allem“ is gone – the first month of „Überschuss der nächsten Monate“ not below zero
+        const leftCents = () => page.getByTestId('plan-left-row').first().getAttribute('data-cents').then(Number);
         expect(await leftCents()).toBeGreaterThanOrEqual(0);
         await shot(page, `${tag}-11-plan-passt`);
         await closeSheet(page);
@@ -168,7 +168,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // € 6.000: more than the salary keeps – ③ below zero, „aus dem Polster“ under the months below zero
         await spielgeldViaPlan(page, tap, '6000');
         await expect.poll(leftCents).toBeLessThan(0);
-        await expect(page.getByTestId('plan-left-amount')).toHaveText(/^−/);
         await expect(page.getByTestId('plan-left-row-cushion').first()).toHaveText('aus dem Polster');
         await expect(page.getByTestId('plan-sheet')).not.toContainText(/Polster deckt|Polster reicht/);
         await shot(page, `${tag}-13-plan-geht-nicht`);
@@ -209,18 +208,18 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await depot.scrollIntoViewIfNeeded();
         await tap(depot);
         await expect(bills).toHaveAttribute('data-done', 'true');
-        await expect(page.getByTestId('dein-monat-bills-title')).toHaveText('Oktober erledigt');
+        // redesign-1-grundlook, C1: ONE status line with a check
+        await expect(page.getByTestId('dein-monat-status-text')).toHaveText(/^Alle 18 bezahlt/);
         await expect(page.getByTestId('bills-row')).toHaveCount(0);
         // feinschliff-verteilen-konfetti: the fall is the overlay over the screen, the card's peas lie
         await expect(page.getByTestId('feier-overlay')).toHaveCount(1);
         await expect(page.getByTestId('toast')).toHaveText('Oktober erledigt ✓');
-        await expect(bills.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
-        // after a reload: lying still in the row (same place), no falling
+        // redesign-1-grundlook, C3: no resting pea row in the card – also not after a reload
+        await expect(bills.getByTestId('hero-confetti')).toHaveCount(0);
         await page.reload();
         await appSettled(page);
-        await expect(bills.getByTestId('hero-confetti')).toBeVisible();
-        await expect(bills.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
-        expect(Number(await bills.getByTestId('hero-confetti').getAttribute('data-count'))).toBeGreaterThan(0);
+        await expect(bills.getByTestId('hero-confetti')).toHaveCount(0);
+        await expect(page.getByTestId('feier-overlay')).toHaveCount(0);
         await shot(page, `${tag}-04-monat-erledigt`);
 
         // November: this month's transfer is open – the button replaces the monthly check
@@ -232,8 +231,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const confirm = page.getByTestId('dein-monat-confirm');
         await expect(confirm).toHaveText(/^€\s[\d.]+,\d{2} aufs Fixkostenkonto überwiesen$/);
         await tap(confirm);
-        await expect(page.getByTestId('dein-monat-done')).toHaveText('Überwiesen. Erledigt am 5. November.');
+        // redesign-1-grundlook, C1: the Rücklage joins only the all-paid line; while bills are open the count stays alone
         await expect(confirm).toHaveCount(0);
+        await expect(page.getByTestId('dein-monat-status-text')).toHaveText(/^\d+ von \d+ bezahlt$/);
       });
 
       test('Layout: iPhone ohne Scrollen, iPad und Desktop Karte links, großer Monat rechts', async ({ page }) => {
@@ -276,6 +276,8 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await close.getByTestId('close-salary').fill('8.302');
     await close.getByRole('button', { name: 'Speichern' }).click();
     await expect(close).toBeHidden();
+    // the rows follow the saved salary: read them once the transfer row is there (under load it comes a frame later)
+    await expect(page.getByTestId('dein-monat-transfer-value')).toBeAttached();
     const transfer = await rowOf(page, 'dein-monat-transfer-value');
     const direct = await rowOf(page, 'dein-monat-direct-value');
 
@@ -329,7 +331,7 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await page.getByRole('radiogroup', { name: 'Eigenes Konto für Fixkosten' }).getByRole('radio', { name: 'Nein' }).click();
     await page.getByTestId('settings-open-plan').click();
     await expect(page.getByTestId('plan-sheet')).toBeVisible();
-    await expect(page.getByTestId('plan-card-set')).toContainText('Zur Seite legen');
+    await expect(page.getByTestId('plan-card-set')).toContainText('zur Seite legen');
     await closeSheet(page);
     await goTo(page, 'monat');
     await expect(page.getByTestId('dein-monat')).toBeVisible();

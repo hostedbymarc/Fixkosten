@@ -211,14 +211,14 @@ function BackupSection({ ds }: { ds: Dataset }) {
               await markExported(db);
               toast({ message: 'Sicherung gespeichert' });
             }}
-            className="focus-ring h-11 rounded-xl sm:flex-1 bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-hover"
+            className="focus-ring btn-primary sm:flex-1"
           >
             Sicherung exportieren
           </button>
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
-            className="focus-ring h-11 rounded-xl sm:flex-1 border border-edge bg-field px-4 text-[15px] font-medium text-ink hover:border-zinc-300"
+            className="focus-ring btn-outline sm:flex-1"
           >
             Sicherung importieren
           </button>

@@ -71,7 +71,7 @@ test.describe('Einmalig', () => {
     await app.getByRole('button', { name: 'Nächster Monat' }).click();
     const repair = app.getByTestId('position-row').filter({ hasText: 'Reparatur' });
     await expect(repair).toBeVisible();
-    await expect(repair).toContainText('Einmalig · 15.11.');
+    await expect(repair).toContainText('einmalig am 15.11.');
     await expect(app.getByTestId('hero-planned')).toHaveText(eur('€ 3.164'));
     await app.getByRole('button', { name: 'Nächster Monat' }).click();
     await expect(app.getByTestId('position-row').filter({ hasText: 'Reparatur' })).toHaveCount(0);
@@ -100,7 +100,7 @@ test.describe('Einmalig', () => {
     // October (Depotentgelt) and November are open → „Offen aus Vormonaten“
     await app.getByRole('button', { name: /Offen aus/ }).click();
     const open = app.getByTestId('open-item').filter({ hasText: 'Reparatur' });
-    await expect(open).toContainText(eur('€ 500 · November 2026'));
+    await expect(open).toContainText(eur('€ 500 im November 2026'));
     await expect(open.getByRole('button', { name: 'Bezahlt' })).toBeVisible();
   });
 });
@@ -108,8 +108,8 @@ test.describe('Einmalig', () => {
 test.describe('Betrag ändern', () => {
   test('Zukunft: Badge sichtbar, Jahresvorschau korrekt, aktueller Monat unverändert', async ({ app }) => {
     await changeMiete(app, '1050', '2027-04-01', 'Indexanpassung');
-    await expect(app.getByTestId('changed-on-hint')).toContainText('Donnerstag, 01.04.2027 · gilt ab April 2027');
-    await expect(app.getByTestId('change-preview')).toHaveText(eur('bisher € 1.008 · +€ 42 / Monat · +€ 504 / Jahr'));
+    await expect(app.getByTestId('changed-on-hint')).toContainText('Donnerstag, 01.04.2027, gilt ab April 2027');
+    await expect(app.getByTestId('change-preview')).toHaveText(eur('bisher € 1.008, +€ 42 / Monat, +€ 504 / Jahr'));
     await expectClean(app, '[data-testid="bottom-sheet"]');
     await app.getByTestId('amount-change-form').getByRole('button', { name: 'Betrag ändern' }).click();
 
@@ -119,18 +119,18 @@ test.describe('Betrag ändern', () => {
     await expect(entries.first()).toContainText('ab 01.04.2027');
     await expect(entries.first()).toContainText('geplant');
     await expect(entries.first()).toContainText(eur('€ 1.008 → € 1.050'));
-    await expect(entries.first()).toContainText(eur('+€ 42 / Monat · +€ 504 / Jahr'));
+    await expect(entries.first()).toContainText(eur('+€ 42 / Monat, +€ 504 / Jahr'));
     await expect(entries.first()).toContainText('Indexanpassung');
-    await expect(entries.last()).toContainText('Beginn · Oktober 2026');
+    await expect(entries.last()).toContainText('Beginn im Oktober 2026');
     await expect(entries.last().getByRole('button', { name: /löschen/ })).toHaveCount(0); // first entry stays
-    await expect(app.getByTestId('detail-next-change')).toHaveText(eur('ab 01.04.2027 · € 1.050'));
+    await expect(app.getByTestId('detail-next-change')).toHaveText(eur('ab April € 1.050'));
     await sheetReady(app);
     await expectClean(app, '[data-testid="bottom-sheet"]');
     await app.keyboard.press('Escape');
 
-    await expect(row(app, 'pos-miete').getByTestId('next-change')).toHaveText(eur('ab 01.04.2027 · € 1.050'));
+    await expect(row(app, 'pos-miete').getByTestId('next-change')).toHaveText(eur('ab April € 1.050'));
     await goTo(app, 'monat');
-    await expect(row(app, 'pos-miete').getByTestId('next-change')).toHaveText(eur('ab 01.04.2027 · € 1.050'));
+    await expect(row(app, 'pos-miete').getByTestId('position-note')).toContainText(eur('ab April € 1.050'));
     await expect(row(app, 'pos-miete')).toContainText(eur('€ 1.008'));
     await expect(app.getByTestId('hero-planned')).toHaveText(eur('€ 3.403'));
     await expect(shown(app.getByText('Ø pro Monat')).locator('..')).toContainText(eur('€ 2.952,17'));
@@ -154,7 +154,7 @@ test.describe('Betrag ändern', () => {
     await expect(app.getByTestId('changed-on-hint')).toContainText('gilt ab Jänner 2027');
     await form.getByRole('button', { name: 'Speichern' }).click();
     await expect(app.getByTestId('history-entry').first()).toContainText('ab 15.01.2027');
-    await expect(app.getByTestId('history-entry').first()).toContainText(eur('+€ 92 / Monat · +€ 1.104 / Jahr'));
+    await expect(app.getByTestId('history-entry').first()).toContainText(eur('+€ 92 / Monat, +€ 1.104 / Jahr'));
     await app.keyboard.press('Escape');
 
     await openAnalyse(app);
@@ -189,7 +189,7 @@ test.describe('Betrag ändern', () => {
     const miete = row(app, 'pos-miete');
     await expect(miete).toHaveAttribute('data-paid', 'true');
     await expect(miete).toContainText(eur('€ 1.008'));
-    await expect(miete).toContainText(eur('−€ 42'));
+    await expect(miete).toContainText(eur('statt € 1.050 geplant'));
     // Gesamt counts the tick with what was debited (€ 1.008), not the new plan (audit decision C)
     await expect(app.getByTestId('hero-planned')).toHaveText(eur('€ 3.403'));
     await openAnalyse(app);
@@ -218,7 +218,7 @@ test.describe('Datumsfelder', () => {
     const input = app.getByTestId('changed-on');
     await expect(input).toHaveAttribute('type', 'date');
     await expect(input).toHaveValue('2027-01-15');
-    await expect(app.getByTestId('changed-on-hint')).toHaveText('Freitag, 15.01.2027 · gilt ab Jänner 2027');
+    await expect(app.getByTestId('changed-on-hint')).toHaveText('Freitag, 15.01.2027, gilt ab Jänner 2027');
     // the field opens the platform picker on tap (iOS: wheel picker); here: it takes focus and a value
     await tap(app, input);
     await expect(input).toBeFocused();

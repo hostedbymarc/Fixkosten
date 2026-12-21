@@ -103,8 +103,8 @@ test.describe('Frei verfügbar & Vermögensaufbau', () => {
       expect(new Set(row.map((t) => t.height)).size, 'same height in a row').toBe(1);
       expect(new Set(row.map((t) => t.valueBottom)).size, 'same baseline in a row').toBe(1);
     }
-    // phone 2 × 2, tablet/desktop one row of four
-    expect(rows.size).toBe(info.project.name.startsWith('iphone') ? 2 : 1);
+    // phone 2 × 2, iPad Pro portrait (beside the sidebar) 2 × 2 as well, desktop one row of four
+    expect(rows.size).toBe(info.project.name === 'desktop' ? 1 : 2);
     // every tile: label, value, at most one subline
     for (const t of tiles) expect(t.subLines.length).toBeLessThanOrEqual(1);
     // one subline per tile, at most two lines (2 × 2 on phones, 4 in a row on tablets); amounts never split (above)

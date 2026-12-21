@@ -104,7 +104,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (month === 'Dezember') {
             // € 150 of € 100: no subline under ④ (komplett-ansparen); hero-donut: the line under the Überschuss stays
             await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
-            await expect(page.getByTestId('dein-monat-over')).toHaveText(/^Spielgeld €\s50,00 drüber$/);
+            await expect(page.getByTestId('dein-monat-over')).toHaveText(/^Spielgeld €\s50 drüber$/);
             await expect(page.getByTestId('dein-monat-over')).toHaveClass(/hero-warn/);
             const [before, over] = await Promise.all([page.getByTestId('dein-monat-free-value').boundingBox(), page.getByTestId('dein-monat-over').boundingBox()]);
             expect(over!.y).toBeGreaterThanOrEqual(before!.y + before!.height - 1);
@@ -121,10 +121,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await card.screenshot({ path: `${DIR}/${tag}-dezember-drueber.jpg`, type: 'jpeg', quality: 78 });
         const untouched = await numbers(page);
         await tickAll(page, tap, 'open');
-        await expect(page.getByTestId('dein-monat-bills-done')).toBeVisible();
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toBeVisible();
         expect(await numbers(page), 'alles abgehakt').toEqual(untouched);
         await tickAll(page, tap, 'paid');
-        await expect(page.getByTestId('dein-monat-bills-done')).toHaveCount(0);
+        await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toHaveCount(0);
         expect(await numbers(page), 'wieder zurück').toEqual(untouched);
       });
     });

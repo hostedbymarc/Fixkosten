@@ -14,7 +14,8 @@ import { importLive, NOV_TODAY, OKT_TODAY } from './live';
 // drops the Nebel entirely and prints the plain base colour.
 
 // Luxe 2: dark base #121612
-const BASE = { light: [244, 245, 241], dark: [18, 22, 18] } as const;
+// redesign-1-grundlook: base #F3F4F1 (light), #0E1411 (dark)
+const BASE = { light: [243, 244, 241], dark: [14, 20, 17] } as const;
 const PAGES = [
   { name: 'Monat Oktober', today: OKT_TODAY, route: 'monat' },
   { name: 'Monat November', today: NOV_TODAY, route: 'monat' },
@@ -227,7 +228,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(r.scheme, 'colour scheme = active theme').toBe(printed);
       expect([r.before, r.after, r.scrim], 'Nebel, grain and the top scrim off in print').toEqual(['none', 'none', 'none']);
       expect(r.adjust).toBe('exact');
-      expect(r.glass, 'every glass surface opaque, no blur').toEqual([printed === 'light' ? 'rgba(255, 255, 255, 0.92)|none' : 'rgba(28, 34, 30, 0.92)|none']);
+      expect(r.glass, 'every glass surface opaque, no blur').toEqual([printed === 'light' ? 'rgba(255, 255, 255, 0.92)|none' : 'rgba(30, 40, 35, 0.94)|none']);
       expect(!!r.tabbar !== !!r.sidebar, 'exactly one navigation').toBe(true);
       if (r.tabbar) {
         expect(r.tabbar.position).toBe('static');

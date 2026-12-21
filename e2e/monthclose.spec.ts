@@ -9,7 +9,7 @@ test.describe('Monatsabschluss', () => {
     await expect(sheet).toBeVisible();
 
     await sheet.getByTestId('close-salary').fill('5.000');
-    await expect(sheet.getByTestId('close-average')).toHaveText(eur('Rechnerisch frei diesen Monat € 797 · im Ø-Monat € 1.247,83'));
+    await expect(sheet.getByTestId('close-average')).toHaveText(eur('Rechnerisch frei diesen Monat € 797 , im Ø-Monat € 1.247,83'));
     await expect(sheet.getByLabel('Frei verfügbar (tatsächlich)')).toHaveCount(0);
     await expect(sheet.getByLabel('Notiz')).toHaveCount(0); // the month note has its own card
     await sheet.getByRole('button', { name: 'Speichern' }).click();

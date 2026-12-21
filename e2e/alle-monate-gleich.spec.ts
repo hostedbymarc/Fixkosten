@@ -135,7 +135,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           Oktober: ['September-Gehalt', 'ausgezahlt am 25. September', 'past'],
           November: ['Oktober-Gehalt', 'ausgezahlt am 25. Oktober', 'active'],
           // gehalt-zum-planen: no entry for December → the planned salary, „geplant · kommt am …“
-          Dezember: ['November-Gehalt', 'geplant · kommt am 25.11.', 'future'],
+          Dezember: ['November-Gehalt', 'geplant, kommt am 25.11.', 'future'],
         } as const;
         for (const month of ['Oktober', 'November', 'Dezember'] as const) {
           await toMonth(page, month, tap);
@@ -151,7 +151,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
           if (kind === 'active') {
             // one line, down to the iPhone SE
             const line = page.getByTestId('next-salary');
-            expect(plain(await page.getByTestId('next-salary-text').textContent())).toBe('November-Gehalt · kommt am 25.11.');
+            expect(plain(await page.getByTestId('next-salary-text').textContent())).toBe('November-Gehalt, kommt am 25.11.');
             const [scroll, client] = await line.evaluate((e) => [e.scrollWidth, e.clientWidth]);
             expect(scroll).toBeLessThanOrEqual(client);
             const text = (await page.getByTestId('next-salary-text').boundingBox())!;
@@ -224,20 +224,20 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     await expect(value).not.toHaveAttribute('data-fallback');
     await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(before + 500000 - old);
 
-    // ticking December completely: the bills row says done, the peas lie – no live celebration
+    // ticking December completely: the bills row says done – no live celebration
+    // (redesign-1-grundlook: no resting pea row any more)
     await watchFalls(page);
     await tickAll(page, tap);
-    await expect(page.getByTestId('dein-monat-bills-done')).toBeVisible();
-    await expect(page.getByTestId('hero-confetti')).toHaveCount(1);
+    await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toBeVisible();
+    await expect(page.getByTestId('hero-confetti')).toHaveCount(0);
     await page.waitForTimeout(500);
     expect(await falls(page), 'no live celebration in a future month').toBe(0);
-    await expect(page.getByTestId('hero-confetti')).not.toHaveAttribute('data-falling', '');
 
     // November (active) done later: exactly one live celebration
     await toMonth(page, 'November', tap);
     await watchFalls(page);
     await tickAll(page, tap);
-    await expect(page.getByTestId('dein-monat-bills-done')).toBeVisible();
+    await expect(page.locator('[data-testid=dein-monat-bills][data-done]')).toBeVisible();
     await expect.poll(() => falls(page)).toBe(1);
     await page.waitForTimeout(1500);
     expect(await falls(page)).toBe(1);

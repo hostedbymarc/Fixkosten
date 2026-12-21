@@ -132,6 +132,8 @@ const PAIRS: Pair[] = [
   { what: '„von € …“ auf dem Hero', fg: '--hero-ink-soft', on: 'Hero (Verlauf)', min: 4.5 },
   { what: 'Fortschrittsring', fg: '--hero-ring', on: 'Hero (Verlauf)', min: 3 },
   { what: 'Ring vs. Spur', fg: '--hero-ring', on: 'Hero-Ring-Spur', min: 3 },
+  { what: 'Bezahlt-Ring und Endpunkt (Rücklage-Grün)', fg: '--hero-progress', on: 'Hero (Verlauf)', min: 3 },
+  { what: 'Bezahlt-Ring vs. Spur (Linienfarbe)', fg: '--hero-progress', on: 'Hero-Ring-Spur', min: 3 },
   { what: 'Chip „N offen · €“', fg: '--hero-chip-ink', on: 'Hero-Pille', min: 4.5 },
   { what: 'Chip gedrückt', fg: '--hero-chip-on-ink', on: 'Hero-Pille aktiv', min: 4.5 },
   ...TONES.flatMap((t): Pair[] => [

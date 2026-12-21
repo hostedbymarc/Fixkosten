@@ -348,8 +348,10 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
                 ]),
               )}
             >
-            {/* without „Fixkosten einplanen“ only (with it every month shows „Dein Monat“): the four tiles */}
-            <GlassGroup className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+            {/* without „Fixkosten einplanen“ only (with it every month shows „Dein Monat“): the four tiles. Beside the
+                sidebar (lg up to xl, e.g. iPad Pro portrait 1032 px) four in a row leave ~130 px per tile and the
+                sublines wrap or are cut – 2 × 2 there (redesign-1-grundlook) */}
+            <GlassGroup className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 lg:grid-cols-2 xl:grid-cols-4">
               <SalaryTile
                 ref={salaryTile}
                 view={salaryView(ds, period, monthStart)}
@@ -814,7 +816,7 @@ function HeroDeductions({ figures }: { figures: MonthFigures }) {
                 {explanation.notFromNet}
               </p>
             )}
-            <p>Alles, was diesen Monat von deinem Netto abgeht: Fixkosten und Vermögensaufbau. Ring, „abgebucht“ und „offen“ zählen nur die Fixkosten.</p>
+            <p>Alles, was diesen Monat von deinem Gehalt abgeht: Fixkosten und Vermögensaufbau. Ring, „abgebucht“ und „offen“ zählen nur die Fixkosten.</p>
           </InfoTip>
         </div>
         <div className="num whitespace-nowrap text-right text-[20px] font-semibold leading-7 tracking-[-0.02em] text-ink md:text-[24px] md:leading-8" data-testid="hero-deductions-value">

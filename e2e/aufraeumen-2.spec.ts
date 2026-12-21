@@ -68,7 +68,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const planHave = async () => {
           await tap(page.getByTestId('next-salary'));
           await sheetOpen(page, 'plan-sheet');
-          const v = await data(page.getByTestId('plan-have-amount'));
+          const v = await data(page.locator('[data-testid=plan-legend-row][data-key=have]'));
           await closeSheet(page, 'plan-sheet');
           return v;
         };
@@ -81,23 +81,24 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const sheet = page.getByTestId('bottom-sheet');
 
         // ── J: on top only „97 % · fehlt € 576,88“
-        await expect(page.getByTestId('polster-progress')).toHaveText(/^97 % · fehlt €\s576,88$/);
+        await expect(page.getByTestId('polster-progress')).toHaveText(/^€\s576,88 bis zum Ziel$/);
         await expect(page.getByTestId('polster-nudge')).toHaveCount(0);
         await expect(sheet.getByText(/bis 100 %|bringt dich auf/)).toHaveCount(0);
         await shot(page, `${tag}-nachher-polster-oben`, page.getByTestId('polster-goal-card'));
 
         // ── K → verteilen-sheet, V: the Überschuss is not distributed here any more (own sheet, e2e/verteilen-sheet.spec.ts)
         await expect(page.getByTestId('verteilen')).toHaveCount(0);
-        await expect(sheet.getByText(/Überschuss/)).toHaveCount(0);
+        // aufraeumen-3 (Board 21): the rule line names the Überschuss; no way to distribute it here
+        await expect(sheet.getByRole('button', { name: /Überschuss|Verteilen/ })).toHaveCount(0);
         expect(have).toBeGreaterThan(0);
 
-        // ── O: Ø of the next 12 months only in the ⓘ of „Damit zahlst du“
-        await expect(page.getByTestId('polster-pays-avg')).toHaveCount(0);
+        // ── O → aufraeumen-3 (Board 21): the other numbers only in the ⓘ of „Reicht für …“
+        await expect(page.getByTestId('polster-pays-more')).toHaveCount(0);
         await page.getByTestId('polster-pays-info').scrollIntoViewIfNeeded();
         await tap(page.getByTestId('polster-pays-info'));
-        await expect(page.getByTestId('polster-pays-avg')).toContainText('Ø nächste 12 Monate');
+        await expect(page.getByTestId('polster-pays-more')).toContainText('Mit Spielgeld:');
         await page.keyboard.press('Escape');
-        await expect(page.getByTestId('polster-pays-avg')).toHaveCount(0);
+        await expect(page.getByTestId('polster-pays-more')).toHaveCount(0);
         await expect(page.getByTestId('polster-sheet')).toBeVisible();
 
         // ── P: „Ziel & Regel“ – one row, closed; by tap and by keyboard
@@ -105,7 +106,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const toggle = page.getByTestId('polster-fold-toggle');
         await expect(fold).not.toHaveAttribute('data-open', '');
         await expect(page.getByTestId('polster-goal-input')).toHaveCount(0);
-        await expect(page.getByTestId('polster-fold-summary')).toHaveText(/^€\s20\.000 · Alles in den Polster$/);
+        await expect(page.getByTestId('polster-fold-summary')).toHaveText('Überschuss geht ganz in den Polster.');
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await tap(toggle);
@@ -124,14 +125,14 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // the rule changes the summary (field logic unchanged)
         await tap(page.getByTestId('polster-rule-share'));
         await expect(page.getByTestId('polster-rule-share')).toBeChecked();
-        await expect(page.getByTestId('polster-fold-summary')).toHaveText(/^€\s20\.000 · 30 % in den Polster$/);
+        await expect(page.getByTestId('polster-fold-summary')).toHaveText('30 % vom Überschuss gehen in den Polster.');
         await tap(page.getByTestId('polster-rule-all'));
         await expect(page.getByTestId('polster-rule-all')).toBeChecked();
         await toggle.focus();
         await page.keyboard.press(' ');
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await expect(page.getByTestId('polster-goal-input')).toHaveCount(0);
-        // „+ Einzahlen“, „− Entnehmen“, „Damit zahlst du“, „Verlauf“ stay
+        // „+ Einzahlen“, „− Entnehmen“, „Reicht für …“, „Verlauf“ stay
         for (const id of ['polster-in', 'polster-out', 'polster-pays', 'polster-history']) await expect(page.getByTestId(id)).toBeVisible();
       });
     });

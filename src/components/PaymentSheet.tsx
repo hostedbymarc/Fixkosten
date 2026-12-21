@@ -100,7 +100,7 @@ export function PaymentSheet({ item, onClose, onSave, onUnpay, onAddOneOff, onEd
           <button
             type="submit"
             disabled={invalid}
-            className="focus-ring h-12 rounded-2xl bg-accent text-[16px] font-semibold text-white hover:bg-accent-hover disabled:opacity-40"
+            className="focus-ring press btn-primary h-12"
           >
             {paid ? 'Speichern' : 'Als bezahlt speichern'}
           </button>

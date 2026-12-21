@@ -147,7 +147,7 @@ export function PositionsScreen({ ds }: { ds: Dataset }) {
         type="button"
         onClick={(e) => open({ kind: 'new' }, e)}
         aria-label="Position hinzufügen"
-        className="focus-ring fixed right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg hover:bg-accent-hover lg:right-8"
+        className="focus-ring fixed right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-btn text-btn-on shadow-lg hover:bg-btn/90 lg:right-8"
         style={{ bottom: 'calc(var(--tabbar-space) + 16px)' }}
         data-testid="fab"
       >

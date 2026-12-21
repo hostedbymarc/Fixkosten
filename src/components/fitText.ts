@@ -1,14 +1,14 @@
-// Width of an amount in the display numerals (src/assets/fonts/inter-display-600-numerals.woff2,
-// tabular digits, letter-spacing −0.045em), in em. A large number gets
+// Width of an amount in the display numerals (Outfit 300, tabular digits, letter-spacing −0.02em;
+// redesign-1-grundlook, measured from @fontsource/outfit), in em. A large number gets
 // `font-size: min(<its clamp>, 100cqi / <this>)` (index.css .fit): long amounts shrink to the
 // width of their tile instead of being cut off or ending in an ellipsis. Presentation only.
 
 import { EURO_SIGN, MINUS } from '../lib/format';
 
-const WIDE = 0.645; // tabular digits, euro sign, minus (1320 / 2048)
+const WIDE = 0.73; // tabular digits 590, euro sign 730, minus 537 (of 1000): the widest
 const WIDE_CHAR = new RegExp(`[0-9${EURO_SIGN}${MINUS}-]`);
-const NARROW = 0.27; // . , and spaces in tabular form (550 / 2048)
-const TRACKING = 0.045;
+const NARROW = 0.29; // . , and spaces (289 / 1000)
+const TRACKING = 0.02;
 
 /** Estimated width of `text` in em, with 4 % headroom. */
 export function fitEm(text: string): number {
@@ -16,7 +16,7 @@ export function fitEm(text: string): number {
   for (const ch of text) {
     if (WIDE_CHAR.test(ch)) em += WIDE;
     else if (/[.,\s   ]/.test(ch)) em += NARROW;
-    else if (ch === '%') em += 0.91;
+    else if (ch === '%') em += 0.67;
     else em += 0.66;
     em -= TRACKING;
   }

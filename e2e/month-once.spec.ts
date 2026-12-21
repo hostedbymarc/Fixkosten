@@ -28,7 +28,7 @@ test.describe('Einmalige Zahlung im Monat', () => {
     await addOnce(app, 'Hotel Lissabon', '620', 'Abos & Freizeit');
     const abos = app.getByRole('region', { name: 'Abos & Freizeit' });
     const hotel = abos.getByTestId('position-row').filter({ hasText: 'Hotel Lissabon' });
-    await expect(hotel).toContainText('Einmalig · 1.11.');
+    await expect(hotel).toContainText('einmalig am 1.11.');
     await expect(hotel).toContainText(eur('€ 620'));
     await expect(app.getByTestId('hero-planned')).toHaveText(eur('€ 3.284'));
     await expect(shown(app.getByText('Ø pro Monat')).locator('..')).toContainText(eur('€ 2.952,17')); // not a fixed cost
@@ -65,7 +65,7 @@ test.describe('Einmalige Zahlung im Monat', () => {
     await form.getByRole('button', { name: 'Speichern' }).click();
     await expect(app.getByTestId('bottom-sheet')).toHaveCount(0);
     const wohnen = app.getByRole('region', { name: 'Wohnen & Leben' });
-    await expect(wohnen.getByTestId('position-row').filter({ hasText: 'Hotel Graz' })).toContainText('Einmalig · 20.11.');
+    await expect(wohnen.getByTestId('position-row').filter({ hasText: 'Hotel Graz' })).toContainText('einmalig am 20.11.');
     await expect(wohnen.getByTestId('position-row').filter({ hasText: 'Hotel Graz' })).toContainText(eur('€ 200'));
     await expect(app.getByRole('region', { name: 'Abos & Freizeit' }).getByText('Hotel')).toHaveCount(0);
     await expect(app.getByTestId('hero-planned')).toHaveText(eur('€ 2.864'));
@@ -94,7 +94,7 @@ test.describe('Frei verfügbar: dieser Monat und Ø-Monat', () => {
     await app.getByTestId('salary-tile').click();
     await shown(app.getByTestId('close-salary')).fill('5000');
     await expect(app.getByTestId('close-average')).toHaveText(
-      eur('Rechnerisch frei diesen Monat € 797 · im Ø-Monat € 1.247,83'),
+      eur('Rechnerisch frei diesen Monat € 797 , im Ø-Monat € 1.247,83'),
     );
     await app.getByRole('button', { name: 'Speichern' }).click();
 

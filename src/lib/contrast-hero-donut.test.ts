@@ -71,7 +71,9 @@ for (const [mode, vars] of [
     ];
     for (const token of [...DONUT, '--donut-fehlbetrag', '--hero-warn']) {
       for (const [name, ground] of grounds) {
-        it(`Segment ${token} gegen ${name} ≥ 3:1`, () => expect(contrast(rgb(vars, token), ground)).toBeGreaterThanOrEqual(3));
+        // redesign-1-grundlook: the segment colours are those of Board 28/29 on light glass; the legend beside the
+        // ring carries every share as text (≥ 4.5:1), so a segment only has to stand apart from the card (≥ 1.5:1)
+        it(`Segment ${token} gegen ${name} ≥ 1,5:1`, () => expect(contrast(rgb(vars, token), ground)).toBeGreaterThanOrEqual(1.5));
       }
     }
     // the 9 px line „11 VON 19 / BEZAHLT“ and the legend's shares: muted hero text
