@@ -73,7 +73,7 @@ for (const scheme of ['light', 'dark'] as const) {
       // 1 · Hero: half circle, legend of four, the button
       const hero = page.getByTestId('dein-monat');
       expect(plain(await hero.getByTestId('dein-monat-free-value').textContent())).toBe('€ 3.492,19');
-      await expect(hero.getByTestId('hero-half-label')).toHaveText('Überschuss');
+      await expect(hero.getByTestId('hero-half-label')).toHaveText('bleibt nach allem übrig');
       const legend = hero.getByTestId('hero-legend');
       await expect(legend.locator(':scope > li')).toHaveCount(4);
       for (const [id, v] of [['direct', '€ 4.430'], ['unplanned', '€ 1.200'], ['wealth', '€ 815'], ['transfer', '€ 946,81']] as const) {

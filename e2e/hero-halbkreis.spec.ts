@@ -115,7 +115,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(svg).toHaveAttribute('role', 'img');
         await expect(svg).toHaveAttribute('aria-label', /^So teilt sich dein Gehalt: /);
         expect(await half.getByTestId('hero-half-segment').count()).toBeGreaterThan(1);
-        await expect(half.getByTestId('hero-half-label')).toHaveText(/^(Überschuss|fehlt)$/);
+        await expect(card.getByTestId('hero-half-label')).toHaveText(/^(bleibt nach allem übrig|fehlt)$/);
         await expect(card.getByTestId('dein-monat-progress')).toBeVisible();
         await expect(card.getByTestId('dein-monat-split-toggle')).toHaveCount(0);
         await expect(card.getByTestId('dein-monat-sparquote')).toHaveCount(0);

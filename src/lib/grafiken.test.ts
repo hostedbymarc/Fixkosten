@@ -100,6 +100,11 @@ describe('Polster-Verlauf', () => {
     expect(l.steps.at(-1)!.value).toBe(1942300);
     expect(l.end).toBe(1942300);
   });
+  it('hero-umschalter-polster-fix: beginnt beim Start-Eintrag € 19.000 am 01.10., nicht bei € 0', () => {
+    const l = polsterLine(s.cushionMoves, s.cushionBalance!, TODAY);
+    expect([l.from, l.start]).toEqual(['2026-10-01', 1900000]);
+    expect(l.steps.map((x) => x.value)).toEqual([1942300]);
+  });
   it('nur die letzten 6 Monate: ältere Einträge stecken im Startwert', () => {
     const moves = [
       { date: '2026-01-10', amount: 500000 },

@@ -100,6 +100,20 @@ for (const [mode, vars, page] of [
         MESS.push(`${mode} · Halbkreis-Segment ${key} (--donut-${key}, auf Hero-Glas): ${c.toFixed(2)}:1`);
         expect(c).toBeGreaterThanOrEqual(3);
       });
+    // hero-umschalter-polster-fix: the toggle on the hero glass. Pale segments (Spielgeld, Überschuss in „Zu zahlen“,
+    // opacity .2) are muted on purpose and not measured; the legend keeps their full colour.
+    const onHero = (what: string, fg: RGB, bg: RGB, min: number) =>
+      it(`${what} ≥ ${min}:1`, () => {
+        const c = contrast(fg, bg);
+        MESS.push(`${mode} · ${what}: ${c.toFixed(2)}:1`);
+        expect(c).toBeGreaterThanOrEqual(min);
+      });
+    const pill = rgb(vars, '--c-control-on', hero);
+    onHero('Umschalter gewählt (--c-control-on, auf Hero-Glas)', pill, hero, 3);
+    onHero('Umschalter Rand (--c-control-edge, auf Hero-Glas)', rgb(vars, '--c-control-edge', hero), hero, 3);
+    onHero('Umschalter Text gewählt (--c-on-control auf --c-control-on)', rgb(vars, '--c-on-control', pill), pill, 4.5);
+    onHero('Umschalter Text / Nebenzeile (--c-ink-soft, auf Hero-Glas)', rgb(vars, '--c-ink-soft', hero), hero, 4.5);
+    onHero('Zahl (--c-ink, auf Hero-Glas)', rgb(vars, '--c-ink', hero), hero, 4.5);
     // text
     check('Text (--c-ink)', rgb(vars, '--c-ink', sheet), 4.5);
     check('Text gedämpft (--c-ink-soft)', rgb(vars, '--c-ink-soft', sheet), 4.5);

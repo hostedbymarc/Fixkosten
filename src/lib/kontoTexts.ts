@@ -350,8 +350,15 @@ export const KONTO_TEXTS = {
   'donut.chip.done': 'Verteilt',
   'donut.chip.out': '{betrag} aus dem Polster',
   // redesign-2-grafiken: the half circle and its button
-  'half.surplus': 'Überschuss',
   'half.missing': 'fehlt',
+  // hero-umschalter
+  'hero.mode.group': 'Ansicht der großen Zahl',
+  'hero.mode.surplus': 'Überschuss',
+  'hero.mode.pay': 'Zu zahlen',
+  'hero.mode.number': '{betrag} {ansicht}. Tippen zeigt {andere}.',
+  'hero.surplus.sub': 'bleibt nach allem übrig',
+  'hero.pay.sub': 'zu zahlen',
+  'hero.pay.sub.wealth': 'zu zahlen, davon {betrag} Vermögensaufbau',
   'half.aria': 'So teilt sich dein Gehalt: {teile}',
   'half.seg.aria': '{name}, {betrag}. Tippen zeigt Positionen.',
   'half.split': 'Überschuss verteilen',
