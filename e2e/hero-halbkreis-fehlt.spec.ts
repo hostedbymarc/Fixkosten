@@ -79,8 +79,22 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         const keys = await half.getByTestId('hero-half-segment').evaluateAll((els) => els.map((e) => e.getAttribute('data-key')));
         expect(keys.length).toBeGreaterThan(1);
         expect(keys).not.toContain('ueberschuss');
-        // the button: „€ X aus dem Polster“, full width
+        // the button: „€ X aus dem Polster“, full width – the Polster needs money first (€ 20.000 deposited)
         const chip = card.getByTestId('dein-monat-chip');
+        await expect(chip).toHaveCount(0);
+        const polster = page.getByTestId('polster-card-open');
+        await polster.scrollIntoViewIfNeeded();
+        await tap(polster);
+        await expect(page.getByTestId('polster-sheet')).toBeVisible();
+        await expect(page.getByTestId('bottom-sheet').last()).not.toHaveAttribute('data-animating', '');
+        await tap(page.getByTestId('polster-in'));
+        await page.getByTestId('polster-move-amount').fill('20000');
+        await tap(page.getByTestId('polster-move-save'));
+        await expect(page.getByTestId('polster-balance')).toHaveText('€ 20.000');
+        await expect(async () => {
+          if ((await page.getByTestId('polster-sheet').count()) > 0) await page.keyboard.press('Escape');
+          await expect(page.getByTestId('polster-sheet')).toHaveCount(0, { timeout: 1000 });
+        }).toPass({ intervals: [200, 500], timeout: 10000 });
         await expect(chip).toHaveText(/^€\s?[\d.,]+ aus dem Polster$/);
         const chipBox = (await chip.boundingBox())!;
         const legendBox = (await card.getByTestId('hero-legend').boundingBox())!;
