@@ -83,9 +83,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
 
         // without a salary: the hint and a button, no further rows
         await expect(card).toHaveAttribute('data-state', 'no-salary');
-        // hero-donut: the ring as an empty track, under it „Gehalt eintragen ›“
+        // redesign-2-grafiken: the half circle as an empty track, under it „Gehalt eintragen ›“
         await expect(page.getByTestId('dein-monat-no-salary')).toContainText('Gehalt eintragen');
-        await expect(card.getByTestId('hero-donut-segment')).toHaveCount(0);
+        await expect(card.getByTestId('hero-half-segment')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-transfer')).toHaveCount(0);
         await shot(page, `${tag}-01-monat-ohne-netto`);
         await tap(page.getByTestId('dein-monat-enter-salary'));
@@ -165,10 +165,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(changed).toHaveAttribute('data-mode', 'due');
         await expect(changed.getByTestId('plan-payment-state')).toHaveText(/^im [A-ZÄÖÜ][a-zäöü]+ zahlen$/);
 
-        // € 6.000: more than the salary keeps – ③ below zero, „aus dem Polster“ under the months below zero
+        // € 6.000: more than the salary keeps – ③ below zero, „−€ X“ under the red column (redesign-2-grafiken)
         await spielgeldViaPlan(page, tap, '6000');
         await expect.poll(leftCents).toBeLessThan(0);
-        await expect(page.getByTestId('plan-left-row-cushion').first()).toHaveText('aus dem Polster');
+        await expect(page.getByTestId('plan-left-amount').filter({ hasText: /^−/ }).first()).toBeVisible();
         await expect(page.getByTestId('plan-sheet')).not.toContainText(/Polster deckt|Polster reicht/);
         await shot(page, `${tag}-13-plan-geht-nicht`);
         await closeSheet(page);
@@ -311,7 +311,7 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await goTo(page, 'monat');
     await expect.poll(() => rowOf(page, 'dein-monat-direct-value')).toBeCloseTo(direct + 1008, 2);
     // monat-ist-monat: the row opens its items – Miete is among them
-    if ((await page.getByTestId('dein-monat-split-toggle').getAttribute('aria-expanded')) !== 'true') await page.getByTestId('dein-monat-split-toggle').click();
+    await expect(page.getByTestId('hero-legend')).toBeVisible();
     await page.getByTestId('dein-monat-direct-toggle').click();
     await expect(page.getByTestId('dein-monat-direct-list')).toContainText('Miete');
   });

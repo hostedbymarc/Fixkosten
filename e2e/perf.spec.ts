@@ -182,6 +182,26 @@ test('Scrollen Monat: Ø Frame-Zeit < 16 ms, kein Long Task, CLS 0', async ({ pa
   expect(p.shifts.reduce((a, b) => a + b, 0)).toBe(0);
 });
 
+// redesign-2-grafiken: „Dein Plan“ opens from the card „Nächster großer Monat“ (year chart, columns, glass sheet)
+test('Plan-Sheet öffnen: Ø Frame-Zeit < 16 ms, kein Long Task, CLS 0', async ({ page, browser }) => {
+  const card = page.getByTestId('big-month');
+  await card.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const speed = await speedFactor(page);
+  await observe(page);
+  const m = await frameWork(browser, page, 'plan-oeffnen', async () => {
+    await card.tap();
+    await expect(page.getByTestId('plan-sheet')).toBeVisible();
+    await expect(page.getByTestId('bottom-sheet').last()).not.toHaveAttribute('data-animating', '');
+    await page.waitForTimeout(600);
+  });
+  const p = await collected(page);
+  results['Plan öffnen'] = { ...m, ...normalised(m, speed), longtasks: p.longtasks.map((t) => Math.round(t.duration)), cls: p.shifts.reduce((a, b) => a + b, 0) };
+  expect(m.avgFrameMs / speed.factor).toBeLessThan(16);
+  expect(p.longtasks.filter((t) => t.duration > 50 * speed.factor)).toEqual([]);
+  expect(p.shifts.reduce((a, b) => a + b, 0)).toBe(0);
+});
+
 test('Scrollen Analyse: Ø Frame-Zeit < 16 ms, kein Long Task, CLS 0', async ({ page, browser }) => {
   await page.getByTestId('tabbar').getByRole('link', { name: 'Analyse' }).tap();
   await expect(page.locator('main[data-screen="analyse"]')).toHaveCount(1);

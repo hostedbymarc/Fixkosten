@@ -86,17 +86,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await setUpKonto(page, '0');
         const card = page.getByTestId('dein-monat');
         // the month card: the Überschuss of this month
-        await tap(card.getByTestId('dein-monat-split-toggle'));
         const surplus = await centsOf(card.getByTestId('dein-monat-free-value'));
 
         await openPlan(page, tap);
         const sheet = page.getByTestId('plan-sheet');
-        await expect(page.getByTestId('plan-sub')).toHaveText(/^Für unregelmäßige Zahlungen\. Ab \S+-Gehalt\.$/);
-        // exactly three cards, in this order, then „Ansparen“
+        // redesign-2-grafiken: sections without cards, no subtitle – ① zur Seite legen, „Unregelmäßig, nächste 12
+        // Monate“, „Fällig“, ③ Überschuss der nächsten Monate, then „Ansparen“
+        await expect(page.getByTestId('plan-sub')).toHaveCount(0);
         const order = await sheet.evaluate((el) => [...el.children].map((c) => c.getAttribute('data-testid')));
-        // aufraeumen-3, Board 20: ① zur Seite legen, „Fällig“, ③ Überschuss der nächsten Monate, then „Ansparen“
-        expect(order).toEqual(['plan-card-set', 'plan-card-due', 'plan-card-left', 'plan-mode']);
-        await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(3);
+        expect(order).toEqual(['plan-card-set', 'plan-card-year', 'plan-card-due', 'plan-card-left', 'plan-mode']);
+        await expect(sheet.locator('[data-testid^="plan-card-"]')).toHaveCount(4);
         const before = await values(page);
         expect(before.left).toBe(surplus);
         // ① = „Rücklage“ of the month card of the salary being planned (its month: data-period)

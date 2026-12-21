@@ -292,7 +292,7 @@
   --c-green-from: #3e8f2e; /* Polster-Balken: Verlauf zwischen zwei deckenden Farben */
   --c-green-to: #8fd14f;
   --bar-stripe: rgba(40, 80, 30, 0.18); /* redesign-2-grafiken: the striped rest of a bar / column (Board 28) */
-  --year-bar: rgba(20, 40, 20, 0.22); /* redesign-2-grafiken: a neutral column of a year chart */
+  --year-bar: rgba(20, 40, 20, 0.5); /* redesign-2-grafiken: a neutral column of a year chart */
   --sheet-flat-bg: rgba(250, 251, 249, 0.92); /* redesign-2-grafiken: Plan, Polster, Überschuss (≥ .90) */
   --sheet-x-bg: rgba(255, 255, 255, 0.66);
   --sheet-x-rim: rgba(255, 255, 255, 0.9);
@@ -301,7 +301,7 @@
   --amount-field: rgba(20, 40, 20, 0.05); /* redesign-2-grafiken: an amount field in the Überschuss sheet */
   --chart-dot-rim: #f3f4f1; /* redesign-2-grafiken: the ring of the end dot of the Polster line */
   --surplus-s1: 62%;
-  --surplus-l1: 42%;
+  --surplus-l1: 36%;
   --surplus-s2: 70%;
   --surplus-l2: 58%;
   --c-tab-on: 210 245 169; /* aktiver Tab */
@@ -542,7 +542,7 @@
     --c-green-from: #4fae3a;
     --c-green-to: #b4e66a;
     --bar-stripe: rgba(255, 255, 255, 0.16);
-    --year-bar: rgba(255, 255, 255, 0.22);
+    --year-bar: rgba(255, 255, 255, 0.34);
     --sheet-flat-bg: rgba(22, 29, 25, 0.92);
     --sheet-x-bg: rgba(30, 40, 35, 0.62);
     --sheet-x-rim: rgba(255, 255, 255, 0.08);
@@ -774,7 +774,7 @@
   --c-green-from: #4fae3a;
   --c-green-to: #b4e66a;
   --bar-stripe: rgba(255, 255, 255, 0.16);
-  --year-bar: rgba(255, 255, 255, 0.22);
+  --year-bar: rgba(255, 255, 255, 0.34);
   --sheet-flat-bg: rgba(22, 29, 25, 0.92);
   --sheet-x-bg: rgba(30, 40, 35, 0.62);
   --sheet-x-rim: rgba(255, 255, 255, 0.08);

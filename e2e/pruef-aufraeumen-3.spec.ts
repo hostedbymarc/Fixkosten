@@ -130,7 +130,7 @@ test.describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
     await shot(page, 'polster');
     if (BEFORE) return;
     await expect(page.getByTestId('polster-progress')).toHaveText(/^€\s577 bis zum Ziel$/);
-    await expect(page.getByTestId('polster-goal')).toHaveText(/^Ziel €\s20\.000$/);
+    await expect(page.getByTestId('polster-goal-card')).toHaveAttribute('data-goal', '2000000');
     await expect(page.getByTestId('polster-balance')).toHaveText(/^€\s19\.423$/);
     await expect(page.getByTestId('polster-pays-sentence')).toHaveText('Reicht für 5,7 Monate Fixkosten.');
   });

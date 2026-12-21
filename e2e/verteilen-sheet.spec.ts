@@ -97,7 +97,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // ── Golden start: Übrig 3.592,19 · Topf 1.001,81 · Polster 19.423,12
         expect(await look()).toEqual({ left: 359219, topf: 100181, polster: 1942312 });
         await expect(chip).toHaveAttribute('data-kind', 'split');
-        await expect(chip).toHaveText(/Verteilen/);
+        await expect(chip).toHaveText('Überschuss verteilen');
 
         // ── Q/R: chip → own sheet; nothing ticked, the button disabled
         await openVerteilen(page, tap);

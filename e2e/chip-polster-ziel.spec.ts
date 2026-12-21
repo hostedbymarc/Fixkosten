@@ -56,10 +56,11 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       const goal = page.getByTestId('polster-goal-input');
       await goal.fill('5000');
       await goal.press('Enter');
-      await expect(page.getByTestId('polster-goal')).toHaveText('Ziel € 5.000');
+      // redesign-2-grafiken: the goal shows as „€ X bis zum Ziel“ under the Stand
+      await expect(page.getByTestId('polster-progress')).toHaveText(/^€\s5\.000 bis zum Ziel$/);
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('polster-sheet')).toHaveCount(0);
-      await expect(page.getByTestId('polster-card-goal')).toHaveText('von € 5.000');
+      await expect(page.getByTestId('polster-card-progress')).toHaveText(/^€\s5\.000 bis zum Ziel$/);
       await expect(page.getByTestId('polster-card-set-goal')).toHaveCount(0);
     });
 

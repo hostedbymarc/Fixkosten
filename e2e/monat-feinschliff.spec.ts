@@ -84,24 +84,16 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('next-salary-text')).toHaveText('November-Gehalt, kommt am 25.11.');
         await expect(card).not.toContainText('geschätzt');
 
-        // folded by default: salary, „Frei für dich“; ① ② ③ hidden; no pill (spielgeld-pille-rechenfehler)
-        const toggle = page.getByTestId('dein-monat-split-toggle');
-        await expect(toggle).toHaveText('So teilt sich dein Gehalt');
-        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await expect(page.getByTestId('dein-monat-transfer')).toBeHidden();
-        await expect(page.getByTestId('dein-monat-free-value')).toBeVisible();
-        await expect(page.getByTestId('dein-monat-pill')).toHaveCount(0);
-        await shot(page, `${tag}-november-zu`);
-        await tap(toggle);
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        // redesign-2-grafiken: no fold – the legend of four always open, the Überschuss in the half circle; no pill
+        await expect(page.getByTestId('dein-monat-split-toggle')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-transfer')).toBeVisible();
         await expect(page.getByTestId('dein-monat-wealth')).toBeVisible();
-        await page.waitForTimeout(400);
+        await expect(page.getByTestId('dein-monat-free-value')).toBeVisible();
+        await expect(page.getByTestId('dein-monat-pill')).toHaveCount(0);
         await shot(page, `${tag}-november-auf`);
-        // kept over a restart
+        // the same after a restart
         await page.reload();
         await appSettled(page);
-        await expect(page.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'true');
         await expect(page.getByTestId('dein-monat-transfer')).toBeVisible();
 
         // the salary: tap, change → „Frei für dich“ follows at once
@@ -116,8 +108,6 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await page.keyboard.press('Enter');
         await expect(page.getByTestId('dein-monat-salary-value')).toHaveText(/€\s8\.302,50/);
         await expect.poll(() => valueOf(page.getByTestId('dein-monat-free-value'))).toBeCloseTo(free + 8302.5 - salary, 2);
-        await tap(page.getByTestId('dein-monat-split-toggle'));
-        await expect(page.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'false');
 
         // October (past) and December (future): the same card head (alle-monate-gleich), no Netto tile
         await toMonth(page, 'Oktober');
@@ -186,12 +176,8 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(status()).toHaveText(/^(Alle \d+ bezahlt|Alles bezahlt)/);
         await page.waitForTimeout(3500);
         await page.evaluate(() => window.scrollTo(0, 0));
-        await shot(page, `${tag}-november-erledigt-zu`);
+        await shot(page, `${tag}-november-erledigt`);
         await expect(peas()).toHaveCount(0);
-        await tap(page.getByTestId('dein-monat-split-toggle'));
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await shot(page, `${tag}-november-erledigt-auf`);
-        await tap(page.getByTestId('dein-monat-split-toggle'));
         await page.reload();
         await appSettled(page);
         await expect(page.getByTestId('feier-overlay')).toHaveCount(0);

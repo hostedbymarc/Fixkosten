@@ -121,7 +121,8 @@ test.describe('aufraeumen-3 · Kern', () => {
     await left.scrollIntoViewIfNeeded();
     await expect(left.getByRole('heading')).toHaveText('Überschuss der nächsten Monate');
     await expect(left.getByTestId('plan-left-row').first()).toBeVisible();
-    await expect(left.getByTestId('plan-left-row-salary').first()).toHaveText(/^Gehalt €\s[\d.,]+, (eingetragen|geplant)$/);
+    // redesign-2-grafiken: columns – the amount with + / − under each, then the month
+    await expect(left.getByTestId('plan-left-amount').first()).toHaveText(/^[+−]€\s[\d.,]+$/);
     await expect(page.getByTestId('plan-how-mode')).toBeVisible();
   });
 
@@ -135,7 +136,7 @@ test.describe('aufraeumen-3 · Kern', () => {
     await shot(page, 'polster');
     if (BEFORE) return;
     await expect(page.getByTestId('polster-progress')).toHaveText(/^€\s577 bis zum Ziel$/);
-    await expect(page.getByTestId('polster-goal')).toHaveText(/^Ziel €\s14\.000$/);
+    await expect(page.getByTestId('polster-goal-card')).toHaveAttribute('data-goal', '1400000');
     await expect(page.getByTestId('polster-balance')).toHaveText(/^€\s13\.423$/);
     await expect(page.getByTestId('polster-pays-sentence')).toHaveText(/^Reicht für \d+,\d Monate Fixkosten\.$/);
     await expect(page.getByText('Damit zahlst du')).toHaveCount(0);

@@ -29,7 +29,7 @@ import { ACTION, BUTTON, CushionSplit, SurplusDiff, useCushionWrite } from './Po
 const fixed = (cents: number) => formatEUR(cents / 100, { fixed: true });
 
 /** redesign-2-grafiken (Board 28): Rücklage and Polster green, Investiert in the colour of Vermögensaufbau */
-const SPLIT_COLOR: Record<SheetRowKey, string> = { reserve: '--verteilen-ruecklage', cushion: '--verteilen-ruecklage', invested: '--donut-vermoegen' };
+const SPLIT_COLOR: Record<SheetRowKey, string> = { reserve: '--hero-progress', cushion: '--hero-progress', invested: '--donut-vermoegen' };
 
 /** The one place „{Monat}-Überschuss“ lives: opened via openVerteilen() (the chip of the month card). */
 export function VerteilenHost({ ds, active }: { ds: Dataset; active: Period }) {

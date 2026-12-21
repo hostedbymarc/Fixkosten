@@ -1,7 +1,5 @@
 // redesign-2-grafiken: contrast of the new graphics and texts, light and dark, from src/styles/tokens.css.
-// Graphics that carry a value alone ≥ 3:1; text ≥ 4.5:1. A mark whose value stands beside it as text (the
-// columns of „Unregelmäßig“ and „Überschuss der nächsten Monate“, the parts of the split bar, the mini year
-// chart's neutral bars) only has to stand apart from the surface (≥ 1.5:1, as the hero segments in #85).
+// Every graphic ≥ 3:1 (bars, columns, lines, the parts of the split bar); text ≥ 4.5:1.
 // The measured values are printed (MESS) for the protocol.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -83,17 +81,26 @@ for (const [mode, vars, page] of [
     // alone: the progress bar, the next month, the Polster line and its end dot, the goal line
     check('Fortschritt / nächster Monat / Polster-Linie (--hero-progress)', rgb(vars, '--hero-progress', sheet), 3);
     check('Ziellinie (--c-ink-soft)', rgb(vars, '--c-ink-soft', sheet), 3);
-    check('Investiert im Split-Balken (--donut-vermoegen)', rgb(vars, '--donut-vermoegen', sheet), 1.5);
-    check('Rücklage/Polster im Split-Balken (--verteilen-ruecklage)', rgb(vars, '--verteilen-ruecklage', sheet), 1.5);
-    check('neutrale Säule (--year-bar)', rgb(vars, '--year-bar', sheet), 1.5);
+    check('Investiert im Split-Balken (--donut-vermoegen)', rgb(vars, '--donut-vermoegen', sheet), 3);
+    check('Rücklage/Polster im Split-Balken (--hero-progress)', rgb(vars, '--hero-progress', sheet), 3);
+    check('neutrale Säule (--year-bar)', rgb(vars, '--year-bar', sheet), 3);
     for (const [name, h] of [
       ['rot', 9],
       ['orange', 30],
       ['gelbgrün', 73],
       ['grün', 112],
     ] as const) {
-      check(`Überschuss-Säule ${name} (Hue ${h}, unten)`, hsl(h, pct(resolve(vars, '--surplus-s1')), pct(resolve(vars, '--surplus-l1'))), 1.5);
+      check(`Überschuss-Säule ${name} (Hue ${h}, unten)`, hsl(h, pct(resolve(vars, '--surplus-s1')), pct(resolve(vars, '--surplus-l1'))), 3);
     }
+    // the half circle's segments on the hero glass: colours from #85, unchanged; each value also stands in the
+    // legend. Measured for the protocol, held to the #85 bound (≥ 1.5:1); below 3:1 is an open point there.
+    const hero = rgb(vars, '--hero-bg', page);
+    for (const key of ['direkt', 'spielgeld', 'vermoegen', 'ruecklage', 'ueberschuss'] as const)
+      it(`Halbkreis-Segment ${key} ≥ 1.5:1`, () => {
+        const c = contrast(rgb(vars, `--donut-${key}`, hero), hero);
+        MESS.push(`${mode} · Halbkreis-Segment ${key} (--donut-${key}, auf Hero-Glas): ${c.toFixed(2)}:1`);
+        expect(c).toBeGreaterThanOrEqual(1.5);
+      });
     // text
     check('Text (--c-ink)', rgb(vars, '--c-ink', sheet), 4.5);
     check('Text gedämpft (--c-ink-soft)', rgb(vars, '--c-ink-soft', sheet), 4.5);

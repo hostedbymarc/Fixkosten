@@ -35,19 +35,16 @@ const centsOf = async (l: Locator) => cents((await l.textContent())!);
 const plain = (s: string | null) => (s ?? '').replace(/[  ]/g, ' ');
 
 const ROWS = ['dein-monat-transfer', 'dein-monat-direct', 'dein-monat-wealth', 'dein-monat-unplanned'] as const;
-/** the parts of the card every month has, in order (hero-donut: the ring, the legend under the toggle, the Überschuss at the bottom) */
+/** the parts of the card every month has, in order (redesign-2-grafiken: status, half circle with the Überschuss in its middle, the legend always open) */
 const STRUCTURE = [
   'dein-monat-salary',
   'dein-monat-salary-title',
   'dein-monat-salary-when',
   'dein-monat-salary-value',
-  'hero-donut',
-  'dein-monat-split-toggle',
-  'dein-monat-split',
-  'dein-monat-split-sum',
   'dein-monat-bills',
-  'dein-monat-free',
+  'hero-half',
   'dein-monat-free-value',
+  'hero-legend',
 ];
 
 async function structure(page: Page): Promise<string[]> {
@@ -157,13 +154,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
             const text = (await page.getByTestId('next-salary-text').boundingBox())!;
             expect(text.height).toBeLessThan(24);
           }
-          // folded: the screenshot of the month
-          if ((await page.getByTestId('dein-monat-split-toggle').getAttribute('aria-expanded')) === 'true') await tap(page.getByTestId('dein-monat-split-toggle'));
+          // the screenshot of the month (redesign-2-grafiken: the legend is always open)
           await card.scrollIntoViewIfNeeded();
           await shot(page, `${tag}-${month.toLowerCase()}-zu`, card);
-          // open: ① – ④ and their lists; the lists add up to the rows, Überschuss = Netto − ① − ② − ③ − ④
-          await tap(page.getByTestId('dein-monat-split-toggle'));
-          await expect(page.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'true');
+          // ① – ④ and their lists; the lists add up to the rows, Überschuss = Gehalt − ① − ② − ③ − ④
           shapes[month] = await structure(page);
           // hero-donut: a row with 0 € is left out of the legend
           const present: string[] = [];
@@ -200,8 +194,7 @@ test.describe('Alle Monate gleich · Abläufe', () => {
     // Spielgeld € 300 (through „Plan ansehen“): ④ is at least the limit; ④ has no subline (komplett-ansparen)
     await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
     const without = await centsOf(page.getByTestId('dein-monat-free-value'));
-    // hero-donut: ④ is in the legend only when it is not 0 €; the legend opened to read it
-    await tap(page.getByTestId('dein-monat-split-toggle'));
+    // redesign-2-grafiken: the legend is always open
     const unplanned = page.getByTestId('dein-monat-unplanned-value');
     const spent = (await unplanned.count()) > 0 ? await centsOf(unplanned) : 0;
     await setSpielgeldSetting(page, '300');

@@ -986,6 +986,7 @@ function GoalCard({ settings, party, cover, children }: { settings: KontoSetting
     <section
       className="sheet-sec relative flex flex-col gap-1"
       data-testid={goal === null ? 'polster-head' : 'polster-goal-card'}
+      data-goal={goal ?? undefined}
       data-percent={goal === null ? undefined : pct}
       data-done={party ? '' : undefined}
       data-reached={head.reached || undefined}

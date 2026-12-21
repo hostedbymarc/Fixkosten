@@ -89,8 +89,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('dein-monat-over')).toHaveCount(0);
 
         // ① – ④: open, every list adds up to its row
-        if ((await page.getByTestId('dein-monat-split-toggle').getAttribute('aria-expanded')) !== 'true') await tap(page.getByTestId('dein-monat-split-toggle'));
-        await expect(page.getByTestId('dein-monat-split-toggle')).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.getByTestId('hero-legend')).toBeVisible();
         // hero-donut: a row with 0 € is not in the legend
         const present: string[] = [];
         for (const id of ROWS) if ((await page.getByTestId(id).count()) > 0) present.push(id);
