@@ -199,3 +199,70 @@ Wackler, in den Specs behoben (Aussage unverändert):
 - Status ohne eigenes Rücklagen-Konto: „Rücklage zur Seite gelegt“ statt „überwiesen“
 - Löschen-Knopf bleibt rot mit weißer Schrift; dafür neues Token `--c-on-danger` (weiß, beide Themen), der Test prüft
   jetzt dieses Paar statt `--c-on-paid` (das ist im dunklen Thema jetzt dunkel)
+
+## Fix nach der Vorschau (Marc, iPhone Safari)
+
+### 1. „Dein Plan“: Balken und Legende schwarz
+
+Ursache: kein fehlendes Token, sondern ein falsches Format. Die Komponente liest `rgb(var(--reserve-vorhanden))`.
+Nach dem Look-Umbau enthielten die Tokens volle Farben (`rgb(79 174 58)`, `rgba(…)`). Das ergibt `rgb(rgb(…))`:
+ungültig, SVG malt dann schwarz.
+
+Fix: Tokens wieder als Kanal-Tripel.
+
+- `--reserve-vorhanden` und `--reserve-neu-schraffur` = `var(--donut-ruecklage)` (Segment-Token Rücklage-Grün;
+  hell 79 174 58, dunkel 108 203 82)
+- `--reserve-neu-grund` = `20 40 20 / 0.08` (hell), `255 255 255 / 0.08` (dunkel)
+- Schon da: gefüllt. Vom {Monat}-Gehalt: dasselbe Grün, schraffiert. Rest: gestrichelt wie bisher
+
+Suche nach `var(--…)` ohne Definition (alle Dateien in `src/`, `index.html`, `tailwind.config.js`):
+
+| Variable | Befund |
+|---|---|
+| `--glass-blur` | nirgends gesetzt; überall mit Ersatzwert `24px` gelesen. Wirkt wie gewollt |
+| `--amount`, `--cents`, `--end`, `--fit-em`, `--pea-size`, `--aurora-*`, `--nebel-image`, `--glass-inset` | inline aus TSX gesetzt |
+| `--boot-base`, `--boot-mark`, `--boot-mesh`, `--boot-safe-top`, `--o` | im Boot-Splash als CSS-String gesetzt |
+| `--c`, `--cat-*`, `--donut-*` | dynamische Namen; alle Ziele definiert |
+
+Echt undefiniert: keine. Falsches Format (Farbe statt Tripel in `rgb(var(…))`): `--reserve-vorhanden`,
+`--reserve-neu-schraffur`, `--reserve-neu-grund`, hell und dunkel.
+
+### 2. Hero: innerer Ring schwarz
+
+Ursache: Ring und Endpunkt nutzten `--hero-ring` bzw. `--hero-ink`. Seit dem Look ist das die Tintenfarbe.
+
+Fix: neues Token `--hero-progress` für Ring und Endpunkt. Spur: `--donut-progress-track` = `var(--line)`.
+
+- Dunkel: Rücklage-Grün (`--c-green`, 108 203 82)
+- Hell: tiefere Stufe des Rücklage-Grüns, #3e8f2e (wie der Verlaufsanfang des Polster-Balkens). Das helle
+  Rücklage-Grün hat auf dem hellen Hero nur 2,72:1; Grafik braucht ≥ 3:1. Mit #3e8f2e: 3,9:1
+- `--hero-ring` bleibt unverändert, weil es im Hero auch als Akzentfarbe dient
+
+### 3. „Netto“ → „Gehalt“ (R4)
+
+Alle sichtbaren Texte geprüft (Kommentare ausgenommen):
+
+| Stelle | vorher | nachher |
+|---|---|---|
+| Analyse → Sparquote | „€ X aus dem Netto gespart“ | „€ X vom Gehalt gespart“ |
+| Analyse → Sparquote (Monatsbeginn 1) | „Netto € X“ | „Gehalt € X“ |
+| Analyse → Sparquote, Aufteilung | „Aus dem Netto“ | „Vom Gehalt“ |
+| Analyse → Verlauf (Screenreader) | „kein Netto erfasst“ | „kein Gehalt erfasst“ |
+| Analyse → Leerzustand | „Netto eintragen“ | „Gehalt eintragen“ |
+| ⓘ Frei verfügbar im Ø-Monat | „Netto € … − Ø Fixkosten …“ | „Gehalt € … − Ø Fixkosten …“ |
+| ⓘ Abzüge (Hero) | „Netto € … − Abzüge …“ | „Gehalt € … − Abzüge …“ |
+| ⓘ Einstellungen, Gehalt zum Planen | „Dein normales Netto ohne Sonderzahlungen.“ | „Dein normales Gehalt ohne Sonderzahlungen.“ |
+| ⓘ Monat, Abzüge | „… von deinem Netto abgeht …“ | „… von deinem Gehalt abgeht …“ |
+
+Danach: kein „Netto“ mehr in sichtbaren Texten. Rechnung und Datenfelder (`netSalary`) unverändert.
+
+### Tests
+
+- Neu: `src/lib/css-vars.test.ts`. Jede verwendete Variable ist definiert oder hat einen Ersatzwert. Jede
+  Variable in `rgb(var(…))` und in Tailwinds `v()`/`c()` löst hell, dunkel (data-theme) und dunkel (System) zu
+  „R G B“ auf. Gegen die alten Tokens: 5 rot, mit dem Fix grün
+- `contrast-luxe.test.ts`: Bezahlt-Ring gegen Hero und gegen Spur ≥ 3:1
+- `e2e/redesign-1-grundlook.spec.ts`: gerenderte Farbe von Balken, Schraffur, Legende, Ring und Endpunkt =
+  Rücklage-Grün; 3 Projekte × hell/dunkel. Bilder `*-9-hero-ring.jpg`
+- Specs mit den alten Texten angepasst: audit, dom-figures, hero-abzuege, infotip, savings, help-texts
+  (tooltips), explain.test
