@@ -92,14 +92,13 @@ for (const [mode, vars, page] of [
     ] as const) {
       check(`Überschuss-Säule ${name} (Hue ${h}, unten)`, hsl(h, pct(resolve(vars, '--surplus-s1')), pct(resolve(vars, '--surplus-l1'))), 3);
     }
-    // the half circle's segments on the hero glass: colours from #85, unchanged; each value also stands in the
-    // legend. Measured for the protocol, held to the #85 bound (≥ 1.5:1); below 3:1 is an open point there.
+    // the half circle's segments (and the legend's swatches, the same tokens) on the hero glass: ≥ 3:1
     const hero = rgb(vars, '--hero-bg', page);
     for (const key of ['direkt', 'spielgeld', 'vermoegen', 'ruecklage', 'ueberschuss'] as const)
-      it(`Halbkreis-Segment ${key} ≥ 1.5:1`, () => {
+      it(`Halbkreis-Segment ${key} ≥ 3:1`, () => {
         const c = contrast(rgb(vars, `--donut-${key}`, hero), hero);
         MESS.push(`${mode} · Halbkreis-Segment ${key} (--donut-${key}, auf Hero-Glas): ${c.toFixed(2)}:1`);
-        expect(c).toBeGreaterThanOrEqual(1.5);
+        expect(c).toBeGreaterThanOrEqual(3);
       });
     // text
     check('Text (--c-ink)', rgb(vars, '--c-ink', sheet), 4.5);

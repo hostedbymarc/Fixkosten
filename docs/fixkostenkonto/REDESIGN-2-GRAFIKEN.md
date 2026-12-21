@@ -11,9 +11,27 @@ Rechnung unverändert: neue Grafiken lesen nur vorhandene Werte.
 - „Cash“ € 400 statt „Bausparen“ € 324
 - Haushalt € 2.402, nur im Februar € 2.401,67
 - Amex € 690 → € 717,80 ab 06.10.2027, dazu „Amex Turbopunkte“ € 15 im Oktober
-- Folge: Überschüsse € 76 kleiner; zwei Erwartungen in fix-nur-monat angepasst
-
 Oktober ergibt € 781,80 (717,80 + 49 + 15). Kein Ausweichwert nötig.
+
+**Korrektur (Fix auf #86):** Die frühere Zeile „Überschüsse € 76 kleiner“ war falsch. Haushalt −€ 76 und Cash
++€ 76 (statt Bausparen € 324) heben sich auf. Beide sind „vom Gehalt“, die Summe pro Monat bleibt gleich. Die
+Überschüsse sind unverändert gegenüber main:
+
+| Monat | main | Branch | Geprüft in |
+|---|---|---|---|
+| Dezember 2026 | +€ 3.492,19 | +€ 3.492,19 | `src/lib/pruef-aufraeumen-3.test.ts` c) (unverändert), `e2e/pruef-aufraeumen-3`, `e2e/redesign-2-grafiken` |
+| Jänner 2027 | +€ 13,81 | +€ 13,81 | dieselben |
+| Februar 2027 | +€ 677,33 | +€ 677,33 | dieselben |
+
+Angepasst wurden nur Texte zum Haushalt-Betrag, nicht die Überschüsse. Grund: Haushalt ist am Gerät € 2.402
+(Februar € 2.401,67) statt € 2.478 (€ 2.477,67).
+
+| Test | alt | neu |
+|---|---|---|
+| `e2e/fix-nur-monat` „Monat Dezember …“: Notiz und `next-change` der Zeile Haushalt | „im Februar € 2.477,67“ | „im Februar € 2.401,67“ |
+| `src/lib/fix-nur-monat.test.ts`: onlyMonthAt Haushalt Februar | 2477,67 / sonst 2478 | 2401,67 / sonst 2402 |
+| `src/lib/fix-nur-monat.test.ts`: Notiz Blick Dezember | „im Februar € 2.477,67“ | „im Februar € 2.401,67“ |
+| `src/lib/fix-nur-monat.test.ts`: Notiz Februar | „nur im Februar, sonst € 2.478“ | „nur im Februar, sonst € 2.402“ |
 
 ## 1. Was sich ändert
 
@@ -42,7 +60,8 @@ Werte aus dem Board (marc-dez-2026, heute 20.12.2026), alle im Spec `redesign-2-
 ## 2. Auslegungen
 
 - Status der Karte „Nächster großer Monat“: zu kurz → Fehlbetrag; schon angespart oder gedeckt → „Schon angespart“;
-  kommt mit dem nächsten Gehalt → „kommt mit dem {Monat}-Gehalt“; sonst „Mit deinem Plan bist du vorbereitet.“
+  kommt mit dem nächsten Gehalt → „kommt mit dem {Monat}-Gehalt“; sonst keine Nebenzeile (Fix auf #86: der Satz
+  „Mit deinem Plan bist du vorbereitet.“ entfällt, auch im Screenreader-Text)
 - Plan-Säulen „Überschuss“: Gehalt und „aus dem Polster“ als Unterzeile entfallen, wie im Board
 - Sheet-Deckkraft .92 (Vorgabe ≥ .90). WebKit headless zeichnet keinen Blur in Screenshots. Auf den
   iPhone-Bildern wirkt das Sheet deshalb durchsichtiger. Gemessen: rgba(250, 251, 249, .92)
@@ -65,18 +84,26 @@ Gemessen in `src/lib/contrast-grafiken.test.ts` (Werte mit `MESS=1`). Grund ist 
 | Überschuss-Säule orange (Hue 30, unten) | 5,27 | 5,44 | 3 |
 | Überschuss-Säule gelbgrün (Hue 73, unten) | 3,27 | 9,17 | 3 |
 | Überschuss-Säule grün (Hue 112, unten) | 3,70 | 8,01 | 3 |
-| Halbkreis-Segment direkt (--donut-direkt, auf Hero-Glas) | 2,37 | 4,30 | (1,5, #85) |
-| Halbkreis-Segment spielgeld (--donut-spielgeld, auf Hero-Glas) | 1,68 | 8,28 | (1,5, #85) |
-| Halbkreis-Segment vermoegen (--donut-vermoegen, auf Hero-Glas) | 3,08 | 5,82 | (1,5, #85) |
-| Halbkreis-Segment ruecklage (--donut-ruecklage, auf Hero-Glas) | 2,74 | 7,69 | (1,5, #85) |
-| Halbkreis-Segment ueberschuss (--donut-ueberschuss, auf Hero-Glas) | 3,34 | 7,17 | (1,5, #85) |
+| Halbkreis-Segment direkt (--donut-direkt, auf Hero-Glas) | 3,07 | 4,30 | 3 |
+| Halbkreis-Segment spielgeld (--donut-spielgeld, auf Hero-Glas) | 3,09 | 8,28 | 3 |
+| Halbkreis-Segment vermoegen (--donut-vermoegen, auf Hero-Glas) | 3,08 | 5,82 | 3 |
+| Halbkreis-Segment ruecklage (--donut-ruecklage, auf Hero-Glas) | 3,07 | 7,69 | 3 |
+| Halbkreis-Segment ueberschuss (--donut-ueberschuss, auf Hero-Glas) | 3,34 | 7,17 | 3 |
 | Text (--c-ink) | 16,19 | 15,44 | 4,5 |
 | Text gedämpft (--c-ink-soft) | 7,00 | 8,48 | 4,5 |
 | Textknopf (--c-link) | 5,73 | 10,89 | 4,5 |
 
-**Offen:** drei Halbkreis-Segmente liegen hell unter 3:1 (Direkt 2,37, Spielgeld 1,68, Rücklage 2,74). Die Farben
-stammen aus #85 und dem Board, unverändert. Jeder Wert steht zusätzlich als Text in der Legende. Dunkel liegen alle
-über 4,3. Für 3:1 müssten Spielgeld und Direkt deutlich dunkler werden. Das weicht vom Board ab. Entscheidung bei Marc.
+**Fix auf #86: Halbkreis hell auf ≥ 3:1.** Gleicher Farbton (HSL-Hue ± 0,8°), nur dunkler, Spielgeld auch
+kräftiger. Dunkel unverändert. Die Legenden-Farbfelder nutzen dieselben Tokens und ziehen mit. „Schon da“ im Plan
+(`--reserve-vorhanden` = Rücklage-Token) wird damit ebenfalls etwas dunkler.
+
+| Segment (hell, auf Hero-Glas) | vorher | Kontrast | nachher | Kontrast |
+|---|---|---|---|---|
+| Direkt bezahlt | 157 170 147 | 2,37 | 134 150 121 | 3,07 |
+| Spielgeld | 241 190 63 | 1,68 | 188 135 3 | 3,09 |
+| Rücklage | 79 174 58 | 2,74 | 75 164 55 | 3,07 |
+
+Die Testgrenze für alle Halbkreis-Segmente ist jetzt 3:1 (hell und dunkel).
 
 Neue Tokens für 3:1: `--year-bar` hell .50 / dunkel .34 (vorher .22), `--surplus-l1` hell 36 % (vorher 42 %).
 
@@ -103,8 +130,8 @@ Neue Tokens für 3:1: `--year-bar` hell .50 / dunkel .34 (vorher .22), `--surplu
 | Perf | 6 von 6 grün, siehe unten |
 | Screenshots | hell und dunkel × iphone-pro-max, ipad-pro, desktop in `docs/screenshots/redesign-2-grafiken` |
 
-**Offen: test:schnell ≤ 20 min nicht erfüllt (51,5 min).** Grund: der Branch berührt 28 Specs. Viele davon laufen
-6 Viewports × hell/dunkel im Desktop-Projekt. Wie in #85 kein Selbst-Merge.
+test:schnell ≤ 20 min nicht erfüllt (51,5 min). Grund: der Branch berührt 28 Specs. Viele davon laufen
+6 Viewports × hell/dunkel im Desktop-Projekt. Von Marc für diesen Sprint freigegeben.
 
 In den Specs gefundene App-Fehler, behoben:
 
@@ -147,4 +174,4 @@ Polster, Überschuss, Analyse.
 - Polster-Sheet: Linie, Ziel, „heute“ lesbar
 - Plan-Sheet: Säulen und Farbtöne wie im Board
 - „Transparenz reduzieren“ an: Sheets deckend
-- Kontrast der drei hellen Halbkreis-Segmente beurteilen
+- Die drei dunkleren hellen Halbkreis-Farben ansehen (Spielgeld wirkt jetzt bernsteinbraun)

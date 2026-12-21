@@ -223,7 +223,6 @@ export const KONTO_TEXTS = {
 
   // · Nächster großer Monat
   'big.title': 'Nächster großer Monat',
-  'big.ready': 'Mit deinem Plan bist du vorbereitet.',
   'big.short': 'Geht sich nicht aus. Dir fehlen {betrag}.',
   'big.saved': 'Schon angespart',
   'big.covered': 'Schon gedeckt',

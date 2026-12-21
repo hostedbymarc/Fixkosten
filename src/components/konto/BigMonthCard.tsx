@@ -45,7 +45,7 @@ export function BigMonthCard({ ds, plan, settings, period, start, className = ''
           ? t('big.saved')
           : cover?.kind === 'comes'
             ? t('big.comes', { gehalt: salaryName(cover.period, start) })
-            : t('big.ready');
+            : null; // redesign-2-grafiken: ready, nothing to add – no subline
   return (
     <button
       ref={button}
@@ -58,19 +58,21 @@ export function BigMonthCard({ ds, plan, settings, period, start, className = ''
       data-saved={(ready && big.saved) || undefined}
       data-cover={cover?.kind}
       data-period={big.period}
-      aria-label={`${t('big.title')}: ${monthName(big.period)}, ${money(big.total)}. ${status}`}
+      aria-label={`${t('big.title')}: ${monthName(big.period)}, ${money(big.total)}.${status ? ` ${status}` : ''}`}
     >
       <span className="num flex w-full items-baseline justify-between gap-3 t-head text-ink" data-testid="big-month-head">
         <span>{monthName(big.period)}</span>
         <span>{money(big.total)}</span>
       </span>
-      <span className="flex w-full items-end justify-between gap-3">
-        <span
-          className={`num min-w-0 text-[14px] leading-snug ${ready ? 'text-ink-soft' : kind === 'short' ? 'text-over' : 'text-warn'}`}
-          data-testid="big-month-status"
-        >
-          {status}
-        </span>
+      <span className={`flex w-full items-end gap-3 ${status ? 'justify-between' : 'justify-end'}`}>
+        {status && (
+          <span
+            className={`num min-w-0 text-[14px] leading-snug ${ready ? 'text-ink-soft' : kind === 'short' ? 'text-over' : 'text-warn'}`}
+            data-testid="big-month-status"
+          >
+            {status}
+          </span>
+        )}
         <YearMini bars={year.bars} max={max} />
       </span>
     </button>

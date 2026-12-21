@@ -74,7 +74,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
       if (!BEFORE) {
         // redesign-2-grafiken: a short card – no lines; the status and a mini year chart (Jänner = the next month)
         await expect(big.getByTestId('big-month-line')).toHaveCount(0);
-        await expect(big.getByTestId('big-month-status')).toHaveText(/^(kommt mit dem Dezember-Gehalt|Schon angespart|Mit deinem Plan bist du vorbereitet\.)$/);
+        // redesign-2-grafiken: ready without anything to add → no subline
+        if ((await big.getByTestId('big-month-status').count()) > 0) await expect(big.getByTestId('big-month-status')).toHaveText(/^(kommt mit dem Dezember-Gehalt|Schon angespart)$/);
+        expect(await big.getAttribute('aria-label')).not.toContain('vorbereitet');
         const bars = big.getByTestId('big-month-year').locator('rect');
         await expect(bars).toHaveCount(12);
         await expect(bars.first()).toHaveAttribute('data-cents', '88900');

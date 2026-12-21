@@ -203,7 +203,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(big).toHaveAttribute('data-ready', String(bigLevel === 'ok'));
         if (bigLevel === 'short') expect(await textOf(big.getByTestId('big-month-status'))).toMatch(/^Geht sich nicht aus\. Dir fehlen €\s[\d.]+,\d{2}\.$/);
         // plan-drei-antworten: never „Polster deckt es“
-        expect(await textOf(big.getByTestId('big-month-status'))).not.toMatch(/Polster/);
+        expect(plain(await big.textContent())).not.toMatch(/Polster/);
         expect(bigPeriod).toMatch(/^\d{4}-\d{2}$/);
       });
     });
