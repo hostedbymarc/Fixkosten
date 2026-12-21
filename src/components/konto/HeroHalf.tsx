@@ -22,15 +22,16 @@ const money = (cents: number) => formatEUR(Math.abs(cents) / 100, { fixed: true 
 
 export function HeroHalf({ half, selected, onSelect }: { half: Half; selected: HalfKey | null; onSelect: (key: HalfKey | null) => void }) {
   const box = useRef<HTMLDivElement>(null);
-  // a tap outside the arc ends the choice
+  // a tap outside the arc ends the choice – on click, not pointerdown: the open legend line folds after the tap
+  // has reached its target, so the layout never moves under the finger
   useEffect(() => {
     if (!selected) return;
-    const away = (e: PointerEvent) => {
+    const away = (e: MouseEvent) => {
       const el = e.target as Element;
       if (box.current && !box.current.contains(el) && !el.closest?.('[data-testid="hero-legend"]')) onSelect(null);
     };
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    document.addEventListener('click', away);
+    return () => document.removeEventListener('click', away);
   }, [selected, onSelect]);
 
   let at = 0;

@@ -129,6 +129,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         // over the limit: one muted line in the warn token under the Überschuss
         expect(plain(await page.getByTestId('dein-monat-over').textContent())).toBe('Spielgeld € 150 drüber');
         await expect(card).toHaveAttribute('data-state', 'short');
+        // redesign-2-grafiken: one legend line open at a time
+        const unplanned = page.getByTestId('dein-monat-unplanned-toggle');
+        if ((await unplanned.getAttribute('aria-expanded')) !== 'true') await tap(unplanned);
         await expect(page.getByTestId('dein-monat-unplanned-list')).toContainText('Konzert');
         await expectListIsRow(page, 'dein-monat-unplanned');
         await page.getByTestId('dein-monat').scrollIntoViewIfNeeded();
@@ -148,11 +151,13 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect.poll(() => centsOf(page.getByTestId('dein-monat-free-value'))).toBe(left);
         await expect(page.getByTestId('dein-monat-over')).toHaveCount(0);
         await expect(page.getByTestId('dein-monat-unplanned-sub')).toHaveCount(0);
+        if ((await unplanned.getAttribute('aria-expanded')) !== 'true') await tap(unplanned);
         await expect(page.getByTestId('dein-monat-unplanned-list').locator('[data-muted]')).toContainText('Konzert');
         await page.getByTestId('dein-monat').scrollIntoViewIfNeeded();
         await shot(page, `${tag}-03-andere-quelle`, card);
 
         // the next salary opens „Dein Plan“ (unchanged: from the next salary)
+        await settled(page);
         await tap(page.getByTestId('next-salary'));
         await expect(page.getByTestId('plan-sheet')).toBeVisible();
         await closePlan(page);
