@@ -51,7 +51,7 @@ import { BottomSheet } from '../BottomSheet';
 import { Confetti } from '../Confetti';
 import { AmountInput, SwitchField } from '../form';
 import { defaultFromSalary, fromSalaryOf } from '../../lib/sparquote';
-import { CheckIcon, ChevronRight, TrashIcon } from '../Icons';
+import { CheckIcon, TrashIcon } from '../Icons';
 import { useToast } from '../Toast';
 import { historyDate, polsterHead, polsterInfo, polsterSentence, ruleText } from '../../lib/polsterText';
 import { useMonthPlan } from './DeinMonatCard';
@@ -62,8 +62,6 @@ import { InfoTip } from '../InfoTip';
 
 /** cents → „€ 14.000“ (cents only when there are any) */
 const eur = (cents: number) => formatEUR(cents / 100);
-/** months with one decimal („4,1“) */
-const dec = (n: number) => n.toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export const BUTTON = 'focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-[15px] font-semibold';
 /** the main action of a card or sheet (redesign-1-grundlook: filled pill in the text colour) */
 export const ACTION =
@@ -91,24 +89,28 @@ export function useSurplusOffer(ds: Dataset, period: Period, active: Period, lef
 }
 
 /** „Verteilen ›“ / „✓ Verteilt ›“ / „€ Z aus dem Polster ›“: opens „{Monat}-Überschuss“ (verteilen-sheet). */
-export function SurplusChip({ ds, period, active, left }: { ds: Dataset; period: Period; active: Period; left: number | null }) {
+/**
+ * redesign-2-grafiken: the button at the bottom of the hero, full width – „Überschuss verteilen“ (opens the sheet),
+ * „€ X aus dem Polster“ when the Überschuss is negative, „✓ Verteilt“ once everything is booked. Filled, unless
+ * another filled action is on the card (`secondary`: at most one filled button per screen).
+ */
+export function SurplusButton({ ds, period, active, left, secondary = false }: { ds: Dataset; period: Period; active: Period; left: number | null; secondary?: boolean }) {
   const offer = useSurplusOffer(ds, period, active, left);
   const button = useRef<HTMLButtonElement>(null);
   if (offer === null) return null;
   const done = offer.kind === 'done';
-  const label = done ? t('donut.chip.done') : offer.kind === 'split' ? t('donut.chip.split') : t('donut.chip.out', { betrag: eur(offer.amount) });
+  const label = done ? t('donut.chip.done') : offer.kind === 'split' ? t('half.split') : t('donut.chip.out', { betrag: eur(offer.amount) });
   return (
     <button
       ref={button}
       type="button"
       onClick={() => openVerteilen({ returnFocusTo: button.current, period })}
-      className="hero-chip focus-ring num inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-3 text-[13px] font-semibold"
+      className={`focus-ring press num mt-4 inline-flex w-full items-center justify-center gap-1 ${secondary || done ? 'btn-outline' : 'btn-primary'}`}
       data-testid="dein-monat-chip"
       data-kind={offer.kind}
     >
-      {done && <CheckIcon size={14} strokeWidth={2.6} className="mr-1 shrink-0" aria-hidden="true" />}
+      {done && <CheckIcon size={16} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />}
       {label}
-      <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
     </button>
   );
 }
@@ -148,64 +150,53 @@ function progressText(balance: number, goal: number): string {
 }
 
 /**
- * Screen 5: the Polster card of the active month, right under the green card. Stand, „von € Ziel“, the bar with
- * the next stage, „{p} % · fehlt € X“, „{n} Monate Fixkosten“; without a goal „Leg dein Polster-Ziel fest ›“.
- * A tap opens „Dein Polster“. polster-feinschliff: „+ Einzahlen“ / „− Entnehmen“ open it with the field.
+ * redesign-2-grafiken, 2: „Dein Polster“ as a short card – title left, Stand right (26 px light), the bar (gradient,
+ * the rest striped), „€ X bis zum Ziel“. Einzahlen / Entnehmen only in the sheet; a tap opens it.
  */
-export function PolsterCard({ plan }: { plan: MonthPlan }) {
+export function PolsterCard() {
   const { settings } = useKonto();
   const button = useRef<HTMLButtonElement>(null);
   const balance = settings.cushionBalance ?? 0;
   const goal = settings.cushionGoal;
-  const cover = useMemo(() => cushionCover(plan, balance, goal), [plan, balance, goal]);
-  const moves = goal !== null || settings.cushionBalance !== null;
+  const head = polsterHead(balance, goal);
   return (
-    <div
-      className="glass glass-tile surface flex w-full min-w-0 flex-col gap-1 p-2 md:p-3"
-      data-testid="polster-card"
-      data-goal={goal ?? undefined}
-      data-balance={settings.cushionBalance ?? undefined}
-    >
+    <div className="glass glass-tile surface w-full min-w-0" data-testid="polster-card" data-goal={goal ?? undefined} data-balance={settings.cushionBalance ?? undefined}>
       <button
         ref={button}
         type="button"
         onClick={() => openPolster({ returnFocusTo: button.current })}
-        className="press focus-ring flex w-full min-w-0 flex-col gap-2.5 rounded-2xl p-2 text-left"
+        className="press focus-ring flex w-full min-w-0 flex-col gap-2 rounded-[inherit] px-[18px] py-4 text-left"
         data-testid="polster-card-open"
       >
-        <span className="flex w-full items-center justify-between gap-2">
-          <span className="text-[13px] font-medium text-ink-mute">{t('cushion.card')}</span>
-          <ChevronRight className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
+        <span className="flex w-full items-baseline justify-between gap-3">
+          <span className="t-head text-ink">{t('cushion.card')}</span>
+          {goal === null ? null : (
+            <span className="t-card text-ink" data-testid="polster-card-balance">
+              {eur(balance)}
+            </span>
+          )}
         </span>
         {goal === null ? (
-          <span className="text-[17px] font-semibold text-accent-ink" data-testid="polster-card-set-goal">
+          <span className="text-[15px] font-medium text-accent-ink" data-testid="polster-card-set-goal">
             {t('cushion.setGoal')}
           </span>
         ) : (
           <>
-            <span className="num flex w-full items-baseline justify-between gap-3">
-              <span className="text-[26px] font-light tracking-[-0.02em] text-ink" data-testid="polster-card-balance">
-                {eur(balance)}
-              </span>
-              <span className="text-[14px] text-ink-mute" data-testid="polster-card-goal">
-                {t('cushion.of', { betrag: eur(goal) })}
-              </span>
+            <span
+              className="bar-rest relative block h-2.5 w-full overflow-hidden rounded-full"
+              role="img"
+              aria-label={progressText(balance, goal)}
+              data-testid="polster-card-bar"
+              data-percent={cushionPercent(balance, goal) ?? 0}
+            >
+              <span className="fill-green absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (balance * 100) / goal)}%` }} />
             </span>
-            <CushionBar balance={balance} goal={goal} testId="polster-card-bar" />
-            <span className="num flex w-full flex-wrap justify-between gap-x-3 text-[13px]">
-              <span className="font-semibold text-accent-ink" data-testid="polster-card-progress">
-                {progressText(balance, goal)}
-              </span>
-              {cover.months !== null && (
-                <span className="text-ink-mute" data-testid="polster-card-months">
-                  {t('cushion.monthsN', { n: dec(cover.months) })}
-                </span>
-              )}
+            <span className="num text-[14px] text-ink-soft" data-testid="polster-card-progress">
+              {head.left}
             </span>
           </>
         )}
       </button>
-      {moves && <MoveButtons onMove={(dir, el) => openPolster({ returnFocusTo: el, move: dir })} testId="polster-card" />}
     </div>
   );
 }

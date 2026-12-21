@@ -227,8 +227,9 @@ export const KONTO_TEXTS = {
   'big.short': 'Geht sich nicht aus. Dir fehlen {betrag}.',
   'big.saved': 'Schon angespart',
   'big.covered': 'Schon gedeckt',
-  'big.comes': 'Kommt mit dem {gehalt}',
+  'big.comes': 'kommt mit dem {gehalt}',
   'big.more': '+ {n} weitere',
+  'big.year.aria': 'Unregelmäßige Zahlungen je Monat: {teile}',
   'big.spielgeld': 'Dein Gehalt zum Planen reicht nicht fürs volle Spielgeld.',
 
   // · polster-ziel: Sheet „Dein Polster“, die Karte im Monat-Tab, der Block in der grünen Karte
@@ -345,6 +346,13 @@ export const KONTO_TEXTS = {
   'donut.chip.split': 'Verteilen',
   'donut.chip.done': 'Verteilt',
   'donut.chip.out': '{betrag} aus dem Polster',
+  // redesign-2-grafiken: the half circle and its button
+  'half.surplus': 'Überschuss',
+  'half.missing': 'fehlt',
+  'half.aria': 'So teilt sich dein Gehalt: {teile}',
+  'half.seg.aria': '{name}, {betrag}. Tippen zeigt Positionen.',
+  'half.split': 'Überschuss verteilen',
+  'half.legend': 'So teilt sich dein Gehalt',
   'cushion.surplus.title': '{monat}-Überschuss',
   // verteilen-sheet: „{Monat}-Überschuss“ (the title is cushion.surplus.title)
   'verteilen.reserve': 'In die Rücklage',

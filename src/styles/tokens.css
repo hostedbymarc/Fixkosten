@@ -291,6 +291,8 @@
   --c-green: 79 174 58; /* Rücklage, Polster-Fortschritt */
   --c-green-from: #3e8f2e; /* Polster-Balken: Verlauf zwischen zwei deckenden Farben */
   --c-green-to: #8fd14f;
+  --bar-stripe: rgba(40, 80, 30, 0.18); /* redesign-2-grafiken: the striped rest of a bar / column (Board 28) */
+  --year-bar: rgba(20, 40, 20, 0.22); /* redesign-2-grafiken: a neutral column of a year chart */
   --c-tab-on: 210 245 169; /* aktiver Tab */
   /* Knöpfe: gefüllt (Pille in Textfarbe, Schrift invertiert), Umriss, Text */
   --c-btn: 20 32 15;
@@ -304,6 +306,9 @@
   --fs-big: 44px; /* große Zahl */
   --fw-big: 300;
   --fs-big-sheet: 52px; /* große Zahl in Sheets */
+  --fs-half: 36px; /* redesign-2-grafiken: Überschuss in der Mitte des Halbkreises (300) */
+  --fs-card: 26px; /* redesign-2-grafiken: Stand in der Polster-Kurzkarte (300) */
+  --fs-sheet-title: 24px; /* redesign-2-grafiken: Titel eines Sheets (500) */
   --fs-head: 17px; /* Überschrift */
   --fw-head: 500;
   --fs-text: 15px; /* Text */
@@ -522,8 +527,10 @@
 
     /* redesign-1-grundlook (Board 29) */
     --c-green: 108 203 82;
-    --c-green-from: #3e8f2e;
-    --c-green-to: #6ccb52;
+    --c-green-from: #4fae3a;
+    --c-green-to: #b4e66a;
+    --bar-stripe: rgba(255, 255, 255, 0.16);
+    --year-bar: rgba(255, 255, 255, 0.22);
     --c-tab-on: 46 90 34;
     --c-btn: 238 244 234;
     --c-on-btn: 14 20 17;
@@ -742,8 +749,10 @@
 
   /* redesign-1-grundlook (Board 29) */
   --c-green: 108 203 82;
-  --c-green-from: #3e8f2e;
-  --c-green-to: #6ccb52;
+  --c-green-from: #4fae3a;
+  --c-green-to: #b4e66a;
+  --bar-stripe: rgba(255, 255, 255, 0.16);
+  --year-bar: rgba(255, 255, 255, 0.22);
   --c-tab-on: 46 90 34;
   --c-btn: 238 244 234;
   --c-on-btn: 14 20 17;

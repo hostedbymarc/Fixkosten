@@ -22,11 +22,11 @@ import { useActiveMonth, useMonthStart } from '../../lib/useToday';
 import { CheckIcon, ChevronDown, ChevronRight } from '../Icons';
 import { AmountInput } from '../form';
 import { KontoSetup, useKontoEffects } from './KontoTile';
-import { FehlbetragSwatch, HeroDonut, segmentColor, segmentName } from './HeroDonut';
-import { SurplusChip } from './Polster';
-import { donut, pct1, ringAmounts, ringFigures, ringProgress, type RingAmounts, type RingFigures, type Segment, type SegmentKey } from '../../lib/heroDonut';
-import { quoteText, sparquote } from '../../lib/sparquote';
-import { InfoTip } from '../InfoTip';
+import { segmentName } from './HeroDonut';
+import { HalfSwatch, HeroHalf } from './HeroHalf';
+import { SurplusButton } from './Polster';
+import { ringAmounts, ringFigures, type RingAmounts, type RingFigures } from '../../lib/heroDonut';
+import { halfCircle, type HalfKey } from '../../lib/grafiken';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 const minus = (v: number) => `− ${money(v)}`;
@@ -77,19 +77,6 @@ export function DeinMonatCard({ ds, period, onOpenSalary }: { ds: Dataset; perio
 /** the one main action of the card: the filled button (redesign-1-grundlook, B5) */
 const ACTION = 'focus-ring press btn-primary';
 
-/** the value in a muted line, bright (as the amounts of the card) */
-function bright(text: string, value: string) {
-  const at = text.lastIndexOf(value);
-  if (at < 0) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <span className="font-semibold text-ink">{value}</span>
-      {text.slice(at + value.length)}
-    </>
-  );
-}
-
 function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Period; active: Period; onOpenSalary: () => void }) {
   const { settings } = useKonto();
   const start = useMonthStart();
@@ -108,19 +95,16 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const canConfirm = isActive && !plan.state.monthDone;
   const p = card.spielgeld;
   const status = p === null ? 'none' : p.over > 0 ? 'over' : 'ok';
-  const [splitOpen, setSplitOpen] = useSplitOpen();
   const noSalary = card.salary.value === null;
-  const ring = useMemo(() => donut(card), [card]);
-  const quote = useMemo(() => sparquote(card, settings.cushionMoves, settings.investedConfirmed, start), [card, settings.cushionMoves, settings.investedConfirmed, start]);
+  const half = useMemo(() => halfCircle(card), [card]);
   // rücklage-quelle-und-ring: the middle counts every bill and the Vermögensaufbau from the net; a later month with
   // nothing paid yet shows „€ X GEPLANT · davon € Y VERMÖGENSAUFBAU“ (its salary entered or still planned)
   const rf = useMemo(() => ringFigures(monthItems(ds, period, start)), [ds, period, start]);
-  const progress = ringProgress(rf);
-  const amounts = ringAmounts(rf, period > active && rf.paidCount === 0);
-  // a segment tapped: the legend opens on its row
-  const [selected, setSelected] = useState<SegmentKey | null>(null);
+  const planned = period > active && rf.paidCount === 0;
+  const amounts = ringAmounts(rf, planned);
+  // a segment tapped: its row of the legend opens
+  const [selected, setSelected] = useState<HalfKey | null>(null);
   useEffect(() => setSelected(null), [period]);
-  const legendOpen = splitOpen || selected !== null;
 
   return (
     <section
@@ -151,8 +135,11 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
       </div>
       {isActive && settings.planSalary === null && !settings.planSalaryHintSeen && <PlanSalaryHint />}
 
-      {/* hero-donut: where the salary goes (outside) and how many bills are paid (inside) */}
-      <HeroDonut donut={ring} progress={progress} planned={amounts.kind === 'planned'} selected={selected} onSelect={setSelected} />
+      {/* redesign-2-grafiken: the status in one line over the arc; while bills are open a thin bar (paid / all) */}
+      <BillsLine figures={rf} period={period} reserve={check ? (account ? 'account' : 'aside') : null} bar={!planned} />
+
+      {/* the half circle: where the salary goes, the Überschuss in the middle */}
+      <HeroHalf half={half} selected={selected} onSelect={setSelected} />
 
       {noSalary ? (
         <div className="flex flex-col items-center gap-2" data-testid="dein-monat-no-salary">
@@ -162,84 +149,44 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
           </button>
         </div>
       ) : (
-        <>
-          {/* „So teilt sich dein Gehalt“: the legend of the ring, folded away by default, the state kept per device */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelected(null);
-              void setSplitOpen(!legendOpen);
-            }}
-            aria-expanded={legendOpen}
-            aria-controls="dein-monat-split"
-            className="focus-ring -mx-2 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 text-left text-[14px] font-medium text-ink-soft hover:bg-white/5"
-            data-testid="dein-monat-split-toggle"
-          >
-            {t('month.split')}
-            <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${legendOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-          <div id="dein-monat-split" className="fold grid" data-open={legendOpen || undefined} data-testid="dein-monat-split" aria-hidden={!legendOpen} {...(!legendOpen ? { inert: '' } : {})}>
-            <div className="min-h-0 overflow-hidden">
-              <ol className="num flex flex-col">
-                {ring.rows.map((seg) => {
-                  const common = { key: seg.key, ds, seg, net: ring.net!, focused: selected === seg.key };
-                  if (seg.key === 'ruecklage')
-                    return (
-                      <Row
-                        {...common}
-                        row={card.reserve}
-                        testId="dein-monat-transfer"
-                        sub={isActive && current.period === plan.first.period ? inclText(plan) : undefined}
-                        note={card.fromReserve > 0 ? t('month.fromReserve', { betrag: money(card.fromReserve) }) : undefined}
-                      />
-                    );
-                  if (seg.key === 'direkt') return <Row {...common} row={card.direct} testId="dein-monat-direct" />;
-                  if (seg.key === 'vermoegen')
-                    return (
-                      <Row
-                        {...common}
-                        row={card.wealth}
-                        testId="dein-monat-wealth"
-                        sub={card.wealth.notFromNet > 0 ? t('month.wealth.notFromNet', { betrag: money(card.wealth.notFromNet) }) : undefined}
-                      />
-                    );
-                  if (seg.key === 'spielgeld')
-                    return <Row {...common} row={card.unplanned} testId="dein-monat-unplanned" spielgeld={p === null ? undefined : { period, limit: p.limit }} />;
-                  return <Row {...common} testId={seg.key === 'ueberschuss' ? 'dein-monat-surplus-row' : 'dein-monat-shortfall-row'} />;
-                })}
-              </ol>
-              <p className="num mt-1 flex justify-between gap-3 border-t border-dashed border-edge pt-2.5 text-[13px] text-ink-soft" data-testid="dein-monat-split-sum">
-                <span>{t('donut.sum')}</span>
-                <span className="font-semibold text-ink" data-testid="dein-monat-split-sum-value">
-                  {money(ring.net!)}
-                </span>
-              </p>
-              {quote && (
-                <div className="num flex items-start gap-1 pb-1 pt-1.5 text-[13px] leading-5 text-ink-soft" data-testid="dein-monat-sparquote" data-q1={quote.q1} data-q2={quote.q2 ?? undefined}>
-                  <p className="min-w-0 flex-1 pt-[3px]">
-                    <span data-testid="dein-monat-sparquote-q1">{bright(t('sparquote.line', { monat: monthName(period), q1: quoteText(quote.q1) }), `${quoteText(quote.q1)} %`)}</span>
-                    {quote.q2 !== null && (
-                      <>
-                        {', '}
-                        <span data-testid="dein-monat-sparquote-q2">{bright(t('sparquote.more', { q2: quoteText(quote.q2) }), `${quoteText(quote.q2)} %`)}</span>
-                      </>
-                    )}
-                  </p>
-                  <InfoTip label={`Erklärung: ${t('sparquote.info.title')}`} title={t('sparquote.info.title')} className="-my-2.5 shrink-0" testId="dein-monat-sparquote-info">
-                    <p>{t('sparquote.info')}</p>
-                  </InfoTip>
-                </div>
-              )}
-            </div>
-          </div>
-        </>
+        /* the legend, always shown (replaces „So teilt sich dein Gehalt“): colour, name, amount – a tap shows the positions */
+        <ol className="num mt-3 flex flex-col" aria-label={t('half.legend')} data-testid="hero-legend">
+          {half.legend.map((l) => {
+            const common = { key: l.key, ds, k: l.key, cents: l.cents, focused: selected === l.key, onToggle: (open: boolean) => setSelected(open ? l.key : null) };
+            if (l.key === 'ruecklage')
+              return (
+                <Row
+                  {...common}
+                  row={card.reserve}
+                  testId="dein-monat-transfer"
+                  sub={isActive && current.period === plan.first.period ? inclText(plan) : undefined}
+                  note={card.fromReserve > 0 ? t('month.fromReserve', { betrag: money(card.fromReserve) }) : undefined}
+                />
+              );
+            if (l.key === 'direkt') return <Row {...common} row={card.direct} testId="dein-monat-direct" />;
+            if (l.key === 'vermoegen')
+              return (
+                <Row
+                  {...common}
+                  row={card.wealth}
+                  testId="dein-monat-wealth"
+                  sub={card.wealth.notFromNet > 0 ? t('month.wealth.notFromNet', { betrag: money(card.wealth.notFromNet) }) : undefined}
+                />
+              );
+            return <Row {...common} row={card.unplanned} testId="dein-monat-unplanned" spielgeld={p === null ? undefined : { period, limit: p.limit }} />;
+          })}
+        </ol>
       )}
 
-      {/* redesign-1-grundlook, C2: what page 2 of the ring showed – paid / still open (or planned) – folded away */}
+      {/* „Bezahlt und offen“ stays a fold */}
       {!noSalary && amounts.kind !== 'none' && <AmountsFold amounts={amounts} />}
 
-      {/* the status of the month in one line (C1): the bills, and once confirmed the Rücklage */}
-      <BillsLine figures={rf} period={period} reserve={check ? (account ? 'account' : 'aside') : null} />
+      {/* only over the limit: a muted line in the warn token (spielgeld-pille-rechenfehler) */}
+      {!noSalary && p !== null && p.over > 0 && (
+        <p className="num hero-warn mt-1 text-[13px] leading-5" data-testid="dein-monat-over">
+          {t('month.over', { betrag: money(p.over) })}
+        </p>
+      )}
 
       {/* the one action of the month: the transfer (replaces the monthly check) */}
       {canConfirm && current.transfer > 0 && (
@@ -253,26 +200,8 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
         </button>
       )}
 
-      {/* hero-donut: the Überschuss steps back to the bottom; the chip leads to „Dein Polster“ */}
-      {!noSalary && (
-        <div className="mt-4 border-t border-edge pt-3" data-testid="dein-monat-free">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="num text-[13px] text-ink-soft">
-              {t('donut.surplus')}{' '}
-              <span className={`font-semibold ${card.left! < 0 ? 'hero-warn' : 'text-ink'}`} data-testid="dein-monat-free-value" data-negative={card.left! < 0 || undefined}>
-                {signed(card.left!)}
-              </span>
-            </p>
-            <SurplusChip ds={ds} period={period} active={active} left={card.left} />
-          </div>
-          {/* only over the limit: a muted line in the warn token (spielgeld-pille-rechenfehler) */}
-          {p !== null && p.over > 0 && (
-            <p className="num hero-warn mt-0.5 text-[13px] leading-5" data-testid="dein-monat-over">
-              {t('month.over', { betrag: money(p.over) })}
-            </p>
-          )}
-        </div>
-      )}
+      {/* the button at the bottom, full width: „Überschuss verteilen“ / „€ X aus dem Polster“ */}
+      {!noSalary && <SurplusButton ds={ds} period={period} active={active} left={card.left} secondary={canConfirm && current.transfer > 0} />}
     </section>
   );
 }
@@ -440,115 +369,86 @@ function SalaryEdit({ period, salary, fallback }: { period: Period; salary: numb
   );
 }
 
-/** „So teilt sich dein Gehalt“ open or folded – per device (a meta entry that no backup carries). */
-const SPLIT_KEY = 'monthSplitOpen';
-function useSplitOpen(): [boolean, (open: boolean) => Promise<void>] {
-  const stored = useLiveQuery(() => db.meta.get(SPLIT_KEY), []);
-  return [stored?.value === true, async (open) => void (await db.meta.put({ key: SPLIT_KEY, value: open }))];
-}
-
 /** „3.11.“ */
 const shortDate = (d: string | null) => (d ? `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.` : '');
 
 /**
- * hero-donut: one line of the legend, in the ring's order – colour · name · share of the net · amount, and a line
- * as long as the share. A tap opens its items (name · amount · date) as before; the Überschuss and the gap have none.
+ * redesign-2-grafiken: one line of the legend under the half circle – colour, name, amount. A tap (or a tap on its
+ * segment) opens its items (name · amount · date) as before; one line open at a time.
  */
 function Row({
   ds,
-  seg,
-  net,
+  k,
+  cents,
   row,
   sub,
   note,
   testId,
   spielgeld,
-  focused = false,
+  focused,
+  onToggle,
 }: {
   ds: Dataset;
-  seg: Segment;
-  net: number;
-  /** rücklage-quelle-und-ring: its segment was tapped – the row opens and scrolls into view */
-  focused?: boolean;
-  row?: CardRow;
+  k: HalfKey;
+  cents: number;
+  /** its segment or the line itself was tapped: the line is open */
+  focused: boolean;
+  onToggle: (open: boolean) => void;
+  row: CardRow;
   sub?: string;
   note?: string;
   testId: string;
   /** ④: „Spielgeld für {Monat}“ – a tap changes it for this month or from it on */
   spielgeld?: { period: Period; limit: number };
 }) {
-  const [open, setOpen] = useState(false);
+  const open = focused;
   const listId = `${testId}-list`;
   const item = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (!focused) return;
-    if (row) setOpen(true);
     // after the fold has opened; „Bewegung reduzieren“: at once, without a smooth scroll
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const id = window.setTimeout(() => item.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }), reduce ? 0 : 240);
     return () => window.clearTimeout(id);
-  }, [focused, row]);
-  const amount = seg.cents / 100;
-  const width = Math.min(100, Math.abs(seg.share));
-  const head = (
-    <>
-      <span className="flex min-w-0 items-start gap-2.5">
-        {seg.key === 'fehlbetrag' ? (
-          <FehlbetragSwatch testId={`${testId}-swatch`} />
-        ) : (
-          <span className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: segmentColor(seg.key) }} aria-hidden="true" data-testid={`${testId}-swatch`} />
-        )}
-        <span className="min-w-0">
-          <span className="block text-[15px] leading-6 text-ink" data-testid={`${testId}-name`}>
-            {segmentName(seg.key)}
-          </span>
-          {sub && (
-            <span className="block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-sub`}>
-              {sub}
-            </span>
-          )}
-          {note && (
-            <span className="num block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-note`}>
-              {note}
-            </span>
-          )}
-        </span>
-      </span>
-      <span className="flex shrink-0 items-center gap-2">
-        <span className="text-[13px] leading-6 text-ink-soft" data-testid={`${testId}-share`}>
-          {pct1(Math.abs(seg.share))}
-        </span>
-        <span className={`whitespace-nowrap text-right text-[15px] font-semibold leading-6 text-ink`} data-testid={`${testId}-value`}>
-          {signed(amount)}
-        </span>
-        {row && <ChevronDown className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />}
-      </span>
-    </>
-  );
-  // the line: as long as the share of the net
-  const bar = (
-    <span className="mb-1.5 block h-1 w-full overflow-hidden rounded-[1px]" style={{ backgroundColor: 'var(--donut-legend-track)' }} aria-hidden="true">
-      <span className="block h-full rounded-[1px]" style={{ width: `${width}%`, backgroundColor: segmentColor(seg.key) }} data-testid={`${testId}-bar`} data-width={width.toFixed(1)} />
-    </span>
-  );
+  }, [focused]);
   return (
-    <li ref={item} data-testid={testId} data-key={seg.key} data-net={net} data-focused={focused || undefined}>
-      {row ? (
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          aria-controls={listId}
-          className="focus-ring -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/5"
-          data-testid={`${testId}-toggle`}
-        >
-          {head}
-        </button>
-      ) : (
-        <div className="flex min-h-11 items-start justify-between gap-3 py-1.5">{head}</div>
-      )}
-      {bar}
-      {row && open && (
+    <li ref={item} data-testid={testId} data-key={k} data-focused={focused || undefined}>
+      <button
+        type="button"
+        onClick={() => onToggle(!open)}
+        aria-expanded={open}
+        aria-controls={listId}
+        className="focus-ring -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-start justify-between gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/5"
+        data-testid={`${testId}-toggle`}
+      >
+        <span className="flex min-w-0 items-start gap-2.5">
+          <span className="mt-[7px] flex" data-testid={`${testId}-swatch`}>
+            <HalfSwatch k={k} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[15px] leading-6 text-ink" data-testid={`${testId}-name`}>
+              {segmentName(k)}
+            </span>
+            {sub && (
+              <span className="block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-sub`}>
+                {sub}
+              </span>
+            )}
+            {note && (
+              <span className="num block text-[13px] leading-5 text-ink-mute" data-testid={`${testId}-note`}>
+                {note}
+              </span>
+            )}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="whitespace-nowrap text-right text-[15px] leading-6 text-ink" data-testid={`${testId}-value`}>
+            {signed(cents / 100)}
+          </span>
+          <ChevronDown className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </span>
+      </button>
+      {open && (
         <ul id={listId} className="mb-1 ml-5 flex flex-col border-l border-edge pl-3" data-testid={listId}>
           {spielgeld && (
             <li>
@@ -638,12 +538,12 @@ function ItemLine({ item, testId, target }: { item: CardItem; testId: string; ta
  * Seite gelegt“) once the Rücklage of the month is confirmed. It counts what the ring's middle counts (bills +
  * Vermögensaufbau from the net salary).
  */
-function BillsLine({ figures: rf, reserve }: { figures: RingFigures; period: Period; reserve: 'account' | 'aside' | null }) {
+function BillsLine({ figures: rf, reserve, bar }: { figures: RingFigures; period: Period; reserve: 'account' | 'aside' | null; bar: boolean }) {
   const paid = rf.paidCount;
   const allPaid = rf.count > 0 && rf.paidCount >= rf.count;
   const tail = reserve === null ? '' : `, ${t(reserve === 'account' ? 'status.reserve.account' : 'status.reserve.aside')}`;
   return (
-    <div className="mt-4 border-t border-edge pt-3" data-testid="dein-monat-bills" data-done={allPaid || undefined} data-reserve={reserve ?? undefined}>
+    <div className="mt-2" data-testid="dein-monat-bills" data-done={allPaid || undefined} data-reserve={reserve ?? undefined}>
       {allPaid ? (
         <p className="flex min-h-11 items-center gap-2.5 text-[15px] text-ink" data-testid="dein-monat-status">
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-btn text-btn-on" aria-hidden="true">
@@ -665,6 +565,19 @@ function BillsLine({ figures: rf, reserve }: { figures: RingFigures; period: Per
           </span>
           <ChevronDown className="h-4 w-4 shrink-0 text-ink-mute" aria-hidden="true" />
         </button>
+      )}
+      {/* redesign-2-grafiken: while bills are open, a thin bar paid / all in Rücklage-Grün (replaces the inner ring) */}
+      {!allPaid && bar && rf.count > 0 && (
+        <div
+          className="h-1.5 w-full overflow-hidden rounded-full"
+          style={{ backgroundColor: 'var(--donut-track)' }}
+          role="img"
+          aria-label={t('donut.progress', { x: paid, n: rf.count })}
+          data-testid="dein-monat-progress"
+          data-ratio={(paid / rf.count).toFixed(4)}
+        >
+          <div className="h-full rounded-full" style={{ width: `${(paid * 100) / rf.count}%`, backgroundColor: 'rgb(var(--hero-progress))' }} />
+        </div>
       )}
     </div>
   );

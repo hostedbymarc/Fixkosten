@@ -537,6 +537,26 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     letter-spacing: -0.02em;
     line-height: 1.05;
   }
+  /* redesign-2-grafiken: the half circle's middle, the Polster short card, a sheet's title */
+  .t-half {
+    font-size: var(--fs-half);
+    font-weight: var(--fw-big);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .t-card {
+    font-size: var(--fs-card);
+    font-weight: var(--fw-big);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .t-sheet-title {
+    font-size: var(--fs-sheet-title);
+    font-weight: 500;
+    line-height: 1.2;
+  }
   .t-head {
     font-size: var(--fs-head);
     font-weight: var(--fw-head);
@@ -610,6 +630,10 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
   .fill-green {
     background-color: rgb(var(--c-green));
     background-image: linear-gradient(90deg, var(--c-green-from), var(--c-green-to));
+  }
+  /* redesign-2-grafiken: the rest of a bar or column, finely striped (Board 28/29) */
+  .bar-rest {
+    background-image: repeating-linear-gradient(90deg, var(--bar-stripe) 0 2px, transparent 2px 6px);
   }
   /* the ring fades in once; „Bewegung reduzieren“: it is simply there */
   .donut-ring {
