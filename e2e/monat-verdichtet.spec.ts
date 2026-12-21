@@ -276,6 +276,8 @@ test.describe('Monat verdichtet · „Nicht einplanen“ und „Direkt“', () =
     await close.getByTestId('close-salary').fill('8.302');
     await close.getByRole('button', { name: 'Speichern' }).click();
     await expect(close).toBeHidden();
+    // the rows follow the saved salary: read them once the transfer row is there (under load it comes a frame later)
+    await expect(page.getByTestId('dein-monat-transfer-value')).toBeAttached();
     const transfer = await rowOf(page, 'dein-monat-transfer-value');
     const direct = await rowOf(page, 'dein-monat-direct-value');
 

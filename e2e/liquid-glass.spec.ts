@@ -120,11 +120,13 @@ test.describe('Liquid-Glass-Material', () => {
     // tab bar / sidebar: blurred glass
     const nav = isSidebarLayout(page) ? page.getByTestId('sidebar') : page.getByTestId('tabbar-surface');
     expect(await nav.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^blur\(24px\)/);
-    // sheet: glass-strong .92
+    // sheet: opaque fallback (.92) only while it slides in, then glass-strong .74 with blur
     await page.getByTestId('salary-tile').click();
     const sheet = page.getByTestId('bottom-sheet');
     await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.92)');
+    await expect(sheet).not.toHaveAttribute('data-animating', /.*/);
+    await expect(sheet).toHaveCSS('background-color', 'rgba(250, 251, 249, 0.74)');
+    expect(await sheet.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/^blur\(24px\)/);
     await expect(sheet.getByTestId('close-salary')).toBeVisible();
   });
 
