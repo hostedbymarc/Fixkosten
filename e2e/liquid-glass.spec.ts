@@ -265,22 +265,19 @@ test.describe('Tab-Leiste und Sidebar', () => {
     const sidebar = isSidebarLayout(page);
     const nav = page.getByTestId(sidebar ? 'sidebar' : 'tabbar');
     const pill = page.getByTestId(sidebar ? 'sidebar-indicator' : 'tab-indicator');
-    // records every animation the indicator gets, frame by frame
+    // records every animation the indicator gets, at the call (a frame-by-frame poll missed the 380 ms glide
+    // when WebKit under load skipped frames longer than that)
     await pill.evaluate((el) => {
       const w = window as unknown as { pillAnims: { duration: unknown; easing: string; props: string[] }[] };
       w.pillAnims = [];
-      const seen = new Set<Animation>();
-      const poll = () => {
-        for (const a of el.getAnimations()) {
-          if (seen.has(a)) continue;
-          seen.add(a);
-          const e = a.effect as KeyframeEffect;
-          const t = e.getTiming();
-          w.pillAnims.push({ duration: t.duration, easing: t.easing ?? '', props: e.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))) });
-        }
-        requestAnimationFrame(poll);
+      const animate = el.animate.bind(el);
+      el.animate = (keyframes, options) => {
+        const a = animate(keyframes, options);
+        const e = a.effect as KeyframeEffect;
+        const t = e.getTiming();
+        w.pillAnims.push({ duration: t.duration, easing: t.easing ?? '', props: e.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))) });
+        return a;
       };
-      poll();
     });
     for (const route of ['analyse', 'einstellungen', 'positionen', 'monat'] as const) {
       const before = await pill.evaluate((el) => getComputedStyle(el).transform);
