@@ -130,7 +130,7 @@ test.describe('Frei verfügbar positiv und negativ', () => {
     await expect(page.getByTestId('free-average')).toHaveText(eur('im Ø-Monat € 4.066,83'));
     const icon = page.getByRole('button', { name: 'Erklärung: im Ø-Monat' });
     await (isTouchProject() ? icon.tap() : icon.hover());
-    await expect(page.getByTestId('free-average-formula')).toHaveText(eur('Netto € 7.819 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 4.066,83'));
+    await expect(page.getByTestId('free-average-formula')).toHaveText(eur('Gehalt € 7.819 − Ø Fixkosten € 2.952,17 − Ø Vermögensaufbau € 800 = € 4.066,83'));
     await expect(page.getByRole('tooltip')).toContainText(
       'So viel bleibt dir im Schnitt pro Monat. Jahreszahlungen sind anteilig drin, dein Vermögensaufbau ist abgezogen.',
     );

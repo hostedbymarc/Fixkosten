@@ -67,8 +67,8 @@ test.describe('Sparquote-Karte', () => {
     await expect(page.getByTestId('savings-headline-label')).toHaveText('Oktober 2026');
     await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 %, € 1.860'));
     await expect(page.getByTestId('savings-headline-sub')).toHaveText(eur('Ø 42,8 % der letzten 3 Monate'));
-    await expect(page.getByTestId('savings-saved')).toHaveText(eur('€ 1.860 aus dem Netto gespart'));
-    await expect(page.getByTestId('savings-net')).toHaveText(eur('Netto € 4.788'));
+    await expect(page.getByTestId('savings-saved')).toHaveText(eur('€ 1.860 vom Gehalt gespart'));
+    await expect(page.getByTestId('savings-net')).toHaveText(eur('Gehalt € 4.788'));
     await expect(page.getByRole('img', { name: /Sparquote 38,8\s%: € 1\.860 von € 4\.788 Gehalt/ })).toBeVisible();
 
     // directly below the distribution, in the same column
@@ -205,12 +205,12 @@ test.describe('Sparquote-Karte', () => {
     await expect(page.getByTestId('savings-headline-value')).toHaveText(eur('38,8 %, € 1.860'));
   });
 
-  test('Leerzustand: Link „Netto eintragen“ öffnet den Monatsabschluss, danach erscheint die Karte', async ({ page }) => {
+  test('Leerzustand: Link „Gehalt eintragen“ öffnet den Monatsabschluss, danach erscheint die Karte', async ({ page }) => {
     await importSavings(page, 'empty');
     await openAnalyse(page);
     const empty = page.getByTestId('savings-empty');
     await expect(empty).toContainText('Trag dein Gehalt im Monat ein, dann siehst du hier deine Sparquote.');
-    await tap(empty.getByRole('button', { name: 'Netto eintragen' }));
+    await tap(empty.getByRole('button', { name: 'Gehalt eintragen' }));
     const sheet = page.getByRole('dialog', { name: 'Monatsabschluss Oktober 2026' });
     await expect(sheet).toBeVisible();
     await sheet.getByTestId('close-salary').fill('4.788');

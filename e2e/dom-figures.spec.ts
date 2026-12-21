@@ -263,8 +263,8 @@ async function checkAnalyse(page: Page, ds: Dataset, today: Period, soll: Record
   await check(page.getByTestId('savings-headline-label'), periodLabel(card.period), s('savings-headline-label'), 'Sparquote Monat');
   await check(page.getByTestId('savings-headline-value'), `${formatPercent(card.rate)}, ${formatEUR(card.wealthFromNet)}`, s('savings-headline-value'), 'Sparquote');
   const [w, net] = formatEURSet(card.wealthFromNet, card.netSalary);
-  await check(page.getByTestId('savings-saved'), `${w} aus dem Netto gespart`, undefined, 'gespart');
-  await check(page.getByTestId('savings-net'), `Netto ${net}`, undefined, 'Netto');
+  await check(page.getByTestId('savings-saved'), `${w} vom Gehalt gespart`, undefined, 'gespart');
+  await check(page.getByTestId('savings-net'), `Gehalt ${net}`, undefined, 'Gehalt');
   if (card.wealthNotFromNet > 0) await check(page.getByTestId('savings-other'), `+ ${formatEUR(card.wealthNotFromNet)} aus anderen Quellen`, undefined, 'andere Quellen');
   await check(page.getByTestId('savings-parts-toggle').locator('.num'), formatEUR(card.wealth), undefined, 'Zusammensetzung');
 

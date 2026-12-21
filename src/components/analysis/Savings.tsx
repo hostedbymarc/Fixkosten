@@ -66,11 +66,11 @@ function SavingsBar({ card }: { card: SavingsCard }) {
       </div>
       <p className="mt-2 flex items-baseline justify-between gap-3 text-[13px] text-ink-mute">
         <span className="whitespace-nowrap" data-testid="savings-saved">
-          <span className="num font-semibold text-ink">{wealth}</span> aus dem Netto gespart
+          <span className="num font-semibold text-ink">{wealth}</span> vom Gehalt gespart
         </span>
         <span className="whitespace-nowrap" data-testid="savings-net">
           {/* monat-feinschliff: with another month start the salary is named after the month it is paid in */}
-          {start === 1 ? 'Netto' : salaryName(card.period, start)} <span className="num font-semibold text-ink">{net}</span>
+          {start === 1 ? 'Gehalt' : salaryName(card.period, start)} <span className="num font-semibold text-ink">{net}</span>
         </span>
       </p>
       {other && (
@@ -133,7 +133,7 @@ function Composition({ card }: { card: SavingsCard }) {
         }
       >
         <div className="mb-2 ml-[30px] mr-2 flex flex-col gap-3 border-l border-line py-1 pl-3" data-testid="savings-parts">
-          <PartGroup title={card.otherParts.length > 0 ? 'Aus dem Netto' : 'Anteil am Vermögensaufbau'} total={card.wealthFromNet} parts={card.parts} testId="savings-parts-net" />
+          <PartGroup title={card.otherParts.length > 0 ? 'Vom Gehalt' : 'Anteil am Vermögensaufbau'} total={card.wealthFromNet} parts={card.parts} testId="savings-parts-net" />
           {card.otherParts.length > 0 && (
             <PartGroup title="Aus anderen Quellen" total={card.wealthNotFromNet} parts={card.otherParts} testId="savings-parts-other" />
           )}
@@ -195,7 +195,7 @@ function History({ points, average, current }: { points: SavingsPoint[]; average
             if (p.rate === null) {
               return (
                 <div key={p.period} className="flex min-w-0 flex-1 flex-col justify-end" data-testid="savings-gap" data-period={p.period}>
-                  <span className="sr-only">{shortPeriodLabel(p.period)}: kein Netto erfasst</span>
+                  <span className="sr-only">{shortPeriodLabel(p.period)}: kein Gehalt erfasst</span>
                   <span className="flex items-center justify-center text-[11px] text-ink-faint" style={{ height: LABEL }} aria-hidden="true">
                     {label}
                   </span>
@@ -290,7 +290,7 @@ export function SavingsSection({ ds, today }: { ds: Dataset; today: Period }) {
             onClick={() => setCloseOpen(true)}
             className="focus-ring -mx-2 mt-1 h-11 rounded-xl px-2 text-[14px] font-medium text-accent-ink hover:bg-accent-soft"
           >
-            Netto eintragen
+            Gehalt eintragen
           </button>
         </div>
         {closeOpen && (

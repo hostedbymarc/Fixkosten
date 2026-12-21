@@ -72,3 +72,49 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+// Fix after the preview: „Dein Plan“ bar/legend and the hero's inner ring were black (a colour triple token held
+// `rgb(…)`, so `rgb(var(--x))` was invalid). Now: Rücklage-Grün, light and dark; the ring's track in the line colour.
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`Grundlook-Farben · ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+
+    test('Plan-Balken, Legende und Hero-Ring in Rücklage-Grün', async ({ page, isMobile, hasTouch }, info) => {
+      const tap = (l: Locator) => (hasTouch || isMobile ? l.tap() : l.click());
+      const token = (name: string) =>
+        page.evaluate((n) => {
+          const probe = document.createElement('div');
+          probe.style.color = `rgb(${getComputedStyle(document.documentElement).getPropertyValue(n).trim()})`;
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        }, name);
+      const paint = (l: Locator, prop: 'fill' | 'stroke') => l.evaluate((el, p) => getComputedStyle(el)[p], prop);
+      await importPolster(page);
+      // tick the first open payment: the inner ring then shows the paid share
+      await tap(page.locator('[data-testid="toggle-paid"][aria-pressed="false"]').first());
+
+      const progress = page.getByTestId('hero-donut-progress');
+      await expect(progress).toHaveCount(1);
+      const ring = await token('--hero-progress');
+      expect(ring).not.toBe('rgb(0, 0, 0)');
+      expect(await paint(progress.locator('circle').first(), 'stroke')).toBe(ring);
+      expect(await paint(progress.locator('circle').nth(1), 'fill')).toBe(ring);
+      await settled(page);
+      await page.getByTestId('dein-monat').screenshot({ path: `${DIR}/${info.project.name}-${scheme === 'light' ? 'hell' : 'dunkel'}-9-hero-ring.jpg`, type: 'jpeg', quality: 80 });
+
+      await tap(page.getByTestId('next-salary'));
+      await expect(page.getByTestId('plan-sheet')).toBeVisible();
+      await sheetSettled(page);
+      const green = await token('--donut-ruecklage');
+      const bar = page.getByTestId('plan-have-bar');
+      expect(await paint(bar.locator(':scope > rect').nth(1), 'fill')).toBe(green);
+      expect(await paint(bar.locator('pattern rect').nth(1), 'fill')).toBe(green);
+      const have = page.locator('[data-testid="plan-legend-swatch"][data-kind="have"] rect');
+      expect(await paint(have, 'fill')).toBe(green);
+      const fresh = page.locator('[data-testid="plan-legend-swatch"][data-kind="fresh"] pattern rect');
+      if ((await fresh.count()) > 0) expect(await paint(fresh.nth(1), 'fill')).toBe(green);
+    });
+  });
+}

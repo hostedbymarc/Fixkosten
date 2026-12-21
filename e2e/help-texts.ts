@@ -17,7 +17,7 @@ export interface HelpText {
 
 export const HELP_TEXTS: HelpText[] = [
   // ---- Tooltip: definitions, assumptions, explanations
-  { texts: ['Alles, was diesen Monat von deinem Netto abgeht: Fixkosten und Vermögensaufbau. Ring, „abgebucht“ und „offen“ zählen nur die Fixkosten.'], screen: 'Monat · Hero „Abzüge vom Netto“', placement: 'tooltip', note: 'war schon ein Tooltip, jetzt mit Esc/Scroll im Sheet' },
+  { texts: ['Alles, was diesen Monat von deinem Gehalt abgeht: Fixkosten und Vermögensaufbau. Ring, „abgebucht“ und „offen“ zählen nur die Fixkosten.'], screen: 'Monat · Hero „Abzüge vom Netto“', placement: 'tooltip', note: 'war schon ein Tooltip, jetzt mit Esc/Scroll im Sheet' },
   { texts: ['So viel bleibt dir im Schnitt pro Monat. Jahreszahlungen sind anteilig drin, dein Vermögensaufbau ist abgezogen.'], screen: 'Monat · Kachel „Frei verfügbar“ (im Ø-Monat)', placement: 'tooltip', note: 'war schon ein Tooltip' },
   { texts: ['Dieser Betrag füllt deine Rücklage für die Rechnungen der nächsten 12 Monate. Vor großen Rechnungen kommt bis dahin ein Extra dazu.'], screen: 'Monat · Kachel „Diesen Monat zur Seite legen“', placement: 'entfällt', note: 'monat-verdichtet: Kachel entfernt, die Karte „Dein Monat“ zeigt den Betrag als Zeile ①' },
   { texts: ['Mit einem eigenen Konto und Dauerauftrag passiert das automatisch.'], screen: 'Dein Plan (ohne Konto) · „Leg jeden Monat … zur Seite“', placement: 'entfällt', note: 'fixkosten-ein-betrag: keine Checkliste mehr, die Kachel nennt den Weg („wenn dein Gehalt kommt“ / „per Dauerauftrag“)' },
@@ -70,7 +70,7 @@ export const HELP_TEXTS: HelpText[] = [
   { texts: ['zählt in diesem Monat, nicht im Ø pro Monat', 'zählt nur in diesem Monat, nicht im Ø'], screen: 'Einmalbetrag-Sheet (Untertitel), Positionsdetail', placement: 'sichtbar', kind: 'Label' },
   { texts: ['Fällige Ausgaben der nächsten 12 Monate', 'Umgelegte Ausgaben pro Monat nach Kategorie', 'Ø pro Monat', 'Sparquote je Monat'], screen: 'Analyse', placement: 'sichtbar', kind: 'Label' },
   { texts: ['Verlauf ab 3 Monaten', 'In den nächsten 2 Monaten keine Sonderzahlungen.', 'Noch nichts abgehakt.'], screen: 'Analyse, Monat, Positionsdetail', placement: 'sichtbar', kind: 'Status' },
-  { texts: ['Trag dein Gehalt im Monat ein, dann siehst du hier deine Sparquote.'], screen: 'Analyse · Sparquote', placement: 'sichtbar', kind: 'Aktion', note: 'Leerzustand mit „Netto eintragen“' },
+  { texts: ['Trag dein Gehalt im Monat ein, dann siehst du hier deine Sparquote.'], screen: 'Analyse · Sparquote', placement: 'sichtbar', kind: 'Aktion', note: 'Leerzustand mit „Gehalt eintragen“' },
   { texts: ['Keine archivierten Positionen. Archivieren geht in „Positionen“ per Wischen nach links oder über das ⋯-Menü.'], screen: 'Einstellungen · Archiv', placement: 'sichtbar', kind: 'Status', note: 'Leerzustand' },
   { texts: ['Neu: Fixkosten einplanen. Erbse sagt dir, wie viel du monatlich zur Seite legst.'], screen: 'Monat · Einladungskarte', placement: 'sichtbar', kind: 'Aktion' },
 ];

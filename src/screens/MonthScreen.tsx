@@ -816,7 +816,7 @@ function HeroDeductions({ figures }: { figures: MonthFigures }) {
                 {explanation.notFromNet}
               </p>
             )}
-            <p>Alles, was diesen Monat von deinem Netto abgeht: Fixkosten und Vermögensaufbau. Ring, „abgebucht“ und „offen“ zählen nur die Fixkosten.</p>
+            <p>Alles, was diesen Monat von deinem Gehalt abgeht: Fixkosten und Vermögensaufbau. Ring, „abgebucht“ und „offen“ zählen nur die Fixkosten.</p>
           </InfoTip>
         </div>
         <div className="num whitespace-nowrap text-right text-[20px] font-semibold leading-7 tracking-[-0.02em] text-ink md:text-[24px] md:leading-8" data-testid="hero-deductions-value">

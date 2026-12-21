@@ -37,7 +37,7 @@ test.describe('Hero: Abzüge vom Netto', () => {
 
     const icon = page.getByRole('button', { name: 'Erklärung: Abzüge vom Gehalt' });
     await (isTouchProject() ? icon.tap() : icon.hover());
-    await expect(page.getByTestId('hero-deductions-formula')).toHaveText(eur('Netto € 7.819 − Abzüge € 6.449 = Frei verfügbar € 1.370'));
+    await expect(page.getByTestId('hero-deductions-formula')).toHaveText(eur('Gehalt € 7.819 − Abzüge € 6.449 = Frei verfügbar € 1.370'));
     const tip = await box(page, 'hero-deductions-info-popover');
     expect(tip.x).toBeGreaterThanOrEqual(0);
     expect(tip.x + tip.width).toBeLessThanOrEqual(page.viewportSize()!.width);

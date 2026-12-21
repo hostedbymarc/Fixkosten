@@ -111,7 +111,7 @@ export const KONTO_TEXTS = {
   'settings.spielgeld.hint': 'Leer lassen, wenn du kein Spielgeld planst.',
   'settings.salary.title': 'Gehalt',
   'settings.planSalary': 'Gehalt zum Planen',
-  'settings.planSalary.info': 'Dein normales Netto ohne Sonderzahlungen. Lieber vorsichtig.',
+  'settings.planSalary.info': 'Dein normales Gehalt ohne Sonderzahlungen. Lieber vorsichtig.',
   'settings.planSalary.hint': 'Gilt für Monate ohne eingetragenes Gehalt.',
 
   // · So teilt sich dein Gehalt (statt „Frei verfügbar“, nur mit Fixkosten einplanen)

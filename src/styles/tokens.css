@@ -152,6 +152,9 @@
   --hero-warn: var(--c-warn);
   --hero-rule: rgba(20, 40, 20, 0.08);
   --hero-ring: 20 32 15;
+  /* the inner ring of the hero (paid share) and its end dot: Rücklage-Grün. Light: the deeper step of the green
+     (#3e8f2e) so it keeps 3:1 on the light hero; dark: the Rücklage-Grün itself */
+  --hero-progress: 62 143 46;
   --hero-ring-track: rgba(20, 40, 20, 0.08);
   --hero-chip-bg: rgba(255, 255, 255, 0.86); /* the light glass pill on the hero */
   --hero-chip-ink: 20 32 15;
@@ -171,7 +174,7 @@
   --donut-vermoegen: 167 123 232; /* lavender: cat-3 (dark) */
   --donut-fehlbetrag: 232 112 88; /* coral: the gap (hero-ring-betraege); ≥ 3:1 on the card, hue apart from amber */
   --donut-track: rgba(20, 40, 20, 0.08);
-  --donut-progress-track: rgba(20, 40, 20, 0.08);
+  --donut-progress-track: var(--line);
   --donut-legend-track: rgba(20, 40, 20, 0.06);
   --donut-dot-on: rgb(20, 32, 15);
   --donut-dot-off: rgba(20, 32, 15, 0.25);
@@ -181,9 +184,9 @@
   --donut-hit-focus: rgba(20, 32, 15, 0.25);
   /* plan-drei-antworten, ② „Schon vorhanden“: the Rücklage there (filled) and this salary (hatched) – from the accent,
      so light and dark follow it */
-  --reserve-vorhanden: rgb(var(--c-green));
-  --reserve-neu-schraffur: rgb(var(--c-green));
-  --reserve-neu-grund: rgba(20, 40, 20, 0.08);
+  --reserve-vorhanden: var(--donut-ruecklage);
+  --reserve-neu-schraffur: var(--donut-ruecklage);
+  --reserve-neu-grund: 20 40 20 / 0.08;
   /* plan-horizont: the part of „nötig“ neither there nor from this salary – the empty track, with a visible edge */
   --reserve-offen: var(--c-control-track);
   --reserve-offen-rand: var(--c-ink-mute);
@@ -424,6 +427,7 @@
     --hero-warn: var(--c-warn);
     --hero-rule: rgba(255, 255, 255, 0.08);
     --hero-ring: 238 244 234;
+    --hero-progress: var(--c-green);
     --hero-ring-track: rgba(255, 255, 255, 0.1);
     --hero-chip-bg: rgba(255, 255, 255, 0.86);
     --hero-chip-ink: 20 32 15;
@@ -504,14 +508,14 @@
     --donut-vermoegen: 176 139 240;
     --donut-fehlbetrag: 255 158 133;
     --donut-track: rgba(255, 255, 255, 0.08);
-    --donut-progress-track: rgba(255, 255, 255, 0.1);
+    --donut-progress-track: var(--line);
     --donut-legend-track: rgba(255, 255, 255, 0.08);
     --donut-dot-on: rgb(238, 244, 234);
     --donut-dot-off: rgba(238, 244, 234, 0.3);
     --donut-rule: rgba(255, 255, 255, 0.12);
     --donut-select-edge: rgb(238, 244, 234);
     --donut-hit-focus: rgba(238, 244, 234, 0.25);
-    --reserve-neu-grund: rgba(255, 255, 255, 0.08);
+    --reserve-neu-grund: 255 255 255 / 0.08;
     --verteilen-polster: 125 138 117;
     --hero-sheen-mint: rgba(60, 100, 170, 0.26);
     --hero-sheen-amber: rgba(90, 150, 70, 0.3);
@@ -643,6 +647,7 @@
   --hero-warn: var(--c-warn);
   --hero-rule: rgba(255, 255, 255, 0.08);
   --hero-ring: 238 244 234;
+  --hero-progress: var(--c-green);
   --hero-ring-track: rgba(255, 255, 255, 0.1);
   --hero-chip-bg: rgba(255, 255, 255, 0.86);
   --hero-chip-ink: 20 32 15;
@@ -723,14 +728,14 @@
   --donut-vermoegen: 176 139 240;
   --donut-fehlbetrag: 255 158 133;
   --donut-track: rgba(255, 255, 255, 0.08);
-  --donut-progress-track: rgba(255, 255, 255, 0.1);
+  --donut-progress-track: var(--line);
   --donut-legend-track: rgba(255, 255, 255, 0.08);
   --donut-dot-on: rgb(238, 244, 234);
   --donut-dot-off: rgba(238, 244, 234, 0.3);
   --donut-rule: rgba(255, 255, 255, 0.12);
   --donut-select-edge: rgb(238, 244, 234);
   --donut-hit-focus: rgba(238, 244, 234, 0.25);
-  --reserve-neu-grund: rgba(255, 255, 255, 0.08);
+  --reserve-neu-grund: 255 255 255 / 0.08;
   --verteilen-polster: 125 138 117;
   --hero-sheen-mint: rgba(60, 100, 170, 0.26);
   --hero-sheen-amber: rgba(90, 150, 70, 0.3);

@@ -222,9 +222,9 @@ export function HeroDonut({
                 strokeLinecap="butt"
                 strokeDasharray={`${progress.ratio * inner} ${inner}`}
                 transform={`rotate(-90 ${C} ${C})`}
-                style={{ stroke: 'rgb(var(--hero-ring))' }}
+                style={{ stroke: 'rgb(var(--hero-progress))' }}
               />
-              <circle cx={dot.x} cy={dot.y} r={5} style={{ fill: 'rgb(var(--hero-ink))' }} />
+              <circle cx={dot.x} cy={dot.y} r={5} style={{ fill: 'rgb(var(--hero-progress))' }} />
             </g>
           )}
         </svg>
