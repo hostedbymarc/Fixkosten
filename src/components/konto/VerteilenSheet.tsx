@@ -263,7 +263,7 @@ function Row({
           className="focus-ring -ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl disabled:cursor-default"
           data-testid={`verteilen-${row.key}-tick`}
         >
-          <span aria-hidden="true" className={`flex h-[26px] w-[26px] items-center justify-center rounded-lg border-[1.5px] ${on ? 'btn-primary border-transparent' : 'border-check-open'}`}>
+          <span aria-hidden="true" className={`flex h-[26px] w-[26px] items-center justify-center rounded-lg border-[1.5px] ${on ? 'border-transparent bg-btn text-btn-on' : 'border-check-open'}`}>
             {on && <CheckIcon size={14} strokeWidth={3} />}
           </span>
         </button>
