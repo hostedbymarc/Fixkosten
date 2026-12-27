@@ -117,6 +117,7 @@ for (const [mode, vars, page] of [
     // text
     check('Text (--c-ink)', rgb(vars, '--c-ink', sheet), 4.5);
     check('Text gedämpft (--c-ink-soft)', rgb(vars, '--c-ink-soft', sheet), 4.5);
+    check('Zusatzzeile „mit … geplant“ (--c-ink-mute)', rgb(vars, '--c-ink-mute', sheet), 4.5);
     check('Textknopf (--c-link)', rgb(vars, '--c-link', sheet), 4.5);
     it('Messwerte', () => {
       // eslint-disable-next-line no-console

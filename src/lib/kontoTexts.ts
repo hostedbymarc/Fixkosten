@@ -447,6 +447,9 @@ export const KONTO_TEXTS = {
   // aufraeumen-3, Board 20: one card on top, one list „Fällig“, „Überschuss der nächsten Monate“
   'plan4.set.title': 'Vom {gehalt} zur Seite legen',
   'plan4.set.covers': 'Deckt alles, was im {monat} fällig ist.',
+  'plan6.set.twelfth': 'Jeden Monat gleich viel, ein Zwölftel der nächsten 12 Monate.',
+  'plan6.set.more': 'Etwas mehr, damit es bis {monat} reicht.',
+  'plan6.left.planned': 'mit {betrag} geplant',
   'plan4.legend.have': 'Schon da',
   'plan4.legend.salary': 'Vom {gehalt}',
   'plan4.legend.later': 'Von späteren Gehältern',

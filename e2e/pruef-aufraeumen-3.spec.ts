@@ -118,7 +118,8 @@ test.describe('pruef-aufraeumen-3 · marc-dez-2026', () => {
     expect((await left.allTextContents()).map(plain)).toEqual([
       expect.stringMatching(/^\+ ?€ 3\.492,19 ?Dezember$/),
       expect.stringMatching(/^\+ ?€ 13,81 ?Jänner$/),
-      expect.stringMatching(/^\+ ?€ 677,33 ?Februar$/),
+      // haken-gruen-plan-klar: no salary entered → „mit € 6.500 geplant“ under the month
+      expect.stringMatching(/^\+ ?€ 677,33 ?Februar ?mit € 6\.500 geplant$/),
     ]);
   });
 

@@ -28,6 +28,7 @@ import { SurplusButton } from './Polster';
 import { ringAmounts, ringFigures, type RingAmounts, type RingFigures } from '../../lib/heroDonut';
 import { halfCircle, type HalfKey } from '../../lib/grafiken';
 import { toPay, useHeroMode } from '../../lib/heroMode';
+import { doneLine, reserveConfirmed } from '../../lib/statusLine';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
 const minus = (v: number) => `− ${money(v)}`;
@@ -91,8 +92,9 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
   const isActive = period === active;
   const current = plan.current;
   const account = plan.hasAccount;
-  // the monthly transfer: an action of the active month only
-  const check = isActive ? settings.checks.find((c) => c.period === active && c.deposited) : undefined;
+  // the Rücklage of the month shown is confirmed – a past month keeps it (haken-gruen-plan-klar); confirming stays
+  // an action of the active month
+  const check = reserveConfirmed(settings.checks, period, active);
   const canConfirm = isActive && !plan.state.monthDone;
   const p = card.spielgeld;
   const status = p === null ? 'none' : p.over > 0 ? 'over' : 'ok';
@@ -544,7 +546,6 @@ function ItemLine({ item, testId, target }: { item: CardItem; testId: string; ta
 function BillsLine({ figures: rf, reserve, bar }: { figures: RingFigures; period: Period; reserve: 'account' | 'aside' | null; bar: boolean }) {
   const paid = rf.paidCount;
   const allPaid = rf.count > 0 && rf.paidCount >= rf.count;
-  const tail = reserve === null ? '' : `, ${t(reserve === 'account' ? 'status.reserve.account' : 'status.reserve.aside')}`;
   return (
     <div className="mt-2" data-testid="dein-monat-bills" data-done={allPaid || undefined} data-reserve={reserve ?? undefined}>
       {allPaid ? (
@@ -553,7 +554,7 @@ function BillsLine({ figures: rf, reserve, bar }: { figures: RingFigures; period
             <CheckIcon size={12} strokeWidth={3} />
           </span>
           <span className="min-w-0" data-testid="dein-monat-status-text">
-            {(rf.count === 1 ? t('status.done.one') : t('status.done', { n: rf.count })) + tail}
+            {doneLine(rf.count, reserve)}
           </span>
         </p>
       ) : (

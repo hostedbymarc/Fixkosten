@@ -61,7 +61,7 @@ describe('Halbkreis', () => {
 
 describe('Jahresübersicht (Dezember aktiv)', () => {
   it('J 889, F 686, M 0, A 49, M 0, J 262, J 49, A 0, S 0, O 781,80, N 0, D 349; Σ 3.065,80; Jänner grün', () => {
-    const y = irregularYear(plan, M_ACTIVE);
+    const y = irregularYear(ds, M_ACTIVE, M_START);
     expect(y.bars.map((b) => b.letter).join('')).toBe('JFMAMJJASOND');
     expect(y.bars.map((b) => b.cents)).toEqual([88900, 68600, 0, 4900, 0, 26200, 4900, 0, 0, 78180, 0, 34900]);
     expect(y.total).toBe(306580);
@@ -69,7 +69,7 @@ describe('Jahresübersicht (Dezember aktiv)', () => {
   });
 
   it('Oktober = 35 + 14 + 717,80 + 15 (Amex ab 06.10.2027 gilt für den ganzen Oktober)', () => {
-    expect(irregularYear(plan, M_ACTIVE).bars[9]!.cents).toBe(3500 + 1400 + 71780 + 1500);
+    expect(irregularYear(ds, M_ACTIVE, M_START).bars[9]!.cents).toBe(3500 + 1400 + 71780 + 1500);
   });
 });
 

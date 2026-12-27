@@ -34,7 +34,7 @@ export function BigMonthCard({ ds, plan, settings, period, start, className = ''
   // without a salary: as ready (nothing to compare)
   const kind = level?.kind ?? 'ok';
   const ready = kind === 'ok';
-  const year = irregularYear(plan, period);
+  const year = irregularYear(ds, period, start);
   const max = Math.max(1, ...year.bars.map((b) => b.cents));
   const status =
     level?.kind === 'short'
