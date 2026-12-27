@@ -65,7 +65,9 @@ test.describe('Rücklage gekoppelt · desktop-1440', () => {
 
     await openVerteilen(page);
     const row: Locator = page.getByTestId('verteilen-reserve');
-    await expect(row).toHaveAttribute('data-cents', '125519');
+    // fix-ruecklage-vorschlag: the proposal counts the month's rate (627,59); the golden booking is typed
+    await expect(row).toHaveAttribute('data-cents', '62759');
+    await page.getByTestId('verteilen-reserve-input').fill('1255,19');
     await bookRows(page, ['reserve']);
     await expect(page.getByTestId('verteilen-reserve-booked')).toBeVisible();
     await page.keyboard.press('Escape');

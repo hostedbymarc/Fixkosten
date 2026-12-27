@@ -7,7 +7,8 @@ import { DEC_TODAY, polsterBackup } from './quelle';
 // salary 7.715,00 and a Polster of 19.423,12 of 20.000,00 (rule „Alles“):
 // - chip „Verteilen ›“ → own sheet „Dezember-Überschuss“, nothing ticked, „Haken setzen, was du überwiesen hast“ disabled (R; redesign-1-grundlook C4)
 // - Rücklage field 500 → row ticked → „1 buchen“ → Topf +500, Polster unchanged, Investiert 2.515,31 (R, golden; fix-investiert-rest)
-// - Rücklage 1.255,19 + Polster 576,88 → Topf 2.257,00, Polster 20.000,00, Übrig 2.337,00 (golden); Rückgängig per row (S)
+// - Rücklage 1.255,19 (typed; the proposal is 627,59 since fix-ruecklage-vorschlag) + Polster 576,88 → Topf 2.257,00,
+//   Polster 20.000,00, Übrig 2.337,00 (golden); Rückgängig per row (S)
 // - „Dein Polster“: no Verteilen block, the order, „Korrigieren“ opens the Stand (V, W)
 // - Verlauf: „Eintrag löschen“ with question and toast; start can't be deleted (X); „− Entnehmen“ not vom Gehalt (Y)
 // - all rows booked → chip „✓ Verteilt“ (T); desktop: Space on the tick, Tab order, visible focus ring
@@ -102,10 +103,10 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByTestId('bottom-sheet').getByRole('heading', { level: 2 })).toHaveText('Dezember-Überschuss');
         await expect(page.getByTestId('verteilen-surplus')).toHaveText(/^€\s3\.592,19$/);
         await expect(page.getByTestId('verteilen-bar')).toBeVisible();
-        expect(await data(row('reserve'))).toBe(125519);
+        expect(await data(row('reserve'))).toBe(62759);
         expect(await data(row('cushion'))).toBe(57688);
         // fix-investiert-rest: Investiert is the rest of the proposal, ticks aside
-        expect(await data(row('invested'))).toBe(176012);
+        expect(await data(row('invested'))).toBe(238772);
         for (const k of ['reserve', 'cushion', 'invested']) {
           await expect(tick(k)).toHaveAttribute('aria-checked', 'false');
           const box = (await tick(k).boundingBox())!;
@@ -170,7 +171,9 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await openVerteilen(page, tap);
         await tap(page.getByTestId('verteilen-reserve-undo'));
         await expect(row('reserve')).not.toHaveAttribute('data-booked', '');
-        await expect(row('reserve')).toHaveAttribute('data-cents', '125519');
+        // the proposal again (627,59); the golden booking below with 1.255,19 typed
+        await expect(row('reserve')).toHaveAttribute('data-cents', '62759');
+        await page.getByTestId('verteilen-reserve-input').fill('1255,19');
         await bookRows(page, ['reserve', 'cushion'], tap);
         await expect(page.getByTestId('verteilen-cushion-amount')).toHaveText(/^€\s576,88$/);
         await expect(row('invested')).toHaveAttribute('data-cents', '176012');

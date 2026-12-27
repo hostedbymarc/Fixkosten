@@ -3,7 +3,7 @@
 // bookSurplus() (src/db/kontoActions.ts): only the rows ticked, the same bookings as the former single buttons.
 import type { KontoSettings } from '../db/settings';
 import { cushionBefore, distribution, toCents, type Cushion, type CushionRow } from './polster';
-import { pullSuggestion, type ReserveSummary } from './reserveSummary';
+import type { ReserveSummary } from './reserveSummary';
 import type { Period } from './types';
 
 export interface SplitInput {
@@ -80,7 +80,7 @@ export interface SheetRow {
 export interface SheetInput {
   /** the month card's Überschuss now (cents) – a booked Rücklage is in ① already, so it is lower by it */
   left: number;
-  /** what is missing until H (pullSuggestion().missing); 0: no Rücklage to propose */
+  /** what is missing until H after this month's rate (sheetMissing()); 0: no Rücklage to propose */
   missing: number;
   c: Cushion;
   /** what is booked for the month: Σ reservePulls, the Polster confirmed (> 0), investedConfirmed */
@@ -197,9 +197,13 @@ export interface ChipInput {
   left: number | null;
 }
 
-/** What is missing until H for the sheet: only in the active month with the Fixkostenkonto set up. */
-export function sheetMissing(settings: KontoSettings, sum: ReserveSummary, period: Period, active: Period, leftCents: number): number {
-  return period === active && settings.enabled && settings.setupDone ? pullSuggestion(sum, leftCents).missing : 0;
+/**
+ * What is missing until H for the sheet: only in the active month with the Fixkostenkonto set up.
+ * fix-ruecklage-vorschlag: after this month's rate (sum.short = nötig − vorhanden − ①), not before it. Not capped at
+ * the Überschuss (`_leftCents`) – sheetDraft does that.
+ */
+export function sheetMissing(settings: KontoSettings, sum: Pick<ReserveSummary, 'short'>, period: Period, active: Period, _leftCents: number): number {
+  return period === active && settings.enabled && settings.setupDone ? sum.short : 0;
 }
 
 export function chipOffer({ settings, c, proj, sum, period, active, left }: ChipInput): SurplusOffer {
