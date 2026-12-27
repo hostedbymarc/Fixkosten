@@ -11,7 +11,7 @@ import { t } from './kontoTexts';
 import { monthCard } from './monthCard';
 import { billsOf, monthPlan } from './monthPlan';
 import { addPeriods } from './period';
-import { evenMoreUntil, planBar, planLegend } from './planLegend';
+import { evenReason, planBar, planLegend } from './planLegend';
 import { leftMonths, reserveSummary, setReason } from './reserveSummary';
 import { doneLine, reserveConfirmed } from './statusLine';
 import { janDataset, janSettings, J_ACTIVE, J_PAST, J_START } from '../../tests/fixtures/marc-jan-2027';
@@ -83,11 +83,11 @@ describe('3 · Plan, oberer Teil', () => {
   });
 
   it('Satz: ein Zwölftel, sonst „Etwas mehr“ bis zum knappen Monat', () => {
-    expect(evenMoreUntil(plan, sum)).toBeNull();
+    expect(evenReason(plan, sum)).toBe('twelfth');
     expect(t('plan6.set.twelfth')).toBe('Jeden Monat gleich viel, ein Zwölftel der nächsten 12 Monate.');
     const x = withPot(300);
     expect(x.sum.toSet).toBeGreaterThan(18799);
-    expect(evenMoreUntil(x.plan, x.sum)).toBe('2027-02');
+    expect(evenReason(x.plan, x.sum)).toEqual({ until: '2027-02' });
     expect(t('plan6.set.more', { monat: 'Februar' })).toBe('Etwas mehr, damit es bis Februar reicht.');
   });
 

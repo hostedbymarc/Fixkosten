@@ -17,7 +17,7 @@ import { AmountInput } from '../form';
 import { AlertIcon, CheckIcon, ChevronDown } from '../Icons';
 import { InfoTip } from '../InfoTip';
 import { useMonthPlan } from './DeinMonatCard';
-import { dueGroups, evenMoreUntil, planBar, planLegend, type LegendLine } from '../../lib/planLegend';
+import { dueGroups, evenReason, planBar, planLegend, type LegendLine } from '../../lib/planLegend';
 import { irregularYear, surplusHue } from '../../lib/grafiken';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
@@ -64,7 +64,7 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   return (
     <BottomSheet flat title={t('plan2.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
-        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} more={evenMoreUntil(plan, sum)} reason={reason} />
+        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} evenWhy={evenReason(plan, sum)} reason={reason} />
         <YearSection ds={ds} active={active} start={start} />
         <DueCard sum={sum} active={active} start={start} />
         <LeftCard months={left} />
@@ -148,9 +148,9 @@ function Swatch({ kind }: { kind: LegendLine['key'] }) {
 /**
  * aufraeumen-3, Board 20: the card on top – „Vom {Monat}-Gehalt zur Seite legen“, the amount, „Deckt alles, was im
  * {M} fällig ist.“ (M as „Wegen {M}“ of #81), the bar and its legend (Σ = nötig). Amount 0: the text as before.
- * haken-gruen-plan-klar: „Gleichmäßig“ says how the rate comes about instead (`more`: the month it must last to).
+ * haken-gruen-plan-klar: „Gleichmäßig“ says how the rate comes about instead (`evenWhy`; null: no sentence).
  */
-function SetCard({ sum, start, warn, even, more, reason }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; more: Period | null; reason: { because: Period; after: number | null } }) {
+function SetCard({ sum, start, warn, even, evenWhy, reason }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; evenWhy: ReturnType<typeof evenReason>; reason: { because: Period; after: number | null } }) {
   const split = haveSplit(sum, start);
   const legend = planLegend(sum, start, even);
   return (
@@ -171,10 +171,10 @@ function SetCard({ sum, start, warn, even, more, reason }: { sum: ReserveSummary
           {t('plan3.row.extra', { betrag: eur(sum.extra.cents), zahlung: sum.extra.because.join(', ') })}
         </p>
       )}
-      {sum.toSet > 0 ? (
+      {sum.toSet > 0 && even && evenWhy === null ? null : sum.toSet > 0 ? (
         <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-because={even ? undefined : reason.because}>
           {warn && <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
-          <span>{!even ? t('plan4.set.covers', { monat: monthName(reason.because) }) : more ? t('plan6.set.more', { monat: monthName(more) }) : t('plan6.set.twelfth')}</span>
+          <span>{!even || evenWhy === null ? t('plan4.set.covers', { monat: monthName(reason.because) }) : evenWhy === 'twelfth' ? t('plan6.set.twelfth') : t('plan6.set.more', { monat: monthName(evenWhy.until) })}</span>
         </p>
       ) : sum.covered ? (
         <p className="num text-[14px] leading-snug text-ink-soft" data-testid="plan-set-state" data-covered="">

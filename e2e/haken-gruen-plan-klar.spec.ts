@@ -84,7 +84,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await settled(page);
       await page.screenshot({ path: file('dezember'), type: 'jpeg', quality: 80 });
       if (!BEFORE) {
-        await expect(page.getByTestId('dein-monat-status-text')).toHaveText('Alle 6 bezahlt, Rücklage zur Seite gelegt');
+        await expect(page.getByTestId('dein-monat-status-text')).toHaveText('Alle 8 bezahlt, Rücklage zur Seite gelegt');
         await nothingCut(page.getByTestId('dein-monat-status'));
       }
     });
