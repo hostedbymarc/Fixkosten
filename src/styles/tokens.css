@@ -276,6 +276,12 @@
   --pea-rim-light: rgba(255, 255, 255, 0.35);
   --pea-contact: rgba(20, 26, 22, 0.22);
   --pea-logo: #f3f7ec; /* the very light green of the logo peas */
+  /* haken-gruen-plan-klar: the ticked pea = the green of „x von n bezahlt“ (--hero-progress), its steps from it.
+     Light: the two light steps a little fuller than .pea's 58 / 24 %, so the white tick keeps 3 to 1 everywhere. */
+  --check-pea: rgb(var(--hero-progress));
+  --check-pea-hi: color-mix(in oklab, var(--check-pea), var(--pea-light) 50%);
+  --check-pea-mid: color-mix(in oklab, var(--check-pea), var(--pea-light) 9%);
+  --check-pea-lo: color-mix(in oklab, var(--check-pea), var(--pea-dark) 30%);
   --pea-open-ring: rgba(31, 39, 36, 0.38);
   --pea-open-inset: inset 0 1px 2px rgba(31, 39, 36, 0.12);
 
@@ -513,6 +519,8 @@
     --pea-rim-light: rgba(255, 255, 255, 0.28);
     --pea-contact: rgba(0, 0, 0, 0.45);
     --pea-logo: #f3f7ec;
+    --check-pea-hi: color-mix(in oklab, var(--check-pea), var(--pea-light) 58%);
+    --check-pea-mid: color-mix(in oklab, var(--check-pea), var(--pea-light) 24%);
     --pea-open-ring: rgba(238, 241, 236, 0.42);
     --pea-open-inset: inset 0 1px 2px rgba(0, 0, 0, 0.4);
     --butter-deep: 44 33 4;
@@ -747,6 +755,8 @@
   --pea-rim-light: rgba(255, 255, 255, 0.28);
   --pea-contact: rgba(0, 0, 0, 0.45);
   --pea-logo: #f3f7ec;
+  --check-pea-hi: color-mix(in oklab, var(--check-pea), var(--pea-light) 58%);
+  --check-pea-mid: color-mix(in oklab, var(--check-pea), var(--pea-light) 24%);
   --pea-open-ring: rgba(238, 241, 236, 0.42);
   --pea-open-inset: inset 0 1px 2px rgba(0, 0, 0, 0.4);
   --butter-deep: 44 33 4;

@@ -523,3 +523,12 @@ Neue und geänderte Texte. Alter Text in der letzten Spalte, „neu“ für neue
 |---|---|---|---|---|
 | Monat, Positionen, Details | `row.onlyNow` | nur im {monat}, sonst {betrag} | 5 | statt {betrag} geplant, ab {Folgemonat} {betrag} |
 | Monat, Positionen, Details | `row.onlyLater` | im {monat} {betrag} | 3 | ab {monat} {betrag} |
+
+## haken-gruen-plan-klar
+
+| Bereich | Schlüssel | Text | Wörter je Satz | vorher |
+|---|---|---|---|---|
+| Plan, „Gleichmäßig“ | `plan6.set.twelfth` | Jeden Monat gleich viel, ein Zwölftel der nächsten 12 Monate. | 10 | Deckt alles, was im {monat} fällig ist. |
+| Plan, „Gleichmäßig“ | `plan6.set.more` | Etwas mehr, damit es bis {monat} reicht. | 7 | Deckt alles, was im {monat} fällig ist. |
+| Plan, Überschuss der nächsten Monate | `plan6.left.planned` | mit {betrag} geplant | 3 | – |
+| Monat, vergangener Monat | `status.reserve.aside` / `.account` | Alle {n} bezahlt, Rücklage zur Seite gelegt / überwiesen | 7 / 5 | Alle {n} bezahlt |

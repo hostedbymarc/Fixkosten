@@ -1,6 +1,7 @@
 import type { MonthStart } from './activeMonth';
 import { t } from './kontoTexts';
-import type { OpenPayment, ReserveSummary } from './reserveSummary';
+import type { MonthPlan } from './monthPlan';
+import { percents, type OpenPayment, type ReserveSummary } from './reserveSummary';
 import { salaryName } from './salaryMonth';
 import type { Period } from './types';
 
@@ -17,9 +18,11 @@ export interface LegendLine {
  * when the rest needs more than one). What even the later salaries do not bring: „Fehlt noch“ (no bar part).
  * Parts of 0 are left out, „Schon da“ always shown. Σ lines = „nötig“ (sum.needed), cent exact.
  * Only display: every number comes from reserveSummary() as it is.
+ * haken-gruen-plan-klar: „Gleichmäßig“ (`even`) shows the whole ① as „Vom {Monat}-Gehalt“, see planBar(). Then Σ can
+ * be more than „nötig“.
  */
-export function planLegend(sum: ReserveSummary, start: MonthStart): LegendLine[] {
-  const { have, fresh } = sum.bar;
+export function planLegend(sum: ReserveSummary, start: MonthStart, even = false): LegendLine[] {
+  const { have, fresh } = planBar(sum, even);
   // the later salaries bring their whole rate; the legend shows what of it fills „nötig“ (Σ = nötig, cent exact)
   const open = Math.min(sum.bar.open, Math.max(0, sum.needed - have - fresh));
   const lines: LegendLine[] = [{ key: 'have', name: t('plan4.legend.have'), cents: have }];
@@ -35,6 +38,25 @@ export function planLegend(sum: ReserveSummary, start: MonthStart): LegendLine[]
   const rest = sum.needed - lines.reduce((a, l) => a + l.cents, 0);
   if (rest > 0) lines.push({ key: 'missing', name: t('plan4.legend.missing'), cents: rest });
   return lines;
+}
+
+/**
+ * haken-gruen-plan-klar: the parts of the bar. „Bei Fälligkeit“ and „Eigene“: sum.bar, this salary capped at what is
+ * still needed. „Gleichmäßig“: this salary's part is the whole ① (the big amount above); only when „Schon da“ and ①
+ * together are below „nötig“ the open part follows, as in sum.bar.
+ */
+export function planBar(sum: ReserveSummary, even: boolean): ReserveSummary['bar'] {
+  if (!even || sum.bar.fresh === sum.toSet) return sum.bar;
+  const { have, open } = sum.bar;
+  return { have, fresh: sum.toSet, open, pct: percents([have, sum.toSet, open]) };
+}
+
+/**
+ * haken-gruen-plan-klar: the sentence under ① with „Gleichmäßig“. More than the twelfth (the extra, or the one-time
+ * amount) → the first month it would run short in (kontoState.gapFrom); else null: exactly a twelfth.
+ */
+export function evenMoreUntil(plan: Pick<MonthPlan, 'state'>, sum: Pick<ReserveSummary, 'toSet'>): Period | null {
+  return sum.toSet > Math.round(plan.state.order * 100) ? plan.state.gapFrom : null;
 }
 
 /** The list „Fällig“: the open payments grouped by their due month, in date order. */

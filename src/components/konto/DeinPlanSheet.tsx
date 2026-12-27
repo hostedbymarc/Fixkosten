@@ -17,7 +17,7 @@ import { AmountInput } from '../form';
 import { AlertIcon, CheckIcon, ChevronDown } from '../Icons';
 import { InfoTip } from '../InfoTip';
 import { useMonthPlan } from './DeinMonatCard';
-import { dueGroups, planLegend, type LegendLine } from '../../lib/planLegend';
+import { dueGroups, evenMoreUntil, planBar, planLegend, type LegendLine } from '../../lib/planLegend';
 import { irregularYear, surplusHue } from '../../lib/grafiken';
 
 const money = (v: number) => formatEUR(v, { fixed: true });
@@ -64,8 +64,8 @@ export function DeinPlanSheet({ ds, active, fromSetup, onClose, returnFocusTo }:
   return (
     <BottomSheet flat title={t('plan2.title')} onClose={onClose} returnFocusTo={returnFocusTo}>
       <div className="flex flex-col pb-2" data-testid="plan-sheet" data-mode={plan.mode}>
-        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} reason={reason} />
-        <YearSection plan={plan} active={active} />
+        <SetCard sum={sum} start={start} warn={warnSet} even={plan.mode === 'even'} more={evenMoreUntil(plan, sum)} reason={reason} />
+        <YearSection ds={ds} active={active} start={start} />
         <DueCard sum={sum} active={active} start={start} />
         <LeftCard months={left} />
         <HowSection ds={ds} active={active} plan={plan} rows={rows} />
@@ -148,10 +148,11 @@ function Swatch({ kind }: { kind: LegendLine['key'] }) {
 /**
  * aufraeumen-3, Board 20: the card on top – „Vom {Monat}-Gehalt zur Seite legen“, the amount, „Deckt alles, was im
  * {M} fällig ist.“ (M as „Wegen {M}“ of #81), the bar and its legend (Σ = nötig). Amount 0: the text as before.
+ * haken-gruen-plan-klar: „Gleichmäßig“ says how the rate comes about instead (`more`: the month it must last to).
  */
-function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; reason: { because: Period; after: number | null } }) {
+function SetCard({ sum, start, warn, even, more, reason }: { sum: ReserveSummary; start: MonthStart; warn: boolean; even: boolean; more: Period | null; reason: { because: Period; after: number | null } }) {
   const split = haveSplit(sum, start);
-  const legend = planLegend(sum, start);
+  const legend = planLegend(sum, start, even);
   return (
     <section className={CARD} data-testid="plan-card-set" data-period={sum.salaryPeriod} aria-labelledby="plan-card-set-label">
       <h3 id="plan-card-set-label" className="text-[13px] font-normal text-ink-soft" data-testid="plan-set-title">
@@ -171,9 +172,9 @@ function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; star
         </p>
       )}
       {sum.toSet > 0 ? (
-        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-because={reason.because}>
+        <p className={`num flex items-start gap-1.5 text-[14px] leading-snug ${warn ? 'font-medium text-warn' : 'text-ink-soft'}`} data-testid="plan-set-state" data-warn={warn || undefined} data-because={even ? undefined : reason.because}>
           {warn && <AlertIcon size={16} className="mt-0.5 shrink-0" aria-hidden="true" />}
-          <span>{t('plan4.set.covers', { monat: monthName(reason.because) })}</span>
+          <span>{!even ? t('plan4.set.covers', { monat: monthName(reason.because) }) : more ? t('plan6.set.more', { monat: monthName(more) }) : t('plan6.set.twelfth')}</span>
         </p>
       ) : sum.covered ? (
         <p className="num text-[14px] leading-snug text-ink-soft" data-testid="plan-set-state" data-covered="">
@@ -187,7 +188,7 @@ function SetCard({ sum, start, warn, even, reason }: { sum: ReserveSummary; star
         </p>
       ) : (
         <>
-          <HaveBar pct={sum.bar.pct} />
+          <HaveBar pct={planBar(sum, even).pct} />
           <ul className="num flex flex-col gap-1 text-[14px]" data-testid="plan-legend" data-needed={sum.needed}>
             {legend.map((l) => (
               <li key={`${l.key}-${l.name}`} className="flex items-center gap-2" data-testid="plan-legend-row" data-key={l.key} data-cents={l.cents}>
@@ -308,7 +309,7 @@ function DueCard({ sum, active, start }: { sum: ReserveSummary; active: Period; 
 /**
  * „Überschuss der nächsten Monate“ (redesign-2-grafiken, Board 28): one column per month on a striped background,
  * its height relative to the largest, its colour by the share of THAT month's salary (surplusHue). Below: the amount
- * with + / −, then the month.
+ * with + / −, then the month; without an entered salary „mit € 4.000 geplant“ below it (haken-gruen-plan-klar).
  */
 function LeftCard({ months }: { months: LeftMonth[] }) {
   const max = Math.max(1, ...months.map((m) => Math.abs(m.left ?? 0)));
@@ -317,11 +318,12 @@ function LeftCard({ months }: { months: LeftMonth[] }) {
       <h3 id="plan-card-left-label" className={H2}>
         {t('plan4.left')}
       </h3>
-      <ul className="num mt-1 flex items-end justify-around gap-4" data-testid="plan-left-months">
+      <ul className="num mt-1 flex items-start justify-around gap-4" data-testid="plan-left-months">
         {months.map((m) => {
           const h = m.left === null || m.left === 0 ? 0 : Math.max(8, Math.round((Math.abs(m.left) / max) * 70));
           const hue = surplusHue((m.left ?? 0) / 100, m.salary);
-          const aria = `${periodLabel(m.period)}: ${m.left === null ? t('plan2.noSalary') : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}`;
+          const planned = m.estimated && m.salary !== null ? t('plan6.left.planned', { betrag: formatEUR(m.salary) }) : null;
+          const aria = `${periodLabel(m.period)}: ${m.left === null ? t('plan2.noSalary') : `${m.left < 0 ? '−' : '+'}${eur(Math.abs(m.left))}`}${planned ? `, ${planned}` : ''}`;
           return (
             <li
               key={m.period}
@@ -342,6 +344,11 @@ function LeftCard({ months }: { months: LeftMonth[] }) {
               <span className="text-[13px] text-ink-soft" data-testid="plan-left-month">
                 {monthName(m.period)}
               </span>
+              {planned && (
+                <span className="-mt-1 text-center text-[12px] leading-4 text-ink-mute" data-testid="plan-left-planned">
+                  {planned}
+                </span>
+              )}
             </li>
           );
         })}
@@ -355,8 +362,8 @@ function LeftCard({ months }: { months: LeftMonth[] }) {
  * active one, the next month green, the others neutral. The amount above (no €), the month letter below; a month
  * without payments as a flat line.
  */
-function YearSection({ plan, active }: { plan: MonthPlan; active: Period }) {
-  const year = useMemo(() => irregularYear(plan, active), [plan, active]);
+function YearSection({ ds, active, start }: { ds: Dataset; active: Period; start: MonthStart }) {
+  const year = useMemo(() => irregularYear(ds, active, start), [ds, active, start]);
   const max = Math.max(1, ...year.bars.map((b) => b.cents));
   const n = year.bars.length;
   const w = 23.7;

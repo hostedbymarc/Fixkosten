@@ -85,7 +85,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         if (!BEFORE) {
           // texte-naechster-monat: M = latest due month in „Wofür?“ – with „Gleichmäßig“ the last payment of the plan (Dezember 2027)
           // aufraeumen-3 (Board 20): „Deckt alles, was im {M} fällig ist.“; a legend instead of the % line
-          await expect(page.getByTestId('plan-set-state')).toHaveText('Deckt alles, was im Dezember fällig ist.');
+          await expect(page.getByTestId('plan-set-state')).toHaveText(/^(Jeden Monat gleich viel, ein Zwölftel der nächsten 12 Monate|Etwas mehr, damit es bis \S+ reicht)\.$/); // haken-gruen-plan-klar
           await expect(page.getByTestId('plan-legend')).toBeVisible();
           await expect(page.getByTestId('plan-have-legend')).toHaveCount(0);
           await expect(page.getByTestId('plan-have-since')).toHaveCount(0);

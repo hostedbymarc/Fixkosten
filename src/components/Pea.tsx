@@ -23,14 +23,14 @@ const BRAND = 'rgb(var(--brand-500))';
 /**
  * THE Erbse (Soft-3D-Material): category dots, the check, the FAB, the logo, the loading animation,
  * empty states. Matte and inflated – broad soft light, shading in its own colour, a soft coloured
- * shadow; no hard glint. Styles in index.css (.pea). `checked`: brand pea with an embossed white tick.
+ * shadow; no hard glint. Styles in index.css (.pea). `checked`: the green of the progress bar (--check-pea, set in
+ * index.css) with an embossed tick; it takes no `color`.
  */
 export function Pea({ size = 24, color, state = 'default', className = '', style, pressable, children, testId }: Props) {
-  const c = color ?? BRAND;
   return (
     <span
       className={`pea ${className}`}
-      style={{ '--pea-size': `${size}px`, '--pea-c': state === 'checked' && !color ? BRAND : c, ...style } as CSSProperties}
+      style={{ '--pea-size': `${size}px`, ...(state === 'checked' ? {} : { '--pea-c': color ?? BRAND }), ...style } as CSSProperties}
       data-state={state}
       data-flat={size < PEA_FLAT_BELOW || undefined}
       data-pressable={pressable || undefined}
@@ -43,7 +43,7 @@ export function Pea({ size = 24, color, state = 'default', className = '', style
   );
 }
 
-/** White tick, slightly embossed (a darker copy of the stroke just below it). */
+/** The tick (white, in the dark appearance dark), slightly embossed (a darker copy of the stroke just below it). */
 function PeaTick() {
   return (
     <svg className="pea-check" viewBox="0 0 14 14" aria-hidden="true">

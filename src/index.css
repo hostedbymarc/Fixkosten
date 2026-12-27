@@ -927,6 +927,13 @@ body[data-sheets] #root .glass:is(.tone-butter, .tone-peach, .tone-sky, .tone-li
     0 0.03em 0.06em var(--pea-contact);
   transition: transform 120ms ease-out;
 }
+/* the check of a position: the green of the progress bar, its steps as tokens (haken-gruen-plan-klar) */
+.pea[data-state='checked'] {
+  --pea-c: var(--check-pea);
+  --pea-hi: var(--check-pea-hi);
+  --pea-mid: var(--check-pea-mid);
+  --pea-lo: var(--check-pea-lo);
+}
 /* under 16 px: no soft light, no drop shadow */
 .pea[data-flat] {
   background-image: radial-gradient(circle at var(--pea-lx) var(--pea-ly), var(--pea-mid) 0%, var(--pea-c) 50%, var(--pea-lo) 100%);

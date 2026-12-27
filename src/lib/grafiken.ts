@@ -3,10 +3,11 @@
 import type { CushionMove } from '../db/settings';
 import type { OptimizationEntry } from './analytics';
 import type { MonthCard } from './monthCard';
-import type { MonthPlan } from './monthPlan';
+import type { MonthStart } from './activeMonth';
+import { billsOf } from './monthPlan';
 import { onlyMonthAt } from './onlyMonth';
 import { addPeriods } from './period';
-import type { Period } from './types';
+import type { Dataset, Period } from './types';
 import type { SheetDraft, SheetRowKey } from './verteilen';
 
 const cents = (v: number) => Math.round(v * 100);
@@ -64,19 +65,23 @@ export interface YearBar {
   period: Period;
   /** J, F, M … */
   letter: string;
-  /** cents: every bill of the account in that month (monthPlan) */
+  /** cents: every bill of the account in that month (monthPlan's billsOf) */
   cents: number;
   /** the month right after the active one */
   next: boolean;
 }
 
-/** „Unregelmäßig, nächste 12 Monate“: one bar per month from the month after the active one (monthPlan.months). */
-export function irregularYear(plan: Pick<MonthPlan, 'months'>, active: Period): { bars: YearBar[]; total: number } {
-  const first = addPeriods(active, 1);
-  const bars = plan.months
-    .filter((m) => m.period >= first)
-    .slice(0, 12)
-    .map((m) => ({ period: m.period, letter: LETTERS[Number(m.period.slice(5, 7)) - 1]!, cents: cents(m.bills), next: m.period === first }));
+/**
+ * „Unregelmäßig, nächste 12 Monate“: always 12 bars, from the month after `active` on. haken-gruen-plan-klar: read
+ * from billsOf(), the bills monthPlan() plans with – the plan's own 12 months start with the active one while its
+ * deposit is open, so the 12th bar lies beyond them. The horizon of monthPlan stays.
+ */
+export function irregularYear(ds: Dataset, active: Period, start: MonthStart): { bars: YearBar[]; total: number } {
+  const bars = Array.from({ length: 12 }, (_, i) => {
+    const period = addPeriods(active, i + 1);
+    const sum = billsOf(ds, period, start).reduce((a, b) => a + b.amount, 0);
+    return { period, letter: LETTERS[Number(period.slice(5, 7)) - 1]!, cents: sum, next: i === 0 };
+  });
   return { bars, total: bars.reduce((a, b) => a + b.cents, 0) };
 }
 
