@@ -52,11 +52,14 @@ export function planBar(sum: ReserveSummary, even: boolean): ReserveSummary['bar
 }
 
 /**
- * haken-gruen-plan-klar: the sentence under ① with „Gleichmäßig“. More than the twelfth (the extra, or the one-time
- * amount) → the first month it would run short in (kontoState.gapFrom); else null: exactly a twelfth.
+ * haken-gruen-plan-klar: the sentence under ① with „Gleichmäßig“. Exactly a twelfth → 'twelfth'. More of its own (the
+ * extra, or the one-time amount) → the first month it would run short in (kontoState.gapFrom).
+ * rueckgaengig-vormonat: ① raised by „Rücklage +€ X“ only (plan.pulled) is neither → null, no sentence.
  */
-export function evenMoreUntil(plan: Pick<MonthPlan, 'state'>, sum: Pick<ReserveSummary, 'toSet'>): Period | null {
-  return sum.toSet > Math.round(plan.state.order * 100) ? plan.state.gapFrom : null;
+export function evenReason(plan: Pick<MonthPlan, 'state' | 'pulled'>, sum: Pick<ReserveSummary, 'toSet' | 'salaryPeriod'>): 'twelfth' | { until: Period } | null {
+  const pulled = Math.round(plan.pulled(sum.salaryPeriod) * 100);
+  if (sum.toSet - pulled > Math.round(plan.state.order * 100) && plan.state.gapFrom) return { until: plan.state.gapFrom };
+  return pulled > 0 ? null : 'twelfth';
 }
 
 /** The list „Fällig“: the open payments grouped by their due month, in date order. */

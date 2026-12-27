@@ -1,7 +1,7 @@
 // verteilen-sheet (Design-Canvas „Erbse – Polster-Ziel Mockups“, Screen 17 Q–T): „{Monat}-Überschuss“, its own sheet
 // from the chip of the month card. Three rows – Rücklage, Polster, Investiert – each with a tick; nothing is ticked
-// when it opens and only what is ticked is booked (bookSurplus, one transaction). „Rückgängig“ per row, in the active
-// month only. A gap and a later month: the Polster block as before (CushionSplit). Every number in cents.
+// when it opens and only what is ticked is booked (bookSurplus, one transaction). „Rückgängig“ per row, in a past month
+// too (rueckgaengig-vormonat) – but a Rücklage booked stays fixed there. A gap and a later month: the Polster block as before (CushionSplit). Every number in cents.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { db } from '../../db/db';
 import { bookSurplus, setInvested, undoCushion, undoReserve } from '../../db/kontoActions';
@@ -88,7 +88,8 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
   const [a, b, f] = sheetShares(d, checked);
   const parts = splitBar(d, checked).filter((p) => p.cents > 0);
   const changed = sheetChanged(input);
-  const canUndo = period === active;
+  // rueckgaengig-vormonat: Polster and Investiert in every month with rows; the Rücklage only in the active one
+  const canUndoReserve = period === active;
   const tick = (key: SheetRowKey, on: boolean) => setChecked((x) => ({ ...x, [key]: on }));
   const book = async () => {
     if (d.count === 0 || busy) return;
@@ -146,7 +147,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
             }}
             onBlur={() => typed.reserve !== undefined && setTyped((x) => ({ ...x, reserve: amountToInput(d.reserve!.amount / 100) }))}
             fieldLabel={t('pull.field')}
-            canUndo={canUndo}
+            canUndo={canUndoReserve}
             onUndo={() => undo('reserve')}
             changed={changed.reserve}
             onReset={() => setTyped((x) => ({ ...x, reserve: undefined }))}
@@ -168,7 +169,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
             fieldLabel={t('cushion.split.amount')}
             changed={changed.cushion}
             onReset={() => setTyped((x) => ({ ...x, cushion: undefined }))}
-            canUndo={canUndo}
+            canUndo
             onUndo={() => undo('cushion')}
             extra={
               d.cushion.booked ? (
@@ -182,7 +183,7 @@ function Rows({ ds, period, active, plan, left }: { ds: Dataset; period: Period;
             }
           />
         )}
-        <Row row={d.invested} label={t('verteilen.invested')} note={t('verteilen.rest')} dot={SPLIT_COLOR.invested} checked={!!checked.invested} onTick={(on) => tick('invested', on)} canUndo={canUndo} onUndo={() => undo('invested')} />
+        <Row row={d.invested} label={t('verteilen.invested')} note={t('verteilen.rest')} dot={SPLIT_COLOR.invested} checked={!!checked.invested} onTick={(on) => tick('invested', on)} canUndo onUndo={() => undo('invested')} />
       </ul>
       {party?.goal && (
         <p className="text-[15px] font-semibold text-ink" data-testid="cushion-split-reached">
