@@ -122,9 +122,9 @@ describe('Aufteilungsbalken', () => {
   const sumR = reserveSummary({ ds, plan, settings: s, start: M_START });
   const c = toCents(card(M_ACTIVE).left!);
   const draft = sheetDraft({ left: c, missing: sheetMissing(s, sumR, M_ACTIVE, M_ACTIVE, c), c: cushionOf(s), booked: bookedOf(s, M_ACTIVE), checked: {} })!;
-  it('835,19 + 577 + 2.080 = 3.492,19', () => {
+  it('686 + 577 + 2.229,19 = 3.492,19', () => {
     const bar = splitBar(draft, {});
-    expect(bar.map((p) => p.cents)).toEqual([83519, 57700, 208000]);
+    expect(bar.map((p) => p.cents)).toEqual([68600, 57700, 222919]);
     expect(sum(bar.map((p) => p.cents))).toBe(draft.surplus);
     expect(bar.every((p) => !p.strong)).toBe(true);
   });

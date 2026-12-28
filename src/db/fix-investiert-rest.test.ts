@@ -1,6 +1,7 @@
 // fix-investiert-rest: „Investiert“ ist immer der Rest des Vorschlags – Überschuss − Rücklage − Polster, in Cent,
 // nie unter 0, unabhängig von den Haken. Dezember-Fall rekonstruiert (tests/fixtures/quelle.ts, „Gleichmäßig“,
-// Gehalt 7.615,00): Überschuss 3.492,19, Rücklage 1.255,19, Polster 576,88 (19.423,12 von 20.000,00).
+// Gehalt 7.615,00): Überschuss 3.492,19, Rücklage 627,59, Polster 576,88 (19.423,12 von 20.000,00).
+// fix-ruecklage-vorschlag: 627,59 = 1.255,19 − Rate 627,60 desselben Monats.
 // Nur erfundene Zahlen.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -39,36 +40,36 @@ function sheet(s: KontoSettings, checked: Checked = {}, typed: Typed = {}) {
 const rows = (d: ReturnType<typeof sheet>) => [d.surplus, d.reserve!.amount, d.cushion!.amount, d.invested.amount];
 
 describe('Ausgangslage', () => {
-  it('Überschuss 3.492,19, Rücklage 1.255,19, Polster 576,88', () => {
-    expect(rows(sheet(settings())).slice(0, 3)).toEqual([349219, 125519, 57688]);
+  it('Überschuss 3.492,19, Rücklage 627,59, Polster 576,88', () => {
+    expect(rows(sheet(settings())).slice(0, 3)).toEqual([349219, 62759, 57688]);
   });
 });
 
 describe('Investiert = Überschuss − Rücklage − Polster (ohne Datenbank)', () => {
   const s = settings();
-  it('a) nichts angehakt → 1.660,12', () => {
+  it('a) nichts angehakt → 2.287,72', () => {
     const d = sheet(s);
-    expect([d.invested.amount, d.invested.booked, d.count]).toEqual([166012, false, 0]);
+    expect([d.invested.amount, d.invested.booked, d.count]).toEqual([228772, false, 0]);
   });
-  it('b) nur Polster angehakt → 1.660,12', () => {
+  it('b) nur Polster angehakt → 2.287,72', () => {
     const d = sheet(s, { cushion: true });
-    expect([d.invested.amount, d.count]).toEqual([166012, 1]);
+    expect([d.invested.amount, d.count]).toEqual([228772, 1]);
   });
-  it('jede Kombination der Haken → 1.660,12', () => {
+  it('jede Kombination der Haken → 2.287,72', () => {
     const all: Checked[] = [{}, { reserve: true }, { cushion: true }, { invested: true }, { reserve: true, cushion: true }, { reserve: true, cushion: true, invested: true }];
-    for (const checked of all) expect(sheet(s, checked).invested.amount).toBe(166012);
+    for (const checked of all) expect(sheet(s, checked).invested.amount).toBe(228772);
   });
-  it('c) Polster auf 500,00 geändert, nichts angehakt → 1.737,00', () => {
+  it('c) Polster auf 500,00 geändert, nichts angehakt → 2.364,60', () => {
     const d = sheet(s, {}, { cushion: 50000 });
-    expect(rows(d)).toEqual([349219, 125519, 50000, 173700]);
+    expect(rows(d)).toEqual([349219, 62759, 50000, 236460]);
   });
   it('d) Polster auf 3.000,00 geändert → 0,00, kein Minus', () => {
-    // a Polster far from its goal, so 3.000,00 fits: the field is capped at the rest after the Rücklage (2.237,00)
+    // a Polster far from its goal, so 3.000,00 fits: the field is capped at the rest after the Rücklage (2.864,60)
     const far = settings({ cushionBalance: 1000000 });
     const d = sheet(far, {}, { cushion: 300000 });
-    expect([d.cushion!.amount, d.invested.amount]).toEqual([223700, 0]);
+    expect([d.cushion!.amount, d.invested.amount]).toEqual([286460, 0]);
     // the Dezember Polster: only 576,88 fit up to the goal – the field is capped there, Investiert stays the rest
-    expect(sheet(s, {}, { cushion: 300000 }).invested.amount).toBe(166012);
+    expect(sheet(s, {}, { cushion: 300000 }).invested.amount).toBe(228772);
   });
   it('nie ein Minus, auch nicht mit einer zu großen Rücklage', () => {
     const d = sheet(s, { reserve: true }, { reserve: 999999999 });
@@ -118,7 +119,7 @@ describe('mit gebuchten Zeilen', () => {
   it('gebucht wird genau der angezeigte Wert', async () => {
     const shown = sheet(await readKonto(db), { invested: true }, { cushion: 50000 });
     await bookSurplus(db, Q_ACTIVE, { invested: shown.invested.amount }, 349219, TODAY);
-    expect((await readKonto(db)).investedConfirmed[Q_ACTIVE]).toBe(173700);
+    expect((await readKonto(db)).investedConfirmed[Q_ACTIVE]).toBe(236460);
     await setInvested(db, Q_ACTIVE, null);
     expect((await readKonto(db)).investedConfirmed[Q_ACTIVE]).toBeUndefined();
   });

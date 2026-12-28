@@ -8,7 +8,8 @@ import { animationsDone, appSettled, expect, openVerteilen, settled, test } from
 
 // haken-ueberschuss-sheet: Kästchen 26 × 26 px, Häkchen 14 × 14 px, Kontrast ≥ 3:1, Tippfläche ≥ 44 px – angehakt und
 // gebucht, alle drei Zeilen, aktiver und vergangener Monat. Dazu jede Zeile einzeln buchen. Daten: marc-jan-2027 mit
-// € 1.000 mehr Dezember-Gehalt (Überschuss Jänner 1.041,01), damit alle drei Zeilen einen Betrag haben.
+// € 1.000 mehr Dezember-Gehalt und „Bei Fälligkeit“ (Überschuss Jänner 1.229), damit alle drei Zeilen einen Betrag
+// haben (fix-ruecklage-vorschlag: mit „Gleichmäßig“ gibt es im Jänner keine Zeile Rücklage mehr).
 // Screenshots nach docs/screenshots/haken-ueberschuss-sheet/. HAKEN=vorher: nur die Screenshots (alter Stand).
 
 const DIR = 'docs/screenshots/haken-ueberschuss-sheet';
@@ -25,7 +26,7 @@ async function start(page: Page) {
     schemaVersion: SCHEMA_VERSION,
     exportedAt: '2026-12-27T09:00:00.000Z',
     data: { categories: ds.categories, positions: ds.positions, payments: ds.payments, oneOffs: ds.oneOffs, monthClose: ds.monthClose, changeLog: ds.changeLog, reminders: ds.reminders },
-    settings: { monthStartDay: J_START, fixkostenkonto: storedKonto(janSettings({ milestonesShown: ['firstPod'] })) },
+    settings: { monthStartDay: J_START, fixkostenkonto: storedKonto(janSettings({ milestonesShown: ['firstPod'], planMode: 'due' })) },
   };
   await page.clock.setFixedTime(new Date(J_TODAY));
   await page.goto('/');
@@ -96,9 +97,9 @@ for (const scheme of ['light', 'dark'] as const) {
     }
 
     for (const [key, cents, left, polster] of [
-      ['reserve', 2519, /^€\s1\.015,82$/, /^€\s?19\.423$/],
-      ['cushion', 57700, /^€\s1\.041,01$/, /^€\s?20\.000$/],
-      ['invested', 43882, /^€\s1\.041,01$/, /^€\s?19\.423$/],
+      ['reserve', 2519, /^€\s1\.203,81$/, /^€\s?19\.423$/],
+      ['cushion', 57700, /^€\s1\.229$/, /^€\s?20\.000$/],
+      ['invested', 62681, /^€\s1\.229$/, /^€\s?19\.423$/],
     ] as [Key, number, RegExp, RegExp][]) {
       test(`nur ${key} anhaken und buchen: nur diese Zeile, richtiger Betrag`, async ({ page }) => {
         test.skip(BEFORE, 'nur Screenshots');

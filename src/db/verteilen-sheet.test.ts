@@ -67,18 +67,18 @@ describe('Zeilen ohne Datenbank (sheetDraft)', () => {
   it('beim Öffnen nichts angehakt: Knopf 0, Vorschläge wie bisher, Investiert = Rest des Vorschlags', () => {
     const { draft } = look(s);
     expect(draft.count).toBe(0);
-    expect([draft.surplus, draft.reserve!.amount, draft.cushion!.amount, draft.invested.amount]).toEqual([359219, 125519, 57688, 176012]);
+    expect([draft.surplus, draft.reserve!.amount, draft.cushion!.amount, draft.invested.amount]).toEqual([359219, 62759, 57688, 238772]);
     expect([draft.reserve!.booked, draft.cushion!.booked, draft.invested.booked]).toEqual([false, false, false]);
   });
   it('Investiert je Kombination; Knopftext n', () => {
     const cases: [Partial<Record<SheetRowKey, boolean>>, number, number][] = [
       // fix-investiert-rest: Investiert hängt nicht von den Haken ab
-      [{}, 176012, 0],
-      [{ reserve: true }, 176012, 1],
-      [{ cushion: true }, 176012, 1],
-      [{ reserve: true, cushion: true }, 176012, 2],
-      [{ invested: true }, 176012, 1],
-      [{ reserve: true, cushion: true, invested: true }, 176012, 3],
+      [{}, 238772, 0],
+      [{ reserve: true }, 238772, 1],
+      [{ cushion: true }, 238772, 1],
+      [{ reserve: true, cushion: true }, 238772, 2],
+      [{ invested: true }, 238772, 1],
+      [{ reserve: true, cushion: true, invested: true }, 238772, 3],
     ];
     for (const [checked, invested, n] of cases) {
       const { draft } = look(s, checked);

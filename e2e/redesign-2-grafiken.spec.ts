@@ -128,9 +128,9 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(plain(await page.getByTestId('verteilen-surplus').textContent())).toBe('€ 3.492,19');
       const parts = await page.getByTestId('verteilen-bar-part').evaluateAll((els) => els.map((e) => [e.getAttribute('data-key'), Number(e.getAttribute('data-cents'))]));
       expect(parts).toEqual([
-        ['reserve', 83519],
+        ['reserve', 68600],
         ['cushion', 57700],
-        ['invested', 208000],
+        ['invested', 222919],
       ]);
       await expect(page.getByTestId('verteilen-invested-note')).toHaveText('der Rest');
       await shot('5-ueberschuss');

@@ -2,9 +2,12 @@
 // Pure: what the rows show before booking. Every amount in cents. Nothing here writes; the booking is
 // bookSurplus() (src/db/kontoActions.ts): only the rows ticked, the same bookings as the former single buttons.
 import type { KontoSettings } from '../db/settings';
+import type { MonthStart } from './activeMonth';
+import { monthItems } from './calc';
+import type { MonthPlan } from './monthPlan';
 import { cushionBefore, distribution, toCents, type Cushion, type CushionRow } from './polster';
-import { pullSuggestion, type ReserveSummary } from './reserveSummary';
-import type { Period } from './types';
+import type { ReserveSummary } from './reserveSummary';
+import type { Dataset, Period } from './types';
 
 export interface SplitInput {
   /** the month card's Überschuss (cents) */
@@ -80,7 +83,7 @@ export interface SheetRow {
 export interface SheetInput {
   /** the month card's Überschuss now (cents) – a booked Rücklage is in ① already, so it is lower by it */
   left: number;
-  /** what is missing until H (pullSuggestion().missing); 0: no Rücklage to propose */
+  /** what is missing until H after the rate, or in this month (sheetMissing()); 0: no Rücklage to propose */
   missing: number;
   c: Cushion;
   /** what is booked for the month: Σ reservePulls, the Polster confirmed (> 0), investedConfirmed */
@@ -197,9 +200,24 @@ export interface ChipInput {
   left: number | null;
 }
 
-/** What is missing until H for the sheet: only in the active month with the Fixkostenkonto set up. */
-export function sheetMissing(settings: KontoSettings, sum: ReserveSummary, period: Period, active: Period, leftCents: number): number {
-  return period === active && settings.enabled && settings.setupDone ? pullSuggestion(sum, leftCents).missing : 0;
+/**
+ * What the sheet proposes for the Rücklage: only in the active month with the Fixkostenkonto set up.
+ * fix-ruecklage-vorschlag: the larger of A and B, at least 0. A = sum.short (nötig − vorhanden − ①). B = `gap`
+ * (monthGap): what this month lacks, as the next salary's ① in A comes too late for it. Not capped at the
+ * Überschuss (`_leftCents`) – sheetDraft does that.
+ */
+export function sheetMissing(settings: KontoSettings, sum: Pick<ReserveSummary, 'short'>, period: Period, active: Period, _leftCents: number, gap = 0): number {
+  return period === active && settings.enabled && settings.setupDone ? Math.max(sum.short, gap, 0) : 0;
+}
+
+/**
+ * B (cents): the payments from the Rücklage still open in the active month − the Rücklage as it is today
+ * (plan.balance, below 0 too; sum.available stops at 0) − this month's rate while it is not confirmed.
+ */
+export function monthGap(ds: Dataset, plan: MonthPlan, start: MonthStart): number {
+  const active = plan.current.period;
+  const open = monthItems(ds, active, start).reduce((a, i) => (i.account === 'fixkostenkonto' && i.fromNet && !i.paid ? a + toCents(i.amount) : a), 0);
+  return open - toCents(plan.balance) - (plan.first.period === active ? toCents(plan.current.transfer) : 0);
 }
 
 export function chipOffer({ settings, c, proj, sum, period, active, left }: ChipInput): SurplusOffer {
