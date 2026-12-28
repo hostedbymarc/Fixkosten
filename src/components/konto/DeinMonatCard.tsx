@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import { answerMonthCheck, markPlanSalaryHintSeen } from '../../db/kontoActions';
+import { answerMonthCheck, markPlanSalaryHintSeen, undoMonthCheck } from '../../db/kontoActions';
 import { saveMonthClose } from '../../db/repo';
 import { useKonto } from '../../db/useKonto';
 import { localToday } from '../../lib/activeMonth';
@@ -201,8 +201,27 @@ function Card({ ds, period, active, onOpenSalary }: { ds: Dataset; period: Perio
           className={`${ACTION} mt-4 w-full`}
           data-testid="dein-monat-confirm"
         >
-          {t(account ? 'month.confirm.account' : 'month.confirm.aside', { betrag: money(current.transfer) })}
+          {t('month.confirm')}
         </button>
+      )}
+      {/* polster-haken-rueckgaengig: confirmed – where the button was, for the whole active month */}
+      {isActive && check && (
+        <div className="mt-4 flex min-h-12 items-center justify-between gap-2" data-testid="dein-monat-confirmed">
+          <p className="flex min-w-0 items-center gap-2 text-[15px] font-semibold text-ink" role="status">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-btn text-btn-on" aria-hidden="true">
+              <CheckIcon size={12} strokeWidth={3} />
+            </span>
+            {t('month.confirmed')}
+          </p>
+          <button
+            type="button"
+            onClick={() => void undoMonthCheck(db, active)}
+            className="focus-ring -mr-3 inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 text-[15px] font-semibold text-accent-ink"
+            data-testid="dein-monat-confirm-undo"
+          >
+            {t('cushion.undo')}
+          </button>
+        </div>
       )}
 
       {/* the button at the bottom, full width: „Überschuss verteilen“ / „€ X aus dem Polster“ */}

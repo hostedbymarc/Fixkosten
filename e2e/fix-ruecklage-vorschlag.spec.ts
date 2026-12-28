@@ -73,7 +73,7 @@ for (const scheme of ['light', 'dark'] as const) {
       });
     }
 
-    test('Jänner, Gleichmäßig: nach „€ 187,99 zur Seite gelegt“ weiter keine Zeile Rücklage', async ({ page }) => {
+    test('Jänner, Gleichmäßig: nach „In die Rücklage gelegt“ weiter keine Zeile Rücklage', async ({ page }) => {
       test.skip(BEFORE, 'nur Screenshots');
       await start(page, janDataset(), janSettings({ milestonesShown: ['firstPod'] }), J_TODAY, '2027-01');
       await tap(page.getByTestId('dein-monat-confirm'));

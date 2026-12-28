@@ -92,7 +92,7 @@ describe('Golden: Export vor dem Update → Migration v6 → jeder Monat gleich 
       await fill(v5, file.data);
       v5.close();
       const db = openDb();
-      expect(db.verno).toBe(6);
+      expect(db.verno).toBe(7);
       const after = await loadDataset(db);
       expect(after.positions.some((p) => p.paidFromIn)).toBe(false);
       expect(after.payments.some((p) => p.paidFrom)).toBe(false);

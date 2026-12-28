@@ -82,6 +82,11 @@ export interface Position {
    * the Payment). Missing month = the position's own setting.
    */
   paidFromIn?: Partial<Record<Period, PaidFrom>>;
+  /**
+   * schema v7, optional: „Geht in den Polster“ (Vermögensaufbau only) – a tick adds the amount paid to the Polster.
+   * Missing = off.
+   */
+  toCushion?: boolean;
 }
 
 /**

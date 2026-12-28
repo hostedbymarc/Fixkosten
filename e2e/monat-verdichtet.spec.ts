@@ -229,7 +229,7 @@ for (const [vp, use] of Object.entries(VIEWPORTS)) {
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('November 2026');
         await expect(page.getByTestId('konto-check')).toHaveCount(0);
         const confirm = page.getByTestId('dein-monat-confirm');
-        await expect(confirm).toHaveText(/^€\s[\d.]+,\d{2} aufs Fixkostenkonto überwiesen$/);
+        await expect(confirm).toHaveText('In die Rücklage gelegt');
         await tap(confirm);
         // redesign-1-grundlook, C1: the Rücklage joins only the all-paid line; while bills are open the count stays alone
         await expect(confirm).toHaveCount(0);

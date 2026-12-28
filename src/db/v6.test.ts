@@ -60,10 +60,10 @@ describe('Migration v5 → v6', () => {
     const before = await loadDataset(v5);
     v5.close();
     const db = openDb();
-    expect(db.verno).toBe(6);
+    expect(db.verno).toBe(7);
     const after = await loadDataset(db);
     expect(after).toEqual(before);
-    expect((await db.meta.get('schemaVersion'))?.value).toBe(6);
+    expect((await db.meta.get('schemaVersion'))?.value).toBe(7);
     expect(numbers(after)).toEqual(numbers(before));
   });
 });
@@ -106,7 +106,7 @@ describe('Export/Import mit und ohne neue Felder', () => {
     await setPaidFrom(source, 'q-garage', Q_ACTIVE, 'reserve');
     await writeKonto(source, { ...quelleSettings(), reservePulls: [{ id: 'v1', period: Q_ACTIVE, amount: 125519, at: '2026-12-04T09:00:00.000Z' }] });
     const file = JSON.parse(JSON.stringify(await exportBackup(source)));
-    expect(file.schemaVersion).toBe(6);
+    expect(file.schemaVersion).toBe(7);
     expect(file.settings.fixkostenkonto.reservePulls).toHaveLength(1);
     name = `v6-${crypto.randomUUID()}`;
     const target = openDb();

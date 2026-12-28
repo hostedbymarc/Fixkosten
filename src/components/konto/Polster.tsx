@@ -19,7 +19,7 @@ import {
   undoCushion,
   CushionWriteError,
 } from '../../db/kontoActions';
-import { CUSHION_NOTE_MAX, type CushionMove, type KontoSettings } from '../../db/settings';
+import { CUSHION_NOTE_MAX, type CushionMove, type CushionTick, type KontoSettings } from '../../db/settings';
 import { useKonto } from '../../db/useKonto';
 import { amountToInput, currencySymbol, formatDate, formatEUR, parseAmount } from '../../lib/format';
 import { t } from '../../lib/kontoTexts';
@@ -722,7 +722,7 @@ export function PolsterSheet({
             </div>
           )}
         </section>
-        <History moves={settings.cushionMoves} />
+        <History ds={ds} moves={settings.cushionMoves} />
       </div>
     </BottomSheet>
   );
@@ -793,7 +793,7 @@ function MoveForm({ dir, balance, onDone, onStages }: { dir: 'in' | 'out'; balan
 }
 
 /** „Verlauf“: the last 5 moves (Datum · Notiz/Quelle · ±Betrag), „Alle anzeigen ›“. */
-function History({ moves }: { moves: CushionMove[] }) {
+function History({ ds, moves }: { ds: Dataset; moves: CushionMove[] }) {
   const [all, setAll] = useState(false);
   const [entry, setEntry] = useState<{ id: string; from: HTMLElement } | null>(null);
   const open = entry ? moves.find((m) => m.id === entry.id) : undefined;
@@ -827,6 +827,12 @@ function History({ moves }: { moves: CushionMove[] }) {
                           {t('cushion4.fromSalary')}
                         </span>
                       )}
+                      {m.tick && (
+                        <span data-testid="polster-history-tick">
+                          {', '}
+                          {t('cushion.tick.over', { name: tickName(ds, m.tick) })}
+                        </span>
+                      )}
                     </span>
                   </span>
                   <span className="shrink-0 text-ink">
@@ -844,7 +850,7 @@ function History({ moves }: { moves: CushionMove[] }) {
           {t(all ? 'cushion.history.less' : 'cushion.history.all')}
         </button>
       )}
-      {open && entry && <MoveSheet move={open} moves={moves} returnFocusTo={entry.from} onClose={() => setEntry(null)} />}
+      {open && entry && <MoveSheet ds={ds} move={open} moves={moves} returnFocusTo={entry.from} onClose={() => setEntry(null)} />}
     </section>
   );
 }
@@ -854,11 +860,14 @@ function History({ moves }: { moves: CushionMove[] }) {
  * verteilen-sheet, X: „Eintrag löschen“ for „+ Einzahlen“ / „− Entnehmen“ and a difference, after a question; the
  * others name where they change (ⓘ). A Stand below 0 is refused.
  */
-function MoveSheet({ move, moves, returnFocusTo, onClose }: { move: CushionMove; moves: CushionMove[]; returnFocusTo: HTMLElement; onClose: () => void }) {
+function MoveSheet({ ds, move, moves, returnFocusTo, onClose }: { ds: Dataset; move: CushionMove; moves: CushionMove[]; returnFocusTo: HTMLElement; onClose: () => void }) {
   const toast = useToast();
   const guard = useCushionWrite();
   const [asking, setAsking] = useState(false);
-  const deletable = moveDeletable(move);
+  // „Geht in den Polster“: the move goes with its tick; without one (position deleted) it can be deleted here
+  const tick = move.tick;
+  const ticked = !!tick && ds.payments.some((p) => p.positionId === tick.positionId && p.period === tick.period && p.status === 'paid');
+  const deletable = moveDeletable(move, ticked);
   const after = balanceWithout(moves, move.id) ?? 0;
   const ROW = 'num flex justify-between gap-3 py-2 text-[15px]';
   const remove = async () => {
@@ -902,17 +911,23 @@ function MoveSheet({ move, moves, returnFocusTo, onClose }: { move: CushionMove;
             </div>
           )}
         </dl>
-        <div className="mt-2 border-t border-line pt-1">
-          <SwitchField
-            label={t('cushion.move.fromSalary')}
-            checked={fromSalaryOf(move)}
-            onChange={(v) => void setMoveFromSalary(db, move.id, v)}
-            info={t('cushion.move.fromSalary.info')}
-            testId="polster-entry-salary"
-          />
-        </div>
+        {!tick && (
+          <div className="mt-2 border-t border-line pt-1">
+            <SwitchField
+              label={t('cushion.move.fromSalary')}
+              checked={fromSalaryOf(move)}
+              onChange={(v) => void setMoveFromSalary(db, move.id, v)}
+              info={t('cushion.move.fromSalary.info')}
+              testId="polster-entry-salary"
+            />
+          </div>
+        )}
         <div className="mt-3 border-t border-line pt-3">
-          {!deletable ? (
+          {tick && ticked ? (
+            <p className="break-words text-[14px] text-ink-soft" data-testid="polster-entry-tick">
+              {t('cushion.tick.remove', { name: tickName(ds, tick), monat: monthName(tick.period) })}
+            </p>
+          ) : !deletable ? (
             <p className="flex items-center text-[14px] text-ink-soft" data-testid="polster-entry-locked">
               {t('cushion.entry.delete')}
               <InfoTip label={t('cushion.entry.locked.label')} title={t('cushion.entry.delete')} className="-my-3 shrink-0" testId="polster-entry-locked-info">
@@ -956,6 +971,9 @@ function MoveSheet({ move, moves, returnFocusTo, onClose }: { move: CushionMove;
     </BottomSheet>
   );
 }
+
+/** the name of the position a tick belongs to: as it is called now, once deleted as it was called then */
+const tickName = (ds: Dataset, tick: CushionTick) => ds.positions.find((p) => p.id === tick.positionId)?.name ?? tick.name;
 
 /** The note, else where the move came from („Polster aufgefüllt, Dezember“, „Eingezahlt“, „Stand eingetragen“). */
 function moveLabel(m: CushionMove): string {

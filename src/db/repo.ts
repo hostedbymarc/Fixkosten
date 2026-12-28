@@ -20,6 +20,8 @@ import type {
   Position,
 } from '../lib/types';
 import type { FixkostenDB } from './db';
+import { bookTick, rebookTick, restoreTick, unbookTick } from './kontoActions';
+import type { CushionMove } from './settings';
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -50,6 +52,28 @@ const trimmed = (text: string | undefined) => (text?.trim() ? text.trim() : unde
 // Payments
 // ---------------------------------------------------------------------------
 
+/**
+ * polster-haken-rueckgaengig: a tick and – with „Geht in den Polster“ – its Polster move, always in ONE transaction.
+ * `cushionMove`: what this very call booked or took out (never stored on the payment).
+ */
+export type Tick = Payment & { cushionMove?: CushionMove };
+const tickTables = (db: FixkostenDB) => [db.positions, db.payments, db.categories, db.meta];
+
+/** The move of a tick just set, when its position goes into the Polster (Vermögensaufbau only). */
+async function bookPaid(db: FixkostenDB, payment: Payment): Promise<Tick> {
+  const position = await db.positions.get(payment.positionId);
+  if (!position?.toCushion || (await db.categories.get(position.categoryId))?.kind !== 'savings') return payment;
+  const move = await bookTick(db, { positionId: position.id, period: payment.period, name: position.name }, payment.actualAmount);
+  return move ? { ...payment, cushionMove: move } : payment;
+}
+
+/** The amount of a tick changed: its move follows. From 0 the tick had no move yet: it gets one now. */
+async function amountChanged(db: FixkostenDB, before: Payment, actualAmount: number): Promise<void> {
+  if (before.status !== 'paid') return;
+  if (await rebookTick(db, before, actualAmount)) return;
+  if (Math.round(before.actualAmount * 100) === 0) await bookPaid(db, { ...before, actualAmount });
+}
+
 async function addPayment(db: FixkostenDB, payment: Payment): Promise<Payment> {
   try {
     await db.payments.add(payment);
@@ -63,32 +87,42 @@ async function addPayment(db: FixkostenDB, payment: Payment): Promise<Payment> {
   }
 }
 
-/** One tap on the circle: paid with the planned amount. Idempotent; turns a skipped entry into a tick. */
+/**
+ * One tap on the circle: paid with the planned amount (`actual`: with this amount and note, „Als bezahlt speichern“).
+ * Idempotent; turns a skipped entry into a tick.
+ */
 export async function markPaid(
   db: FixkostenDB,
   positionId: string,
   period: Period,
   plannedAmount: number,
-): Promise<Payment> {
+  actual?: Pick<Payment, 'actualAmount'> & { note?: string },
+): Promise<Tick> {
   noteTick();
-  const existing = await db.payments.where({ positionId, period }).first();
-  if (existing?.status === 'paid') return existing;
-  if (existing) {
-    const paid: Payment = { ...existing, status: 'paid', actualAmount: existing.plannedAmount, paidAt: new Date().toISOString() };
-    await db.payments.put(paid);
-    return paid;
-  }
-  // rücklage-quelle-und-ring: „Bezahlt aus“ chosen before the tick goes onto the payment
-  const chosen = (await db.positions.get(positionId))?.paidFromIn?.[period];
-  return addPayment(db, {
-    id: newId(),
-    positionId,
-    period,
-    status: 'paid',
-    plannedAmount,
-    actualAmount: plannedAmount,
-    paidAt: new Date().toISOString(),
-    ...(chosen ? { paidFrom: chosen } : {}),
+  return db.transaction('rw', tickTables(db), async () => {
+    const note = trimmed(actual?.note);
+    const given = actual ? { actualAmount: actual.actualAmount, ...(note ? { note } : {}) } : {};
+    const existing = await db.payments.where({ positionId, period }).first();
+    if (existing?.status === 'paid') return existing;
+    if (existing) {
+      const paid: Payment = { ...existing, status: 'paid', actualAmount: existing.plannedAmount, paidAt: new Date().toISOString(), ...given };
+      await db.payments.put(paid);
+      return bookPaid(db, paid);
+    }
+    // rücklage-quelle-und-ring: „Bezahlt aus“ chosen before the tick goes onto the payment
+    const chosen = (await db.positions.get(positionId))?.paidFromIn?.[period];
+    const payment = await addPayment(db, {
+      id: newId(),
+      positionId,
+      period,
+      status: 'paid',
+      plannedAmount,
+      actualAmount: plannedAmount,
+      paidAt: new Date().toISOString(),
+      ...(chosen ? { paidFrom: chosen } : {}),
+      ...given,
+    });
+    return bookPaid(db, payment);
   });
 }
 
@@ -191,19 +225,32 @@ export async function updatePayment(
   id: string,
   changes: Pick<Payment, 'actualAmount'> & { note?: string },
 ): Promise<void> {
-  await db.payments.update(id, { actualAmount: changes.actualAmount, note: trimmed(changes.note) });
+  await db.transaction('rw', tickTables(db), async () => {
+    const before = await db.payments.get(id);
+    await db.payments.update(id, { actualAmount: changes.actualAmount, note: trimmed(changes.note) });
+    if (before) await amountChanged(db, before, changes.actualAmount);
+  });
 }
 
-/** Removes a tick and returns it so the caller can offer undo. */
-export async function removePayment(db: FixkostenDB, id: string): Promise<Payment | undefined> {
-  const payment = await db.payments.get(id);
-  if (payment) await db.payments.delete(id);
-  return payment;
+/** Removes a tick (and its Polster move) and returns it so the caller can offer undo. */
+export async function removePayment(db: FixkostenDB, id: string): Promise<Tick | undefined> {
+  return db.transaction('rw', tickTables(db), async () => {
+    const payment = await db.payments.get(id);
+    if (!payment) return undefined;
+    await db.payments.delete(id);
+    const move = await unbookTick(db, payment);
+    return move ? { ...payment, cushionMove: move } : payment;
+  });
 }
 
-export async function restorePayment(db: FixkostenDB, payment: Payment): Promise<void> {
+/** „Rückgängig“: the tick as it was; its Polster move only when removing it took one out. */
+export async function restorePayment(db: FixkostenDB, removed: Tick): Promise<void> {
   noteTick();
-  await db.payments.put(payment);
+  const { cushionMove, ...payment } = removed;
+  await db.transaction('rw', tickTables(db), async () => {
+    await db.payments.put(payment);
+    if (cushionMove) await restoreTick(db, cushionMove);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -265,6 +312,8 @@ export interface PositionDraft {
   fromNet?: boolean;
   /** paying account (schema v5); missing = default by category kind */
   account?: Account;
+  /** „Geht in den Polster“ (Vermögensaufbau only); missing = off */
+  toCushion?: boolean;
 }
 
 /** Only an explicit „off“ is stored; „on“ is the default and leaves no field behind. */
@@ -328,6 +377,7 @@ export async function createPosition(db: FixkostenDB, draft: PositionDraft, star
       sortOrder: (last?.sortOrder ?? -1) + 1,
       ...(storedFromNet(draft.fromNet) === false ? { fromNet: false } : {}),
       ...(draft.account ? { account: draft.account } : {}),
+      ...(draft.toCushion ? { toCushion: true } : {}),
     };
     await db.positions.add(position);
     await db.changeLog.add(log({ positionId: position.id, type: 'created', validFrom, to: position.history[0] }));
@@ -339,14 +389,14 @@ export async function createPosition(db: FixkostenDB, draft: PositionDraft, star
 export async function updatePositionInfo(
   db: FixkostenDB,
   id: string,
-  info: { name: string; categoryId: string; note?: string; fromNet?: boolean },
+  info: { name: string; categoryId: string; note?: string; fromNet?: boolean; toCushion?: boolean },
 ): Promise<void> {
   await db.transaction('rw', db.positions, db.changeLog, async () => {
     const position = await db.positions.get(id);
     if (!position) throw new RepoError('Position nicht gefunden.');
-    const next = { name: info.name.trim(), categoryId: info.categoryId, note: trimmed(info.note), fromNet: storedFromNet(info.fromNet) };
-    const before = { name: position.name, categoryId: position.categoryId, note: position.note, fromNet: storedFromNet(position.fromNet) };
-    if (before.name === next.name && before.categoryId === next.categoryId && before.note === next.note && before.fromNet === next.fromNet) return;
+    const next = { name: info.name.trim(), categoryId: info.categoryId, note: trimmed(info.note), fromNet: storedFromNet(info.fromNet), toCushion: info.toCushion || undefined };
+    const before = { name: position.name, categoryId: position.categoryId, note: position.note, fromNet: storedFromNet(position.fromNet), toCushion: position.toCushion };
+    if (before.name === next.name && before.categoryId === next.categoryId && before.note === next.note && before.fromNet === next.fromNet && before.toCushion === next.toCushion) return;
     // undefined removes the field: „on“ is stored as no field at all
     await db.positions.update(id, next);
     await db.changeLog.add(log({ positionId: id, type: 'edited', from: before, to: next }));
@@ -487,7 +537,7 @@ export async function changeAmount(db: FixkostenDB, id: string, input: AmountCha
  */
 export async function setMonthAmount(db: FixkostenDB, id: string, period: Period, amount: number, scope: 'only' | 'from'): Promise<void> {
   if (!(amount > 0)) throw new RepoError('Der Betrag muss größer als 0 sein.');
-  await db.transaction('rw', db.positions, db.changeLog, db.payments, async () => {
+  await db.transaction('rw', [...tickTables(db), db.changeLog], async () => {
     const position = await db.positions.get(id);
     if (!position) throw new RepoError('Position nicht gefunden.');
     const history = planHistory(position);
@@ -511,7 +561,10 @@ export async function setMonthAmount(db: FixkostenDB, id: string, period: Period
     await db.positions.update(id, { history: list.sort(compareEntries) });
     await db.changeLog.add(log({ positionId: id, type: 'amount', validFrom: period, from: before, to: { ...before, amount: value } }));
     const paid = (await db.payments.where('positionId').equals(id).toArray()).filter((p) => p.period === period && p.status === 'paid');
-    for (const p of paid) await db.payments.update(p.id, { actualAmount: value, plannedAmount: value });
+    for (const p of paid) {
+      await db.payments.update(p.id, { actualAmount: value, plannedAmount: value });
+      await amountChanged(db, p, value);
+    }
   });
 }
 

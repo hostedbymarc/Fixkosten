@@ -43,7 +43,9 @@ import {
   saveMonthNote,
   toggleOneOffPaid,
   updatePayment,
+  type Tick,
 } from '../db/repo';
+import { CushionNegativeError } from '../db/kontoActions';
 import {
   dueItems,
   freeAfterFixedAvg,
@@ -158,9 +160,24 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
     });
   }
 
+  /** polster-haken-rueckgaengig: a tick that would take the Polster below 0 is not written – the toast says so */
+  async function guarded<T>(write: Promise<T>): Promise<T | undefined> {
+    try {
+      return await write;
+    } catch (e) {
+      if (!(e instanceof CushionNegativeError)) throw e;
+      toast({ message: t('cushion.tick.negative') });
+      return undefined;
+    }
+  }
+
+  function booked(tick: Tick) {
+    if (tick.cushionMove) toast({ message: t('cushion.tick.toast'), durationMs: 2500 });
+  }
+
   async function unpay(item: DueItem) {
     if (!item.payment) return;
-    const removed = await removePayment(db, item.payment.id);
+    const removed = await guarded(removePayment(db, item.payment.id));
     if (!removed) return;
     toast({
       message:
@@ -174,13 +191,12 @@ export function MonthScreen({ ds, period, onPeriodChange }: Props) {
 
   async function toggle(item: DueItem) {
     if (item.payment) await unpay(item);
-    else await markPaid(db, item.position.id, item.period, item.planned);
+    else booked(await markPaid(db, item.position.id, item.period, item.planned));
   }
 
   async function save(item: DueItem, actualAmount: number, note: string) {
-    const payment =
-      item.status === 'paid' ? item.payment! : await markPaid(db, item.position.id, item.period, item.planned);
-    await updatePayment(db, payment.id, { actualAmount, note });
+    if (item.status === 'paid') await guarded(updatePayment(db, item.payment!.id, { actualAmount, note }));
+    else booked(await markPaid(db, item.position.id, item.period, item.planned, { actualAmount, note }));
     setOpenKey(null);
   }
 

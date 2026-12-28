@@ -61,6 +61,7 @@ export function PositionFormSheet({ ds, today, position, onClose, onSaved, retur
   const [dueDate, setDueDate] = useState(plan?.dueDate ?? onceOnly?.dueDate ?? '');
   const [note, setNote] = useState(position?.note ?? '');
   const [fromNet, setFromNet] = useState(position?.fromNet !== false);
+  const [toCushion, setToCushion] = useState(position?.toCushion === true);
   const [validFrom, setValidFrom] = useState<Period>(today);
   const [changeMode, setChangeMode] = useState<'from' | 'correct'>('from');
   const [fromPeriod, setFromPeriod] = useState<Period>(today);
@@ -68,7 +69,8 @@ export function PositionFormSheet({ ds, today, position, onClose, onSaved, retur
   const [dirty, setDirty] = useState({ name: false, amount: false, dueDate: false });
   const [saving, setSaving] = useState(false);
   // Rücklage / Direkt: only while „Fixkosten einplanen“ is on; until touched it follows the category
-  const konto = useKonto().settings.enabled;
+  const { settings } = useKonto();
+  const konto = settings.enabled;
   // „Nicht einplanen“: stored as account 'spielgeld' (spielgeld-planer); counts in no sum
   const [unplanned, setUnplanned] = useState(position?.account === 'spielgeld');
   const [accountChoice, setAccountChoice] = useState<Account | null>(position?.account && position.account !== 'spielgeld' ? position.account : null);
@@ -82,6 +84,8 @@ export function PositionFormSheet({ ds, today, position, onClose, onSaved, retur
   // „Von ‚Frei verfügbar‘ abziehen“: only one-time payments in a Vermögensaufbau category
   const savingsCategory = categories.find((c) => c.id === categoryId)?.kind === 'savings';
   const showFromNet = once && savingsCategory;
+  // „Geht in den Polster“ (polster-haken-rueckgaengig): only Vermögensaufbau, only with a Polster set up
+  const showToCushion = savingsCategory && settings.cushionBalance !== null;
   // money that does not come from the net salary never goes through the Rücklage; „nicht eingeplant“ neither
   const showAccount = konto && !unplanned && !(showFromNet && !fromNet);
   // what calc does with it: a one-time payment counts in the month of its due date, into
@@ -138,13 +142,13 @@ export function PositionFormSheet({ ds, today, position, onClose, onSaved, retur
       if (!position) {
         const id = await createPosition(
           db,
-          { name, categoryId, note, plan: nextPlan, fromNet: showFromNet || unplanned ? fromNet : undefined, account: storedAccount },
+          { name, categoryId, note, plan: nextPlan, fromNet: showFromNet || unplanned ? fromNet : undefined, account: storedAccount, toCushion: savingsCategory && toCushion },
           validFrom,
         );
         onSaved(id);
         return;
       }
-      await updatePositionInfo(db, position.id, { name, categoryId, note, fromNet: showFromNet || unplanned ? fromNet : undefined });
+      await updatePositionInfo(db, position.id, { name, categoryId, note, fromNet: showFromNet || unplanned ? fromNet : undefined, toCushion: savingsCategory && toCushion });
       // „Nicht einplanen“ on → 'spielgeld'; switched off → 'girokonto' (or Rücklage / Direkt as chosen)
       const wasUnplanned = position.account === 'spielgeld';
       if (unplanned !== wasUnplanned || (konto && !unplanned && accountChoice && accountChoice !== accountOf(ds, position))) {
@@ -234,6 +238,9 @@ export function PositionFormSheet({ ds, today, position, onClose, onSaved, retur
               info={t('account.info')}
             />
           </div>
+        )}
+        {showToCushion && (
+          <SwitchField label={t('cushion.tick.switch')} checked={toCushion} onChange={setToCushion} info={t('cushion.tick.switch.info')} testId="to-cushion" />
         )}
         <SwitchField
           label={t('unplanned.label')}
