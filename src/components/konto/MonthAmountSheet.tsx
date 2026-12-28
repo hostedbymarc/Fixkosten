@@ -6,6 +6,7 @@
 import { useEffect, useId, useState } from 'react';
 import { db } from '../../db/db';
 import { setSpielgeldFor } from '../../db/kontoActions';
+import { CushionNegativeError } from '../../db/kontoActions';
 import { changePlan, RepoError, saveOneOff, setMonthAmount, setOneOffPaidFrom, setPaidFrom, setPaidFromFrom } from '../../db/repo';
 import { useKonto } from '../../db/useKonto';
 import { onOpenAmount, type AmountTarget, type OpenAmount } from '../../lib/amountBus';
@@ -137,7 +138,7 @@ export function MonthAmountSheet({
       }
       onClose();
     } catch (e) {
-      setError(e instanceof RepoError ? e.message : String(e));
+      setError(e instanceof CushionNegativeError ? t('cushion.tick.negative') : e instanceof RepoError ? e.message : String(e));
       setSaving(false);
     }
   };

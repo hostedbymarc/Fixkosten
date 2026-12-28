@@ -160,6 +160,16 @@ export interface CushionMove {
   note?: string;
   /** sparquote „Vom Gehalt“; missing: from the source (split and an own „+ Einzahlen“ yes, the rest no) */
   fromSalary?: boolean;
+  /**
+   * polster-haken-rueckgaengig (schema v7): the tick this move belongs to („Geht in den Polster“) – at most one move
+   * per position and month. `name`: the position's name when it was booked, shown once the position is deleted.
+   */
+  tick?: CushionTick;
+}
+export interface CushionTick {
+  positionId: string;
+  period: Period;
+  name: string;
 }
 export const CUSHION_NOTE_MAX = 40;
 const MOVE_SOURCES: CushionMoveSource[] = ['split', 'gap', 'manual', 'start', 'fix'];
@@ -354,6 +364,12 @@ function centMap(v: unknown, signed = false): Partial<Record<Period, number>> {
   ) as Partial<Record<Period, number>>;
 }
 
+/** The link of a move to its tick; not a whole one: none (the move stays an ordinary one). */
+function parseTick(v: unknown): { tick?: CushionTick } {
+  if (!isObj(v) || typeof v.positionId !== 'string' || v.positionId === '' || typeof v.period !== 'string' || !isPeriod(v.period)) return {};
+  return { tick: { positionId: v.positionId, period: v.period, name: typeof v.name === 'string' ? v.name : '' } };
+}
+
 /**
  * The Polster and its moves: the balance is the sum of the moves (never below 0). Stored data without moves
  * (polster-ziel): a start move of the Stand, on the day it was entered – nothing is lost. A month confirmed without a
@@ -379,6 +395,7 @@ function parseCushion(v: Record<string, unknown>): { balance: number | null; mov
         source: m.source as CushionMoveSource,
         ...(note ? { note } : {}),
         ...(typeof m.fromSalary === 'boolean' ? { fromSalary: m.fromSalary } : {}),
+        ...parseTick(m.tick),
       };
     });
   if (moves.length === 0 && stored > 0) moves = [{ id: 'start', date, amount: stored, source: 'start' }];

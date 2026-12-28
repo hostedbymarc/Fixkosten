@@ -154,8 +154,8 @@
 | Bearbeiten-Dialog: Quelle | `source.salary` | Gehalt | 1 |
 | Bearbeiten-Dialog: Quelle | `source.other` | Andere Quelle | 2 |
 | Bearbeiten-Dialog: Quelle | `source.info` | Andere Quelle zählt nicht gegen dein Spielgeld. | 7 |
-| Dein Monat | `month.confirm.account` | {betrag} aufs Fixkostenkonto überwiesen | 4 |
-| Dein Monat | `month.confirm.aside` | {betrag} zur Seite gelegt | 4 |
+| Dein Monat | `month.confirm` | In die Rücklage gelegt | 4 |
+| Dein Monat | `month.confirmed` | In der Rücklage | 3 |
 | Dein Monat | `month.done.account` | Überwiesen. Erledigt am {datum}. | 1 · 3 |
 | Dein Monat | `month.done.aside` | Zur Seite gelegt. Erledigt am {datum}. | 3 · 3 |
 | Dein Monat | `month.setup` | Richte „Fixkosten einplanen“ ein. Dann siehst du, was frei ist. | 4 · 6 |
@@ -532,3 +532,17 @@ Neue und geänderte Texte. Alter Text in der letzten Spalte, „neu“ für neue
 | Plan, „Gleichmäßig“ | `plan6.set.more` | Etwas mehr, damit es bis {monat} reicht. | 7 | Deckt alles, was im {monat} fällig ist. |
 | Plan, Überschuss der nächsten Monate | `plan6.left.planned` | mit {betrag} geplant | 3 | – |
 | Monat, vergangener Monat | `status.reserve.aside` / `.account` | Alle {n} bezahlt, Rücklage zur Seite gelegt / überwiesen | 7 / 5 | Alle {n} bezahlt |
+
+## polster-haken-rueckgaengig
+
+| Bereich | Schlüssel | Text | Wörter je Satz | vorher |
+|---|---|---|---|---|
+| Monat, Knopf | `month.confirm` | In die Rücklage gelegt | 4 | {betrag} zur Seite gelegt / {betrag} aufs Fixkostenkonto überwiesen |
+| Monat, nach dem Knopf | `month.confirmed` | In der Rücklage | 3 | – |
+| Monat, nach dem Knopf | `cushion.undo` | Rückgängig | 1 | – |
+| Bearbeiten-Dialog | `cushion.tick.switch` | Geht in den Polster | 4 | – |
+| Bearbeiten-Dialog, ⓘ | `cushion.tick.switch.info` | Beim Abhaken steigt dein Polster um diesen Betrag. | 8 | – |
+| Polster, Verlauf | `cushion.tick.over` | über {name} | 2 | – |
+| Polster, Eintrag | `cushion.tick.remove` | Zum Entfernen den Haken bei {name} im {monat} wegnehmen. | 9 | – |
+| Monat, Hinweis | `cushion.tick.toast` | In den Polster gebucht | 4 | – |
+| Monat, Hinweis | `cushion.tick.negative` | Geht nicht: Dein Polster würde negativ. | 6 | – |

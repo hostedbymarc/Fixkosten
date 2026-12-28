@@ -9,7 +9,7 @@ import { addPeriods } from '../lib/period';
 import { newStages } from '../lib/polster';
 import type { Period, SavingSetting } from '../lib/types';
 import type { FixkostenDB } from './db';
-import { CUSHION_NOTE_MAX, cushionBroken, readKonto, writeKonto, type CushionMilestone, type CushionMove, type CushionRule, type KontoSettings, type GapMode, type KontoCheck, type Milestone, type PlanMode } from './settings';
+import { CUSHION_NOTE_MAX, cushionBroken, readKonto, writeKonto, type CushionMilestone, type CushionMove, type CushionRule, type CushionTick, type KontoSettings, type GapMode, type KontoCheck, type Milestone, type PlanMode } from './settings';
 
 /** Set once the setup was finished in this session: a balance reminder comes on the next start only. */
 export const session = { setUp: false };
@@ -111,6 +111,22 @@ export async function answerMonthCheck(db: FixkostenDB, active: Period, deposite
   await writeKonto(db, {
     checks: upsertCheck(current.checks, check),
     ...(deposited ? { receivedFor: active } : { snoozedOn: dayKey(now) }),
+  });
+}
+
+/**
+ * polster-haken-rueckgaengig: „Rückgängig“ next to „In der Rücklage“ – takes back only this month's confirmed deposit.
+ * The pot loses exactly what the check added; an amount entered by hand after it (a newer anchor) stays, because the
+ * check no longer counts there. „Rücklage +€ X“ from the Überschuss sheet (reservePulls) is not touched.
+ */
+export async function undoMonthCheck(db: FixkostenDB, active: Period): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    const s = await readKonto(db);
+    if (!s.checks.some((c) => c.period === active && c.deposited)) return;
+    await writeKonto(db, {
+      checks: s.checks.filter((c) => c.period !== active),
+      ...(s.receivedFor === active ? { receivedFor: null } : {}),
+    });
   });
 }
 
@@ -357,7 +373,8 @@ export async function addCushionMove(
 export async function setMoveFromSalary(db: FixkostenDB, id: string, fromSalary: boolean): Promise<void> {
   return db.transaction('rw', db.meta, async () => {
     const s = await readKonto(db);
-    if (!s.cushionMoves.some((m) => m.id === id)) return;
+    // a move of a tick is never from the salary (it already counts as Vermögensaufbau)
+    if (!s.cushionMoves.some((m) => m.id === id && !m.tick)) return;
     await writeCushion(db, s, { cushionMoves: s.cushionMoves.map((m) => (m.id === id ? { ...m, fromSalary } : m)) });
   });
 }
@@ -494,8 +511,68 @@ export async function undoReserve(db: FixkostenDB, period: Period): Promise<void
   });
 }
 
-/** verteilen-sheet, X: only „+ Einzahlen“ / „− Entnehmen“ and a difference can be deleted (start, fix and a month's own move not). */
-export const moveDeletable = (m: Pick<CushionMove, 'id' | 'source'>): boolean => m.source === 'manual' || /^m-\d{4}-\d{2}-diff/.test(m.id);
+/**
+ * verteilen-sheet, X: only „+ Einzahlen“ / „− Entnehmen“ and a difference can be deleted (start, fix and a month's own
+ * move not). A move of a tick goes with its tick; once there is no tick any more (position deleted) it is an ordinary one.
+ */
+export const moveDeletable = (m: Pick<CushionMove, 'id' | 'source' | 'tick'>, ticked = false): boolean =>
+  !(m.tick && ticked) && (m.source === 'manual' || /^m-\d{4}-\d{2}-diff/.test(m.id));
+
+// ---- polster-haken-rueckgaengig: „Geht in den Polster“ – the move of a tick ----
+// Called by the tick itself (src/db/repo.ts) inside ITS transaction: tick and move are written together or not at all.
+
+/** The Stand would go below 0 (money of this tick was already taken out): nothing is written, the tick stays. */
+export class CushionNegativeError extends CushionWriteError {}
+
+const ofTick = (tick: Pick<CushionTick, 'positionId' | 'period'>) => (m: CushionMove) =>
+  m.tick?.positionId === tick.positionId && m.tick.period === tick.period;
+
+/** The Polster with the moves `moves`; below 0: CushionNegativeError. */
+async function writeMoves(db: FixkostenDB, s: KontoSettings, moves: CushionMove[]): Promise<void> {
+  const balance = moves.reduce((a, m) => a + m.amount, 0);
+  if (balance < 0) throw new CushionNegativeError('negative');
+  await writeCushion(db, s, { cushionBalance: balance, cushionBalanceDate: dayKey(localToday()), cushionMoves: moves });
+}
+
+/**
+ * A tick set: its move over the amount paid, dated today, not from the salary. No Polster, no amount or a move already
+ * there: nothing. Stages are not marked as celebrated here – the tick does not celebrate them.
+ */
+export async function bookTick(db: FixkostenDB, tick: CushionTick, euros: number): Promise<CushionMove | null> {
+  const s = await readKonto(db);
+  const amount = Math.round(euros * 100);
+  if (s.cushionBalance === null || amount <= 0 || s.cushionMoves.some(ofTick(tick))) return null;
+  const move: CushionMove = { id: moveId(s.cushionMoves, `t-${tick.period}-${tick.positionId}`), date: dayKey(localToday()), amount, source: 'manual', fromSalary: false, tick };
+  await writeMoves(db, s, [...s.cushionMoves, move]);
+  return move;
+}
+
+/** A tick removed: exactly its move goes. Returned, so „Rückgängig“ brings back the same one. */
+export async function unbookTick(db: FixkostenDB, tick: Pick<CushionTick, 'positionId' | 'period'>): Promise<CushionMove | null> {
+  const s = await readKonto(db);
+  const move = s.cushionMoves.find(ofTick(tick));
+  if (!move) return null;
+  await writeMoves(db, s, s.cushionMoves.filter((m) => m !== move));
+  return move;
+}
+
+/** The amount of a tick changed: its move follows (0: no move). False: the tick has no move. */
+export async function rebookTick(db: FixkostenDB, tick: Pick<CushionTick, 'positionId' | 'period'>, euros: number): Promise<boolean> {
+  const s = await readKonto(db);
+  const move = s.cushionMoves.find(ofTick(tick));
+  if (!move) return false;
+  const amount = Math.max(0, Math.round(euros * 100));
+  if (amount === move.amount) return true;
+  await writeMoves(db, s, amount === 0 ? s.cushionMoves.filter((m) => m !== move) : s.cushionMoves.map((m) => (m === move ? { ...m, amount } : m)));
+  return true;
+}
+
+/** „Rückgängig“ after removing a tick: its move comes back as it was. */
+export async function restoreTick(db: FixkostenDB, move: CushionMove): Promise<void> {
+  const s = await readKonto(db);
+  if (s.cushionBalance === null || s.cushionMoves.some((m) => m.id === move.id || (move.tick && ofTick(move.tick)(m)))) return;
+  await writeMoves(db, s, [...s.cushionMoves, move]);
+}
 
 /** The Polster without the move `id` (cents); null: the move is not there. */
 export function balanceWithout(moves: CushionMove[], id: string): number | null {
@@ -508,11 +585,12 @@ export function balanceWithout(moves: CushionMove[], id: string): number | null 
  * move that can be deleted. Else the move deleted (for „Rückgängig“).
  */
 export async function deleteCushionMove(db: FixkostenDB, id: string, today: Date = localToday()): Promise<CushionMove | 'negative' | 'locked' | null> {
-  return db.transaction('rw', db.meta, async () => {
+  return db.transaction('rw', db.meta, db.payments, async () => {
     const s = await readKonto(db);
     const move = s.cushionMoves.find((m) => m.id === id);
     if (!move) return null;
-    if (!moveDeletable(move)) return 'locked';
+    const ticked = !!move.tick && (await db.payments.where({ positionId: move.tick.positionId, period: move.tick.period }).first())?.status === 'paid';
+    if (!moveDeletable(move, ticked)) return 'locked';
     if (balanceWithout(s.cushionMoves, id)! < 0) return 'negative';
     await removeCushionMove(db, id, today);
     return move;

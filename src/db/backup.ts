@@ -151,6 +151,8 @@ export function parseBackup(raw: unknown): BackupFile {
     if (months.length > 0) p.paidFromIn = Object.fromEntries(months);
     else delete p.paidFromIn;
   }
+  // v7 (polster-haken-rueckgaengig): „Geht in den Polster“ is optional; anything but true is dropped (→ off)
+  for (const p of data.positions as Record<string, unknown>[]) if (p.toCushion !== true) delete p.toCushion;
   raw.schemaVersion = SCHEMA_VERSION;
   // settings are optional; an unknown value is dropped (→ default on import)
   if (raw.settings !== undefined) {
